@@ -75,7 +75,7 @@ fun MainScreen(accessToken: String? = null) {
         val window = (context as? Activity)?.window ?: return@SideEffect
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.TRANSPARENT.toArgb()
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
 
         WindowInsetsControllerCompat(
             window,
