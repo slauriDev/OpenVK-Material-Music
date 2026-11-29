@@ -1,37 +1,35 @@
-
 package org.slauridev.openvkmaterialmusic.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import android.app.Activity
+import android.view.View
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 private enum class MainTab(
     val title: String,
@@ -44,40 +42,72 @@ private enum class MainTab(
 
 @Composable
 fun MainScreen(accessToken: String? = null) {
-    var selectedTab by remember {
-        mutableIntStateOf(0)
-    }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var scrollOffset by remember { mutableFloatStateOf(0f) }
 
     val currentTab = MainTab.entries[selectedTab]
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+
+    val fadeDistance = 160.dp
+    val fadeDistancePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+        fadeDistance.toPx()
+    }
+
+    val progress = FastOutSlowInEasing.transform(
+        (scrollOffset / fadeDistancePx).coerceIn(0f, 1f)
+    )
+
+    val scrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: NestedScrollSource
+            ): androidx.compose.ui.geometry.Offset {
+                scrollOffset = (scrollOffset - consumed.y).coerceAtLeast(0f)
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
+
+    SideEffect {
+        val window = (context as? Activity)?.window ?: return@SideEffect
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT.toArgb()
+
+        WindowInsetsControllerCompat(
+            window,
+            window.decorView
+        ).isAppearanceLightStatusBars = colors.primary.luminance() > 0.5f
+    }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-
+        containerColor = colors.background,
         topBar = {
             MainTopBar(
                 title = currentTab.title,
+                fadeProgress = progress,
                 onProfileClick = {
-                    // Профиль реализуем позже
+                    // Профиль позже
                 }
             )
         },
-
         bottomBar = {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = colors.surface,
+                contentColor = colors.onSurface
             ) {
                 MainTab.entries.forEachIndexed { index, tab ->
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = {
                             selectedTab = index
+                            scrollOffset = 0f
                         },
                         icon = {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tab.title
-                            )
+                            Icon(tab.icon, contentDescription = tab.title)
                         },
                         label = {
                             Text(tab.title)
@@ -88,17 +118,15 @@ fun MainScreen(accessToken: String? = null) {
             }
         }
     ) { innerPadding ->
-
         Box(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .nestedScroll(scrollConnection)
         ) {
             when (currentTab) {
                 MainTab.HOME -> HomeScreen()
-
                 MainTab.SEARCH -> SearchScreen()
-
                 MainTab.LIBRARY -> LibraryScreen()
             }
         }
@@ -108,45 +136,78 @@ fun MainScreen(accessToken: String? = null) {
 @Composable
 private fun MainTopBar(
     title: String,
+    fadeProgress: Float,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.background)
     ) {
+        // Исходный градиент постепенно растворяется
         Box(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center
+                .graphicsLayer {
+                    alpha = 1f - fadeProgress
+                }
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            colors.primary,
+                            colors.primary.copy(alpha = 0.75f),
+                            colors.background
+                        )
+                    )
+                )
+        )
+
+        // Чёрный слой: прозрачность растёт максимум до 50%
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = fadeProgress * 0.5f
+                }
+                .background(Color.Black)
+        )
+
+        // Контент хедера — не затрагивается эффектом
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(64.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onPrimary,
+                modifier = Modifier.align(Alignment.Center)
             )
 
             IconButton(
                 onClick = onProfileClick,
-                modifier = Modifier.align(Alignment.CenterEnd)
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp)
+                    .size(48.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .background(colors.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Профиль",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
+                    Icon(
+                        Icons.Default.AccountCircle,
+                        contentDescription = "Профиль",
+                        tint = colors.onPrimaryContainer,
+                        modifier = Modifier.size(40.dp)
+                    )
                 }
             }
         }
@@ -155,52 +216,39 @@ private fun MainTopBar(
 
 @Composable
 private fun HomeScreen() {
-    PlaceholderScreen(
-        title = "Главная",
-        description = "Здесь появится твоя музыкальная главная."
-    )
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text("Главная", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(1000.dp))
+    }
 }
 
 @Composable
 private fun SearchScreen() {
-    PlaceholderScreen(
-        title = "Поиск",
-        description = "Здесь можно будет искать музыку, исполнителей и альбомы."
-    )
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text("Поиск", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(1000.dp))
+    }
 }
 
 @Composable
 private fun LibraryScreen() {
-    PlaceholderScreen(
-        title = "Медиатека",
-        description = "Твои треки, плейлисты и сохранённая музыка будут здесь."
-    )
-}
-
-@Composable
-private fun PlaceholderScreen(
-    title: String,
-    description: String
-) {
     Column(
-        modifier = Modifier
+        Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp)
-        )
+        Text("Медиатека", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(1000.dp))
     }
 }
