@@ -44,4 +44,49 @@ class OpenVkApiClient(
             }
         }
     }
+
+    suspend fun authorize(
+        login: String,
+        password: String,
+        code: String? = null
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val requestBody = okhttp3.FormBody.Builder()
+            .add("grant_type", "password")
+            .add("username", login)
+            .add("password", password)
+            .add("code", code.orEmpty())
+            .add("client_name", "OpenVK Material Music")
+            .build()
+
+        val request = Request.Builder()
+            .url("$baseUrl/token")
+            .post(requestBody)
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+
+            val json = try {
+                JSONObject(body)
+            } catch (e: Exception) {
+                throw IllegalStateException(
+                    "Некорректный ответ сервера (HTTP ${response.code})"
+                )
+            }
+
+            if (!response.isSuccessful || !json.has("access_token")) {
+                val error = json.optString(
+                    "error_description",
+                    json.optString(
+                        "error_msg",
+                        json.optString("error", "Ошибка авторизации")
+                    )
+                )
+
+                throw IllegalStateException(error)
+            }
+
+            json
+        }
+    }
 }
