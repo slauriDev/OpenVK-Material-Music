@@ -69,7 +69,9 @@ import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoginScreen() {
+fun LoginScreen(
+    onLoginSuccess: (String) -> Unit
+) {
     var selectedInstance by remember { mutableStateOf("openvk.org") }
     var customInstance by remember { mutableStateOf("") }
 
@@ -138,9 +140,8 @@ fun LoginScreen() {
                         accessToken = receivedToken
                         showTwoFactorDialog = false
                         twoFactorCode = ""
-
-                        statusMessage = "Авторизация успешна!"
-                        statusIsError = false
+                    
+                        onLoginSuccess(receivedToken)
                     },
                     onFailure = { error ->
                         val apiError = error as? ApiException
