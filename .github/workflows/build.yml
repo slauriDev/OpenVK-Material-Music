@@ -48,7 +48,7 @@ jobs:
       - name: Install Android SDK components
         run: |
           sdkmanager \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;36.0.0"
 
       - name: Verify environment
@@ -99,7 +99,7 @@ jobs:
       - name: Install Android SDK components
         run: |
           sdkmanager \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;36.0.0"
 
       - name: Build APK
