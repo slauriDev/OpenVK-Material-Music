@@ -1,7 +1,9 @@
 package org.slauridev.openvkmaterialmusic
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -23,70 +25,133 @@ class OpenVkApiClient(
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .build()
-
-    suspend fun testConnection(): JSONObject = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url("$baseUrl/")
-            .get()
-            .build()
-    
-        client.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-    
-            JSONObject().apply {
-                put("http_code", response.code)
-                put("successful", response.isSuccessful)
-                put("server", baseUrl)
-                put("body_preview", body.take(300))
-            }
-        }
-    }
 
     suspend fun authorize(
         login: String,
         password: String,
         code: String? = null
-    ): JSONObject = withContext(Dispatchers.IO) {
-        val requestBody = okhttp3.FormBody.Builder()
-            .add("grant_type", "password")
-            .add("username", login)
-            .add("password", password)
-            .add("code", code.orEmpty())
-            .add("client_name", "OpenVK Material Music")
-            .build()
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val requestBody = FormBody.Builder()
+                .add("grant_type", "password")
+                .add("username", login)
+                .add("password", password)
+                .add("code", code.orEmpty())
+                .add("client_name", "OpenVK Material Music")
+                .build()
 
-        val request = Request.Builder()
-            .url("$baseUrl/token")
-            .post(requestBody)
-            .build()
+            val request = Request.Builder()
+                .url("$baseUrl/token")
+                .post(requestBody)
+                .build()
 
-        client.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
 
-            val json = try {
-                JSONObject(body)
-            } catch (e: Exception) {
-                throw IllegalStateException(
-                    "Некорректный ответ сервера (HTTP ${response.code})"
-                )
-            }
-
-            if (!response.isSuccessful || !json.has("access_token")) {
-                val error = json.optString(
-                    "error_description",
-                    json.optString(
-                        "error_msg",
-                        json.optString("error", "Ошибка авторизации")
+                val json = try {
+                    JSONObject(body)
+                } catch (_: Exception) {
+                    return@withContext Result.failure(
+                        ApiException(
+                            message = "Сервер вернул некорректный ответ (HTTP ${response.code})"
+                        )
                     )
-                )
+                }
 
-                throw IllegalStateException(error)
+                if (!response.isSuccessful || !json.has("access_token")) {
+                    val errorMessage = parseError(json, body)
+
+                    return@withContext Result.failure(
+                        ApiException(
+                            message = errorMessage,
+                            errorCode = json.optInt("error_code")
+                                .takeIf { it != 0 },
+                            requiresTwoFactor = isTwoFactorRequired(
+                                errorMessage,
+                                body
+                            )
+                        )
+                    )
+                }
+
+                val accessToken = json.optString("access_token")
+
+                if (accessToken.isBlank()) {
+                    return@withContext Result.failure(
+                        ApiException("Сервер вернул пустой токен")
+                    )
+                }
+
+                Result.success(accessToken)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    message = "Ошибка подключения: ${e.message ?: "неизвестная ошибка"}",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    private fun parseError(
+        json: JSONObject,
+        rawBody: String
+    ): String {
+        if (rawBody.isBlank()) {
+            return "Сервер вернул пустой ответ"
+        }
+
+        return when {
+            json.has("error_description") ->
+                json.optString("error_description")
+
+            json.has("error_msg") ->
+                json.optString("error_msg")
+
+            json.opt("error") is JSONObject -> {
+                val error = json.optJSONObject("error")
+                error?.optString("error_msg")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: rawBody
             }
 
-            json
+            json.has("error") ->
+                json.optString("error")
+
+            else -> rawBody
+        }
+    }
+
+    private fun isTwoFactorRequired(
+        errorMessage: String,
+        rawBody: String
+    ): Boolean {
+        val text = "$errorMessage $rawBody"
+
+        return listOf(
+            "need_validation",
+            "validation",
+            "2fa",
+            "two-factor",
+            "two factor",
+            "use app code",
+            "verification code",
+            "auth code"
+        ).any { marker ->
+            text.contains(marker, ignoreCase = true)
         }
     }
 }
+
+class ApiException(
+    message: String,
+    val errorCode: Int? = null,
+    val requiresTwoFactor: Boolean = false,
+    cause: Throwable? = null
+) : Exception(message, cause)

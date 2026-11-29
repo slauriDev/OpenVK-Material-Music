@@ -307,10 +307,6 @@ fun LoginScreen() {
                             Spacer(modifier = Modifier.widthIn(min = 6.dp))
                             Text("По токену")
                         }
-
-                        ApiConnectionTest(
-                            instanceUrl = selectedInstance
-                        )
                     }
                 }
             }
