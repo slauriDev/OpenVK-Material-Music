@@ -257,10 +257,10 @@ fun LoginScreen() {
                         enabled = !isLoading
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.5.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
+                            ContainedLoadingIndicator(
+                                modifier = Modifier.size(40.dp),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
