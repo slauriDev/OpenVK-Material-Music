@@ -3,8 +3,20 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+def ciKeystorePath = System.getenv("KEYSTORE_FILE")
+def ciKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
+def ciKeyAlias = System.getenv("KEY_ALIAS")
+def ciKeyPassword = System.getenv("KEY_PASSWORD")
+
+def hasCiSigning = ciKeystorePath != null &&
+        ciKeystorePassword != null &&
+        ciKeyAlias != null &&
+        ciKeyPassword != null &&
+        file(ciKeystorePath).exists()
+
 android {
     namespace 'org.slauridev.openvkmaterialmusic'
+
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -26,7 +38,24 @@ android {
         }
     }
 
+    signingConfigs {
+        ci {
+            if (hasCiSigning) {
+                storeFile file(ciKeystorePath)
+                storePassword ciKeystorePassword
+                keyAlias ciKeyAlias
+                keyPassword ciKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (hasCiSigning) {
+                signingConfig signingConfigs.ci
+            }
+        }
+
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
