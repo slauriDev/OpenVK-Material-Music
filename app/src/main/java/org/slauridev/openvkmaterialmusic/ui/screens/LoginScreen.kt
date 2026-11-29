@@ -52,8 +52,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,8 +63,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.ApiException
+import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,14 +78,94 @@ fun LoginScreen() {
     var passwordVisible by remember { mutableStateOf(false) }
 
     var token by remember { mutableStateOf("") }
+    var accessToken by remember { mutableStateOf<String?>(null) }
+
     var showTokenDialog by remember { mutableStateOf(false) }
     var showCustomInstanceDialog by remember { mutableStateOf(false) }
     var showInstanceMenu by remember { mutableStateOf(false) }
+    var showTwoFactorDialog by remember { mutableStateOf(false) }
+
+    var twoFactorCode by remember { mutableStateOf("") }
+    var twoFactorError by remember { mutableStateOf("") }
 
     var statusMessage by remember { mutableStateOf("") }
+    var statusIsError by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
+
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    fun normalizeInstance(instance: String): String {
+        val normalized = instance.trim().trimEnd('/')
+
+        return if (
+            normalized.startsWith("https://", ignoreCase = true) ||
+            normalized.startsWith("http://", ignoreCase = true)
+        ) {
+            normalized
+        } else {
+            "https://$normalized"
+        }
+    }
+
+    fun authenticate(code: String? = null) {
+        if (isLoading) return
+
+        if (email.isBlank() || password.isBlank()) {
+            statusMessage = "Введите логин и пароль"
+            statusIsError = true
+            return
+        }
+
+        isLoading = true
+        statusMessage = ""
+        twoFactorError = ""
+
+        coroutineScope.launch {
+            try {
+                val api = OpenVkApiClient(
+                    instanceUrl = normalizeInstance(selectedInstance)
+                )
+
+                val result = api.authorize(
+                    login = email.trim(),
+                    password = password,
+                    code = code
+                )
+
+                result.fold(
+                    onSuccess = { receivedToken ->
+                        accessToken = receivedToken
+                        showTwoFactorDialog = false
+                        twoFactorCode = ""
+
+                        statusMessage = "Авторизация успешна!"
+                        statusIsError = false
+                    },
+                    onFailure = { error ->
+                        val apiError = error as? ApiException
+
+                        if (apiError?.requiresTwoFactor == true) {
+                            showTwoFactorDialog = true
+                            twoFactorError = apiError.message
+                                ?: "Введите код подтверждения"
+                        } else {
+                            showTwoFactorDialog = false
+                            statusMessage = error.message
+                                ?: "Не удалось выполнить авторизацию"
+                            statusIsError = true
+                        }
+                    }
+                )
+            } catch (error: Exception) {
+                statusMessage = error.message
+                    ?: "Неизвестная ошибка авторизации"
+                statusIsError = true
+            } finally {
+                isLoading = false
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -106,7 +187,9 @@ fun LoginScreen() {
                     .widthIn(max = 440.dp),
                 shape = RoundedCornerShape(32.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                    containerColor = MaterialTheme.colorScheme.surface.copy(
+                        alpha = 0.94f
+                    )
                 )
             ) {
                 Column(
@@ -137,7 +220,8 @@ fun LoginScreen() {
                         OutlinedButton(
                             onClick = { showInstanceMenu = true },
                             modifier = Modifier.fillMaxWidth(),
-                            shapes = ButtonDefaults.shapes()
+                            shapes = ButtonDefaults.shapes(),
+                            enabled = !isLoading
                         ) {
                             Text(
                                 text = selectedInstance,
@@ -149,7 +233,9 @@ fun LoginScreen() {
 
                         DropdownMenu(
                             expanded = showInstanceMenu,
-                            onDismissRequest = { showInstanceMenu = false }
+                            onDismissRequest = {
+                                showInstanceMenu = false
+                            }
                         ) {
                             listOf(
                                 "openvk.org",
@@ -162,6 +248,7 @@ fun LoginScreen() {
                                     onClick = {
                                         selectedInstance = instance
                                         showInstanceMenu = false
+                                        statusMessage = ""
                                     }
                                 )
                             }
@@ -184,12 +271,13 @@ fun LoginScreen() {
                         value = email,
                         onValueChange = { email = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Email") },
+                        label = { Text("Email или логин") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email
                         ),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(18.dp),
+                        enabled = !isLoading
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -207,30 +295,26 @@ fun LoginScreen() {
                         },
                         trailingIcon = {
                             TextButton(
-                                onClick = { passwordVisible = !passwordVisible }
+                                onClick = {
+                                    passwordVisible = !passwordVisible
+                                },
+                                enabled = !isLoading
                             ) {
-                                Text(if (passwordVisible) "Скрыть" else "Показать")
+                                Text(
+                                    if (passwordVisible) "Скрыть"
+                                    else "Показать"
+                                )
                             }
                         },
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(18.dp),
+                        enabled = !isLoading
                     )
 
                     Spacer(modifier = Modifier.height(22.dp))
 
                     Button(
                         onClick = {
-                            if (!isLoading) {
-                                coroutineScope.launch {
-                                    isLoading = true
-                                    statusMessage = ""
-
-                                    delay(1200)
-
-                                    isLoading = false
-                                    statusMessage =
-                                        "Авторизация будет подключена на следующем этапе"
-                                }
-                            }
+                            authenticate()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -262,7 +346,11 @@ fun LoginScreen() {
 
                         Text(
                             text = statusMessage,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (statusIsError) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )
@@ -277,11 +365,15 @@ fun LoginScreen() {
                     ) {
                         ElevatedButton(
                             onClick = {
-                                val url = "https://${selectedInstance.trim().trimEnd('/')}/?register"
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                val url = "${normalizeInstance(selectedInstance)}/?register"
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse(url)
+                                )
                                 context.startActivity(intent)
                             },
-                            shapes = ButtonDefaults.shapes()
+                            shapes = ButtonDefaults.shapes(),
+                            enabled = !isLoading
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PersonAdd,
@@ -296,7 +388,8 @@ fun LoginScreen() {
                             onClick = {
                                 showTokenDialog = true
                             },
-                            shapes = ButtonDefaults.shapes()
+                            shapes = ButtonDefaults.shapes(),
+                            enabled = !isLoading
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Key,
@@ -315,7 +408,9 @@ fun LoginScreen() {
     // Custom instance dialog
     if (showCustomInstanceDialog) {
         AlertDialog(
-            onDismissRequest = { showCustomInstanceDialog = false },
+            onDismissRequest = {
+                showCustomInstanceDialog = false
+            },
             title = {
                 Text("Свой инстанс")
             },
@@ -351,6 +446,7 @@ fun LoginScreen() {
                             selectedInstance = normalized
                             showCustomInstanceDialog = false
                             statusMessage = ""
+                            statusIsError = false
                         }
                     },
                     shapes = ButtonDefaults.shapes()
@@ -360,7 +456,94 @@ fun LoginScreen() {
             },
             dismissButton = {
                 OutlinedButton(
-                    onClick = { showCustomInstanceDialog = false },
+                    onClick = {
+                        showCustomInstanceDialog = false
+                    },
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+
+    // Two-factor authentication dialog
+    if (showTwoFactorDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isLoading) {
+                    showTwoFactorDialog = false
+                    twoFactorCode = ""
+                    twoFactorError = ""
+                }
+            },
+            title = {
+                Text("Двухфакторная авторизация")
+            },
+            text = {
+                Column {
+                    Text(
+                        "Введите код подтверждения из приложения " +
+                            "аутентификации."
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = twoFactorCode,
+                        onValueChange = {
+                            twoFactorCode = it.filter(Char::isDigit).take(8)
+                            twoFactorError = ""
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Код подтверждения") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        enabled = !isLoading
+                    )
+
+                    if (twoFactorError.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = twoFactorError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (twoFactorCode.isNotBlank()) {
+                            authenticate(twoFactorCode)
+                        } else {
+                            twoFactorError = "Введите код подтверждения"
+                        }
+                    },
+                    enabled = !isLoading && twoFactorCode.isNotBlank(),
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    if (isLoading) {
+                        ContainedLoadingIndicator(
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Text("Подтвердить")
+                    }
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showTwoFactorDialog = false
+                        twoFactorCode = ""
+                        twoFactorError = ""
+                    },
+                    enabled = !isLoading,
                     shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Отмена")
@@ -372,7 +555,9 @@ fun LoginScreen() {
     // Token dialog
     if (showTokenDialog) {
         AlertDialog(
-            onDismissRequest = { showTokenDialog = false },
+            onDismissRequest = {
+                showTokenDialog = false
+            },
             title = {
                 Text("Вход по токену")
             },
@@ -392,8 +577,9 @@ fun LoginScreen() {
                         statusMessage = if (token.isBlank()) {
                             "Введите токен"
                         } else {
-                            "Авторизация по токену будет подключена позже"
+                            "Вход по токену пока не реализован"
                         }
+                        statusIsError = token.isBlank()
                     },
                     shapes = ButtonDefaults.shapes()
                 ) {
@@ -402,7 +588,9 @@ fun LoginScreen() {
             },
             dismissButton = {
                 OutlinedButton(
-                    onClick = { showTokenDialog = false },
+                    onClick = {
+                        showTokenDialog = false
+                    },
                     shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Отмена")
