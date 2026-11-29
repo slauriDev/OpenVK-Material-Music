@@ -55,6 +55,7 @@ jobs:
         run: |
           java -version
           sdkmanager --list_installed
+          chmod +x gradlew
           ./gradlew --version
 
       - name: Resolve Gradle dependencies
@@ -98,6 +99,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
+          chmod +x gradlew
           sdkmanager \
             "platforms;android-37.0" \
             "build-tools;36.0.0"
