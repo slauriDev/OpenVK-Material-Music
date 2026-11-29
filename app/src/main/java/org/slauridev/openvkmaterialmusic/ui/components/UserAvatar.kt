@@ -33,7 +33,6 @@ fun UserAvatar(
     SubcomposeAsyncImage(
         model = ImageRequest.Builder(context)
             .data(imageUrl)
-            .crossfade(true)
             .build(),
         contentDescription = "Аватар профиля",
         contentScale = ContentScale.Crop,
