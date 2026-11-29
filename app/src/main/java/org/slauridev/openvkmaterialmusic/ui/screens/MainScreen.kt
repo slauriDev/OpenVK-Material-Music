@@ -133,6 +133,7 @@ fun MainScreen(accessToken: String? = null) {
     }
 }
 
+
 @Composable
 private fun MainTopBar(
     title: String,
@@ -142,14 +143,17 @@ private fun MainTopBar(
     val colors = MaterialTheme.colorScheme
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.background)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        // Исходный градиент постепенно растворяется
+        // Базовый фон, заполняющий весь хедер
         Box(
-            Modifier
-                .fillMaxWidth()
+            modifier = Modifier.matchParentSize()
+                .background(colors.background)
+        )
+
+        // Градиент от акцентного цвета к фону
+        Box(
+            modifier = Modifier.matchParentSize()
                 .graphicsLayer {
                     alpha = 1f - fadeProgress
                 }
@@ -157,26 +161,25 @@ private fun MainTopBar(
                     Brush.verticalGradient(
                         colors = listOf(
                             colors.primary,
-                            colors.primary.copy(alpha = 0.75f),
+                            colors.primary.copy(alpha = 0.65f),
                             colors.background
                         )
                     )
                 )
         )
 
-        // Чёрный слой: прозрачность растёт максимум до 50%
+        // Затемнение при прокрутке: максимум 50%
         Box(
-            Modifier
-                .fillMaxWidth()
+            modifier = Modifier.matchParentSize()
                 .graphicsLayer {
                     alpha = fadeProgress * 0.5f
                 }
                 .background(Color.Black)
         )
 
-        // Контент хедера — не затрагивается эффектом
+        // Сам контент хедера
         Box(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .height(64.dp)
@@ -185,7 +188,7 @@ private fun MainTopBar(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.onPrimary,
+                color = colors.onBackground,
                 modifier = Modifier.align(Alignment.Center)
             )
 
@@ -197,15 +200,15 @@ private fun MainTopBar(
                     .size(48.dp)
             ) {
                 Box(
-                    Modifier
+                    modifier = Modifier
                         .size(48.dp)
-                        .background(colors.primaryContainer, CircleShape),
+                        .background(colors.surfaceVariant, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.AccountCircle,
                         contentDescription = "Профиль",
-                        tint = colors.onPrimaryContainer,
+                        tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -213,6 +216,7 @@ private fun MainTopBar(
         }
     }
 }
+
 
 @Composable
 private fun HomeScreen() {
