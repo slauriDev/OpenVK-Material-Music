@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace 'org.slauridev.openvkmaterialmusic'
-    compileSdk 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId "org.slauridev.openvkmaterialmusic"
