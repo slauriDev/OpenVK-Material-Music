@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.ApiConnectionTest
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
