@@ -1,11 +1,15 @@
-
 package org.slauridev.openvkmaterialmusic.ui.theme
 
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
 enum class AppThemeMode {
     SYSTEM,
@@ -72,29 +76,50 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF444550)
 )
 
-private val AmoledColors = DarkColors.copy(
-    background = Color.Black,
-    surface = Color.Black,
-    surfaceVariant = Color(0xFF171717),
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0A0A0A),
-    surfaceContainer = Color(0xFF111111),
-    surfaceContainerHigh = Color(0xFF1A1A1A),
-    surfaceContainerHighest = Color(0xFF222222)
-)
-
 @Composable
 fun OpenVKTheme(
     mode: AppThemeMode = AppThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
-    val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val context = LocalContext.current
+    val systemDark = isSystemInDarkTheme()
+
+    val useDark = when (mode) {
+        AppThemeMode.SYSTEM -> systemDark
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK,
+        AppThemeMode.AMOLED -> true
+    }
+
+    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    val baseScheme = when {
+        dynamicAvailable && useDark ->
+            dynamicDarkColorScheme(context)
+
+        dynamicAvailable && !useDark ->
+            dynamicLightColorScheme(context)
+
+        useDark ->
+            DarkColors
+
+        else ->
+            LightColors
+    }
 
     val colorScheme = when (mode) {
-        AppThemeMode.LIGHT -> LightColors
-        AppThemeMode.DARK -> DarkColors
-        AppThemeMode.AMOLED -> AmoledColors
-        AppThemeMode.SYSTEM -> if (isSystemDark) DarkColors else LightColors
+        AppThemeMode.AMOLED -> baseScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceVariant = Color(0xFF171717),
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF0A0A0A),
+            surfaceContainer = Color(0xFF111111),
+            surfaceContainerHigh = Color(0xFF1A1A1A),
+            surfaceContainerHighest = Color(0xFF222222)
+        )
+
+        else -> baseScheme
     }
 
     MaterialTheme(

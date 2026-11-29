@@ -68,7 +68,18 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoginScreen() {
     var selectedInstance by remember { mutableStateOf("openvk.org") }
@@ -123,6 +134,7 @@ fun LoginScreen() {
                     Text(
                         text = "Добро пожаловать!",
                         style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
@@ -223,39 +235,86 @@ fun LoginScreen() {
 
                     Spacer(modifier = Modifier.height(22.dp))
 
-                    Button(
-                        onClick = {
-                            if (!isLoading) {
-                                coroutineScope.launch {
-                                    isLoading = true
-                                    statusMessage = ""
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val isPressed by interactionSource.collectIsPressedAsState()
 
-                                    // Временная демонстрация анимации
-                                    delay(1200)
+                    val buttonWidthFraction by animateFloatAsState(
+                        targetValue = if (isLoading) 0.16f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "buttonWidth"
+                    )
 
-                                    isLoading = false
-                                    statusMessage = "Авторизация будет подключена на следующем этапе"
+                    val buttonScale by animateFloatAsState(
+                        targetValue = if (isPressed) 0.96f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "buttonScale"
+                    )
+
+                    val animatedCorner by animateDpAsState(
+                        targetValue = if (isPressed || isLoading) 27.dp else buttonCorner,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "buttonCorner"
+                    )
+
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Button(
+                            onClick = {
+                                if (!isLoading) {
+                                    coroutineScope.launch {
+                                        isLoading = true
+                                        statusMessage = ""
+
+                                        delay(1200)
+
+                                        isLoading = false
+                                        statusMessage =
+                                            "Авторизация будет подключена на следующем этапе"
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth(buttonWidthFraction)
+                                .height(54.dp)
+                                .graphicsLayer {
+                                    scaleX = buttonScale
+                                    scaleY = buttonScale
+                                },
+                            shape = RoundedCornerShape(animatedCorner),
+                            enabled = !isLoading,
+                            interactionSource = interactionSource
+                        ) {
+                            AnimatedContent(
+                                targetState = isLoading,
+                                label = "buttonContent"
+                            ) { loading ->
+                                if (loading) {
+                                    ContainedLoadingIndicator(
+                                        containerColor = MaterialTheme.colorScheme.onPrimary.copy(
+                                            alpha = 0.12f
+                                        ),
+                                        indicatorColor = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Войти",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp),
-                        shape = RoundedCornerShape(buttonCorner),
-                        enabled = !isLoading
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.5.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Text(
-                                text = "Войти",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
                         }
                     }
 
