@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.slauridev.openvkmaterialmusic.ui.screens.LoginScreen
 import org.slauridev.openvkmaterialmusic.ui.theme.OpenVKTheme
+import org.slauridev.openvkmaterialmusic.ui.screens.MainScreen
 
 class MainActivity : ComponentActivity() {
 
