@@ -64,6 +64,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen() {
@@ -80,9 +84,19 @@ fun LoginScreen() {
     var showInstanceMenu by remember { mutableStateOf(false) }
 
     var statusMessage by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+
+    val buttonCorner by animateDpAsState(
+        targetValue = if (isLoading) 14.dp else 26.dp,
+        animationSpec = tween(350),
+        label = "buttonCorner"
+    )
 
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
         AnimatedBackground()
 
@@ -211,18 +225,38 @@ fun LoginScreen() {
 
                     Button(
                         onClick = {
-                            statusMessage = "Авторизация будет подключена на следующем этапе"
+                            if (!isLoading) {
+                                coroutineScope.launch {
+                                    isLoading = true
+                                    statusMessage = ""
+
+                                    // Временная демонстрация анимации
+                                    delay(1200)
+
+                                    isLoading = false
+                                    statusMessage = "Авторизация будет подключена на следующем этапе"
+                                }
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(buttonCorner),
+                        enabled = !isLoading
                     ) {
-                        Text(
-                            text = "Войти",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.5.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = "Войти",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
 
                     if (statusMessage.isNotEmpty()) {
@@ -404,7 +438,7 @@ private fun AnimatedBackground() {
 
         // Large soft circle
         drawCircle(
-            color = colors.primary.copy(alpha = 0.10f),
+            color = colors.primary.copy(alpha = 0.16f),
             radius = 110.dp.toPx(),
             center = androidx.compose.ui.geometry.Offset(
                 width * 0.12f + movement1,
@@ -421,7 +455,7 @@ private fun AnimatedBackground() {
             )
         ) {
             drawRoundRect(
-                color = colors.tertiary.copy(alpha = 0.13f),
+                color = colors.tertiary.copy(alpha = 0.20f),
                 topLeft = androidx.compose.ui.geometry.Offset(
                     width * 0.73f,
                     height * 0.14f + movement2
@@ -438,7 +472,7 @@ private fun AnimatedBackground() {
 
         // Floating oval
         drawOval(
-            color = colors.secondary.copy(alpha = 0.12f),
+            color = colors.secondary.copy(alpha = 0.18f),
             topLeft = androidx.compose.ui.geometry.Offset(
                 width * 0.72f + movement1,
                 height * 0.72f
@@ -451,7 +485,7 @@ private fun AnimatedBackground() {
 
         // Small circle
         drawCircle(
-            color = colors.tertiary.copy(alpha = 0.16f),
+            color = colors.tertiary.copy(alpha = 0.23f),
             radius = 32.dp.toPx(),
             center = androidx.compose.ui.geometry.Offset(
                 width * 0.18f,
@@ -468,7 +502,7 @@ private fun AnimatedBackground() {
             )
         ) {
             drawRoundRect(
-                color = colors.primary.copy(alpha = 0.08f),
+                color = colors.primary.copy(alpha = 0.13f),
                 topLeft = androidx.compose.ui.geometry.Offset(
                     width * 0.86f,
                     height * 0.49f
