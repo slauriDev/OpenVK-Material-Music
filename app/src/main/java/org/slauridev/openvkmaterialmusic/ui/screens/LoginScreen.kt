@@ -253,7 +253,11 @@ fun LoginScreen() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
-                        shapes = ButtonDefaults.shapes(),
+                            shapes = ButtonDefaults.shapes(
+                                shape = if (isLoading) RoundedCornerShape(12.dp)
+                                else ButtonDefaults.shape,
+                                pressedShape = ButtonDefaults.pressedShape
+                            ),
                         enabled = !isLoading
                     ) {
                         if (isLoading) {
