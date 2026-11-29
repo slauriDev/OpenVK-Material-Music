@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class OpenVkApiClient(
     instanceUrl: String
@@ -28,6 +29,13 @@ class OpenVkApiClient(
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
+
+    data class OpenVkUser(
+        val id: Long,
+        val firstName: String,
+        val lastName: String,
+        val avatarUrl: String?
+    )
 
     suspend fun authorize(
         login: String,
@@ -93,6 +101,83 @@ class OpenVkApiClient(
             Result.failure(
                 ApiException(
                     message = "Ошибка подключения: ${e.message ?: "неизвестная ошибка"}",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    suspend fun getCurrentUser(
+        accessToken: String
+    ): Result<OpenVkUser> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl()
+                .newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("users.get")
+                .addQueryParameter(
+                    "fields",
+                    "photo_100,photo_200,photo_max,photo_max_orig"
+                )
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder()
+                .url(url)
+                .get()
+                .build()
+
+            client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+
+            val json = try {
+                JSONObject(body)
+            } catch (_: Exception) {
+                return@withContext Result.failure(
+                    ApiException("Некорректный ответ сервера")
+                )
+            }
+
+            if (!response.isSuccessful || json.has("error")) {
+                return@withContext Result.failure(
+                    ApiException(parseError(json, body))
+                )
+            }
+
+            val user = json.optJSONArray("response")
+                ?.optJSONObject(0)
+
+            if (user == null) {
+                return@withContext Result.failure(
+                    ApiException("Сервер не вернул данные профиля")
+                )
+            }
+
+            val avatarUrl = listOf(
+                "photo_max_orig",
+                "photo_max",
+                "photo_200",
+                "photo_100"
+            ).firstNotNullOfOrNull { field ->
+                user.optString(field)
+                .takeIf { it.isNotBlank() && it != "null" }
+                }
+
+                Result.success(
+                    OpenVkUser(
+                        id = user.optLong("id"),
+                        firstName = user.optString("first_name"),
+                        lastName = user.optString("last_name"),
+                        avatarUrl = avatarUrl
+                    )
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    message = "Ошибка получения профиля: ${e.message}",
                     cause = e
                 )
             )
