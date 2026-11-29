@@ -1,33 +1,47 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import android.app.Activity
-import android.view.View
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
@@ -44,6 +58,7 @@ private enum class MainTab(
 fun MainScreen(accessToken: String? = null) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
+    var showProfileSheet by remember { mutableStateOf(false) }
 
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
@@ -61,12 +76,12 @@ fun MainScreen(accessToken: String? = null) {
     val scrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPostScroll(
-                consumed: androidx.compose.ui.geometry.Offset,
-                available: androidx.compose.ui.geometry.Offset,
+                consumed: Offset,
+                available: Offset,
                 source: NestedScrollSource
-            ): androidx.compose.ui.geometry.Offset {
+            ): Offset {
                 scrollOffset = (scrollOffset - consumed.y).coerceAtLeast(0f)
-                return androidx.compose.ui.geometry.Offset.Zero
+                return Offset.Zero
             }
         }
     }
@@ -102,7 +117,7 @@ fun MainScreen(accessToken: String? = null) {
                 title = currentTab.title,
                 fadeProgress = progress,
                 onProfileClick = {
-                    // Профиль позже
+                    showProfileSheet = true
                 }
             )
         },
@@ -143,8 +158,15 @@ fun MainScreen(accessToken: String? = null) {
             }
         }
     }
-}
 
+    if (showProfileSheet) {
+        ProfileBottomSheet(
+            onDismiss = {
+                showProfileSheet = false
+            }
+        )
+    }
+}
 
 @Composable
 private fun MainTopBar(
@@ -157,15 +179,15 @@ private fun MainTopBar(
     Box(
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Базовый фон, заполняющий весь хедер
         Box(
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier
+                .matchParentSize()
                 .background(colors.background)
         )
 
-        // Градиент от акцентного цвета к фону
         Box(
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier
+                .matchParentSize()
                 .graphicsLayer {
                     alpha = 1f - fadeProgress
                 }
@@ -180,16 +202,15 @@ private fun MainTopBar(
                 )
         )
 
-        // Затемнение при прокрутке: максимум 50%
         Box(
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier
+                .matchParentSize()
                 .graphicsLayer {
                     alpha = fadeProgress * 0.5f
                 }
                 .background(Color.Black)
         )
 
-        // Сам контент хедера
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,6 +250,382 @@ private fun MainTopBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProfileBottomSheet(
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = false
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = colors.onSurfaceVariant.copy(alpha = 0.4f)
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = "Профиль",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = "OpenVK Material Music",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+
+                IconButton(
+                    onClick = onDismiss
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Закрыть"
+                    )
+                }
+            }
+
+            // Profile item
+            SheetItem(
+                icon = Icons.Default.AccountCircle,
+                title = "Профиль",
+                onClick = {}
+            )
+
+            // Settings group
+            SheetSectionTitle("Настройки")
+
+            SheetGroup {
+                SheetGroupItem(
+                    icon = Icons.Default.PlayCircleOutline,
+                    title = "Плеер",
+                    onClick = {}
+                )
+
+                SheetGroupItem(
+                    icon = Icons.Default.Palette,
+                    title = "Внешний вид и ощущения",
+                    onClick = {}
+                )
+
+                SheetGroupItem(
+                    icon = Icons.Default.MoreHoriz,
+                    title = "Прочее",
+                    onClick = {}
+                )
+            }
+
+            // Downloads
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(colors.surfaceContainerHigh),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(28.dp))
+                        .clickableNoAction()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.Download,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant
+                    )
+
+                    Spacer(Modifier.width(16.dp))
+
+                    Text(
+                        "Скачивания",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+
+                IconButton(
+                    onClick = {},
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(colors.primaryContainer)
+                ) {
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Настройки скачиваний",
+                        tint = colors.onPrimaryContainer
+                    )
+                }
+            }
+
+            // About group
+            SheetSectionTitle("О приложении")
+
+            SheetGroup {
+                SheetGroupItem(
+                    icon = Icons.Default.Code,
+                    title = "Исходный код на GitHub",
+                    onClick = {}
+                )
+
+                SheetGroupItem(
+                    icon = Icons.Default.HelpOutline,
+                    title = "Справка",
+                    onClick = {}
+                )
+            }
+
+            // Account switcher
+            SheetItem(
+                title = "Сменить аккаунт",
+                leadingContent = {
+                    AccountStack()
+                },
+                trailingContent = {
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant
+                    )
+                },
+                onClick = {}
+            )
+
+            // Logout
+            OutlinedButton(
+                onClick = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    colors.error.copy(alpha = 0.7f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = colors.error
+                )
+            ) {
+                Icon(
+                    Icons.Default.Logout,
+                    contentDescription = null
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Text("Выйти")
+            }
+
+            // Footer
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "OpenVK Material Music",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant
+                )
+
+                Text(
+                    "AGPL-3.0 · © 2026 slauri.dev",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetSectionTitle(
+    title: String
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(
+            start = 12.dp,
+            top = 2.dp,
+            bottom = 0.dp
+        )
+    )
+}
+
+@Composable
+private fun SheetGroup(
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        content = content
+    )
+}
+
+@Composable
+private fun SheetGroupItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickableNoAction(onClick)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.width(18.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
+private fun SheetItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    title: String,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickableNoAction(onClick)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when {
+            leadingContent != null -> leadingContent()
+            icon != null -> Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(Modifier.width(18.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+
+        trailingContent?.invoke()
+    }
+}
+
+@Composable
+private fun AccountStack() {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.width(72.dp).height(36.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = 0.dp)
+                .size(36.dp)
+                .background(colors.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.AccountCircle,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset(x = 18.dp)
+                .size(36.dp)
+                .background(colors.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.AccountCircle,
+                contentDescription = null,
+                tint = colors.onSecondaryContainer
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset(x = 36.dp)
+                .size(36.dp)
+                .background(colors.tertiaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.SwapHoriz,
+                contentDescription = null,
+                tint = colors.onTertiaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.clickableNoAction(
+    onClick: () -> Unit = {}
+): Modifier {
+    return this.then(
+        Modifier
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+    )
+}
 
 @Composable
 private fun HomeScreen() {
