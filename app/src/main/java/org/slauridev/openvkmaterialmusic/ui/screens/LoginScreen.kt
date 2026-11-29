@@ -18,66 +18,50 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.graphics.graphicsLayer
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -97,12 +81,6 @@ fun LoginScreen() {
     var statusMessage by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
-
-    val buttonCorner by animateDpAsState(
-        targetValue = if (isLoading) 14.dp else 26.dp,
-        animationSpec = tween(350),
-        label = "buttonCorner"
-    )
 
     Box(
         modifier = Modifier
@@ -155,7 +133,7 @@ fun LoginScreen() {
                         OutlinedButton(
                             onClick = { showInstanceMenu = true },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp)
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Text(
                                 text = selectedInstance,
@@ -253,11 +231,11 @@ fun LoginScreen() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
-                            shapes = ButtonDefaults.shapes(
-                                shape = if (isLoading) RoundedCornerShape(12.dp)
-                                else ButtonDefaults.shape,
-                                pressedShape = ButtonDefaults.pressedShape
-                            ),
+                        shapes = ButtonDefaults.shapes(
+                            shape = if (isLoading) RoundedCornerShape(12.dp)
+                            else ButtonDefaults.shape,
+                            pressedShape = ButtonDefaults.pressedShape
+                        ),
                         enabled = !isLoading
                     ) {
                         if (isLoading) {
@@ -293,20 +271,34 @@ fun LoginScreen() {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
+                        ElevatedButton(
                             onClick = {
                                 statusMessage = "Регистрация будет подключена позже"
-                            }
+                            },
+                            shapes = ButtonDefaults.shapes()
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.PersonAdd,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.widthIn(min = 6.dp))
                             Text("Регистрация")
                         }
 
-                        TextButton(
+                        ElevatedButton(
                             onClick = {
                                 showTokenDialog = true
-                            }
+                            },
+                            shapes = ButtonDefaults.shapes()
                         ) {
-                            Text("Вход по токену")
+                            Icon(
+                                imageVector = Icons.Default.Key,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.widthIn(min = 6.dp))
+                            Text("По токену")
                         }
                     }
                 }
@@ -343,7 +335,7 @@ fun LoginScreen() {
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         val normalized = customInstance
                             .trim()
@@ -354,14 +346,16 @@ fun LoginScreen() {
                             showCustomInstanceDialog = false
                             statusMessage = ""
                         }
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("ОК")
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showCustomInstanceDialog = false }
+                OutlinedButton(
+                    onClick = { showCustomInstanceDialog = false },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Отмена")
                 }
@@ -386,7 +380,7 @@ fun LoginScreen() {
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showTokenDialog = false
                         statusMessage = if (token.isBlank()) {
@@ -394,14 +388,16 @@ fun LoginScreen() {
                         } else {
                             "Авторизация по токену будет подключена позже"
                         }
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("ОК")
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showTokenDialog = false }
+                OutlinedButton(
+                    onClick = { showTokenDialog = false },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Отмена")
                 }
