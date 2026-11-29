@@ -44,6 +44,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 
 private enum class MainTab(
     val title: String,
@@ -238,11 +239,9 @@ private fun MainTopBar(
                         .background(colors.surfaceVariant, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.AccountCircle,
-                        contentDescription = "Профиль",
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(40.dp)
+                    UserAvatar(
+                        imageUrl = null,
+                        size = 40.dp
                     )
                 }
             }
