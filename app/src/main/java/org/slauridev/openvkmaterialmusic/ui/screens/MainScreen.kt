@@ -75,12 +75,24 @@ fun MainScreen(accessToken: String? = null) {
         val window = (context as? Activity)?.window ?: return@SideEffect
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
 
-        WindowInsetsControllerCompat(
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        val controller = WindowInsetsControllerCompat(
             window,
             window.decorView
-        ).isAppearanceLightStatusBars = colors.primary.luminance() > 0.5f
+        )
+
+        controller.isAppearanceLightStatusBars =
+            colors.primary.luminance() > 0.5f
+
+        controller.isAppearanceLightNavigationBars =
+            colors.surface.luminance() > 0.5f
     }
 
     Scaffold(
