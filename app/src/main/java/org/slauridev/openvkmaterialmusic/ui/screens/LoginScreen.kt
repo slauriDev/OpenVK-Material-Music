@@ -235,86 +235,39 @@ fun LoginScreen() {
 
                     Spacer(modifier = Modifier.height(22.dp))
 
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val isPressed by interactionSource.collectIsPressedAsState()
+                    Button(
+                        onClick = {
+                            if (!isLoading) {
+                                coroutineScope.launch {
+                                    isLoading = true
+                                    statusMessage = ""
 
-                    val buttonWidthFraction by animateFloatAsState(
-                        targetValue = if (isLoading) 0.16f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "buttonWidth"
-                    )
+                                    delay(1200)
 
-                    val buttonScale by animateFloatAsState(
-                        targetValue = if (isPressed) 0.96f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "buttonScale"
-                    )
-
-                    val animatedCorner by animateDpAsState(
-                        targetValue = if (isPressed || isLoading) 27.dp else buttonCorner,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "buttonCorner"
-                    )
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Button(
-                            onClick = {
-                                if (!isLoading) {
-                                    coroutineScope.launch {
-                                        isLoading = true
-                                        statusMessage = ""
-
-                                        delay(1200)
-
-                                        isLoading = false
-                                        statusMessage =
-                                            "Авторизация будет подключена на следующем этапе"
-                                    }
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth(buttonWidthFraction)
-                                .height(54.dp)
-                                .graphicsLayer {
-                                    scaleX = buttonScale
-                                    scaleY = buttonScale
-                                },
-                            shape = RoundedCornerShape(animatedCorner),
-                            enabled = !isLoading,
-                            interactionSource = interactionSource
-                        ) {
-                            AnimatedContent(
-                                targetState = isLoading,
-                                label = "buttonContent"
-                            ) { loading ->
-                                if (loading) {
-                                    ContainedLoadingIndicator(
-                                        containerColor = MaterialTheme.colorScheme.onPrimary.copy(
-                                            alpha = 0.12f
-                                        ),
-                                        indicatorColor = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                } else {
-                                    Text(
-                                        text = "Войти",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    isLoading = false
+                                    statusMessage =
+                                        "Авторизация будет подключена на следующем этапе"
                                 }
                             }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shapes = ButtonDefaults.shapes(),
+                        enabled = !isLoading
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.5.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = "Войти",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
 
