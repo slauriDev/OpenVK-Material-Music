@@ -111,6 +111,10 @@ fun MainScreen(
         }
     }
 
+    LaunchedEffect(userProfile) {
+        println("OPENVK PROFILE: $userProfile")
+    }
+
     SideEffect {
         val window = (context as? Activity)?.window ?: return@SideEffect
 
