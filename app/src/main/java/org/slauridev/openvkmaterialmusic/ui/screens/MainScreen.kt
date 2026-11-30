@@ -364,6 +364,40 @@ private fun getProfileGreeting(): String {
     }
 }
 
+@Composable
+fun segmentShapes(index: Int, count: Int): ListItemShapes {
+    val outerRadius = 28.dp
+    val innerRadius = 12.dp
+
+    val shape = when {
+        count == 1 -> RoundedCornerShape(outerRadius)
+
+        index == 0 -> RoundedCornerShape(
+            topStart = outerRadius,
+            topEnd = outerRadius,
+            bottomStart = innerRadius,
+            bottomEnd = innerRadius
+        )
+
+        index == count - 1 -> RoundedCornerShape(
+            topStart = innerRadius,
+            topEnd = innerRadius,
+            bottomStart = outerRadius,
+            bottomEnd = outerRadius
+        )
+
+        else -> RoundedCornerShape(innerRadius)
+    }
+
+    return ListItemDefaults.segmentedShapes(
+        index = index,
+        count = count,
+        defaultShapes = ListItemDefaults.shapes(
+            shape = shape
+        )
+    )
+}
+
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -650,52 +684,52 @@ private fun ProfileBottomSheet(
                 )
             }
 
-            // Account switcher
-            SegmentedListItem(
-                onClick = {},
-                colors = segmentedColors,
-                shapes = ListItemDefaults.segmentedShapes(
-                    index = 0,
-                    count = 1
-                ),
-                leadingContent = {
-                    AccountStack()
-                },
-                trailingContent = {
-                    Icon(
-                        Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant
-                    )
-                },
-                content = {
-                    Text("Сменить аккаунт")
-                }
-            )
-
-            // Logout
-            OutlinedButton(
-                onClick = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(58.dp),
-                shape = RoundedCornerShape(24.dp),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    colors.error.copy(alpha = 0.7f)
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = colors.error
+            // Account group
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
                 )
             ) {
-                Icon(
-                    Icons.Default.Logout,
-                    contentDescription = null
+                SegmentedListItem(
+                    onClick = {},
+                    colors = segmentedColors,
+                    shapes = segmentShapes(0, 2),
+                    leadingContent = {
+                        AccountStack()
+                    },
+                    trailingContent = {
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant
+                        )
+                    },
+                    content = {
+                        Text("Сменить аккаунт")
+                    }
                 )
 
-                Spacer(Modifier.width(12.dp))
-
-                Text("Выйти")
+                SegmentedListItem(
+                    onClick = {},
+                    colors = ListItemDefaults.colors(
+                        containerColor = colors.error,
+                        headlineColor = colors.onError,
+                        leadingIconColor = colors.onError
+                    ),
+                    shapes = segmentShapes(1, 2),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Logout,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(
+                            "Выйти",
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                )
             }
 
             // Footer
