@@ -31,6 +31,11 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,6 +62,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkUser
+import org.slauridev.openvkmaterialmusic.data.SavedAccount
+import org.slauridev.openvkmaterialmusic.data.SessionManager
 
 private enum class MainTab(
     val title: String,
@@ -71,7 +78,9 @@ private enum class MainTab(
 fun MainScreen(
     accessToken: String? = null,
     instanceUrl: String? = null,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
@@ -106,6 +115,21 @@ fun MainScreen(
         }
     }
 
+    var savedAccounts by remember {
+        mutableStateOf<List<SavedAccount>>(emptyList())
+    }
+    
+    var activeAccountId by remember {
+        mutableIntStateOf(1)
+    }
+
+    val context = LocalContext.current
+
+    LaunchedEffect(accessToken, instanceUrl) {
+        savedAccounts = SessionManager.getAccounts(context)
+        activeAccountId = SessionManager.getActiveAccountId(context)
+    }
+    
     LaunchedEffect(accessToken, instanceUrl) {
         userProfile = null
 
@@ -203,10 +227,20 @@ fun MainScreen(
     if (showProfileSheet) {
         ProfileBottomSheet(
             userProfile = userProfile,
+            accounts = savedAccounts,
+            activeAccountId = activeAccountId,
             onDismiss = {
                 showProfileSheet = false
             },
-            onLogout = onLogout
+            onLogout = onLogout,
+            onAddAccount = {
+                showProfileSheet = false
+                onAddAccount()
+            },
+            onSwitchAccount = { accountId ->
+                showProfileSheet = false
+                onSwitchAccount(accountId)
+            }
         )
     }
 }
@@ -409,8 +443,12 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
 @Composable
 private fun ProfileBottomSheet(
     userProfile: OpenVkUser? = null,
+    accounts: List<SavedAccount> = emptyList(),
+    activeAccountId: Int = 1,
     onDismiss: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(
@@ -419,7 +457,10 @@ private fun ProfileBottomSheet(
     var showLogoutDialog by remember {
         mutableStateOf(false)
     }
-
+    var showAccountSwitcher by remember {
+        mutableStateOf(false)
+    }
+    
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -733,12 +774,15 @@ private fun ProfileBottomSheet(
                 )
             ) {
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = {
+                        showAccountSwitcher = true
+                    },
                     colors = segmentedColors,
                     shapes = segmentShapes(0, 2),
                     leadingContent = {
                         AccountStack(
-                            currentAvatar = userProfile?.avatarUrl
+                            currentAvatar = userProfile?.avatarUrl,
+                            secondAvatar = null
                         )
                     },
                     trailingContent = {
@@ -883,6 +927,287 @@ private fun ProfileBottomSheet(
     }
 }
 
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
+private fun AccountSwitcherBottomSheet(
+    accounts: List<SavedAccount>,
+    activeAccountId: Int,
+    currentProfile: OpenVkUser?,
+    onDismiss: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = colors.onSurfaceVariant.copy(alpha = 0.4f)
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Заголовок
+            Box(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Закрыть"
+                    )
+                }
+
+                Text(
+                    text = "Аккаунты",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            // Список аккаунтов
+            accounts.forEach { account ->
+                val isActive = account.id == activeAccountId
+
+                AccountSwitcherItem(
+                    account = account,
+                    isActive = isActive,
+                    currentProfile = if (isActive) currentProfile else null,
+                    onClick = {
+                        if (!isActive) {
+                            onSwitchAccount(account.id)
+                        }
+                    }
+                )
+            }
+
+            // Добавление аккаунта
+            AccountAddItem(
+                onClick = onAddAccount
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountSwitcherItem(
+    account: SavedAccount,
+    isActive: Boolean,
+    currentProfile: OpenVkUser?,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+    val pressed by interactionSource.collectIsPressedAsState()
+
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 20.dp else 28.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "accountCorner"
+    )
+
+    val shape = RoundedCornerShape(corner)
+
+    val instance = account.instanceUrl
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .trimEnd('/')
+
+    val accountName = if (isActive && currentProfile != null) {
+        listOf(
+            currentProfile.firstName,
+            currentProfile.lastName
+        ).filter { it.isNotBlank() }.joinToString(" ")
+            .ifBlank { "Аккаунт" }
+    } else {
+        "Аккаунт ${account.id}"
+    }
+
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        enabled = !isActive,
+        shape = shape,
+        color = if (isActive) {
+            colors.secondaryContainer
+        } else {
+            colors.surfaceContainerHigh
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (isActive && currentProfile?.avatarUrl != null) {
+                UserAvatar(
+                    imageUrl = currentProfile.avatarUrl,
+                    size = 48.dp
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHighest
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = accountName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface
+                )
+
+                Text(
+                    text = instance,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+
+            if (isActive) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primary,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Активный аккаунт",
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountAddItem(
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+    val pressed by interactionSource.collectIsPressedAsState()
+
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 20.dp else 28.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "addAccountCorner"
+    )
+
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(corner),
+        color = colors.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(48.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(34.dp)
+                )
+
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(19.dp)
+                        .background(
+                            colors.primaryContainer,
+                            CircleShape
+                        )
+                        .padding(2.dp)
+                )
+            }
+
+            Text(
+                text = "Добавить аккаунт",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
 @Composable
 private fun AccountStack(
     currentAvatar: String? = null,
@@ -891,22 +1216,48 @@ private fun AccountStack(
     val colors = MaterialTheme.colorScheme
 
     Box(
-        modifier = Modifier.size(64.dp, 40.dp)
-    ) {
-        UserAvatar(
-            imageUrl = currentAvatar,
-            size = 40.dp
+        modifier = Modifier.size(
+            width = 64.dp,
+            height = 44.dp
         )
+    ) {
+        if (currentAvatar != null) {
+            UserAvatar(
+                imageUrl = currentAvatar,
+                size = 40.dp
+            )
+        } else {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = colors.surfaceContainerHighest
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
 
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .size(32.dp),
             shape = CircleShape,
-            color = colors.surfaceContainerHigh,
-            border = BorderStroke(2.dp, colors.surfaceContainerHigh)
+            color = colors.surface,
+            border = BorderStroke(
+                2.dp,
+                colors.surface
+            )
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                contentAlignment = Alignment.Center
+            ) {
                 if (secondAvatar != null) {
                     UserAvatar(
                         imageUrl = secondAvatar,
@@ -914,8 +1265,8 @@ private fun AccountStack(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Добавить аккаунт",
+                        Icons.Default.Add,
+                        contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(20.dp)
                     )
