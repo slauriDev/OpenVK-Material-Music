@@ -58,6 +58,7 @@ fun AppRoot() {
     if (accessToken != null) {
         MainScreen(
             accessToken = accessToken
+            instanceUrl = instanceUrl
         )
     } else {
         LoginScreen(
