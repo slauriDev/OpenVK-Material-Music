@@ -13,26 +13,30 @@ private val Context.sessionDataStore by preferencesDataStore(
 object SessionManager {
 
     private val ACCESS_TOKEN = stringPreferencesKey("access_token")
+    private val INSTANCE_URL = stringPreferencesKey("instance_url")
 
-    suspend fun saveToken(
+    suspend fun saveSession(
         context: Context,
-        token: String
+        token: String,
+        instanceUrl: String
     ) {
         context.sessionDataStore.edit { preferences ->
             preferences[ACCESS_TOKEN] = token
+            preferences[INSTANCE_URL] = instanceUrl
         }
     }
 
-    suspend fun getToken(
-        context: Context
-    ): String? {
+    suspend fun getToken(context: Context): String? {
         val preferences = context.sessionDataStore.data.first()
         return preferences[ACCESS_TOKEN]
     }
 
-    suspend fun clearSession(
-        context: Context
-    ) {
+    suspend fun getInstanceUrl(context: Context): String? {
+        val preferences = context.sessionDataStore.data.first()
+        return preferences[INSTANCE_URL]
+    }
+
+    suspend fun clearSession(context: Context) {
         context.sessionDataStore.edit { preferences ->
             preferences.clear()
         }
