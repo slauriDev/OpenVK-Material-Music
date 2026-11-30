@@ -480,10 +480,17 @@ private fun ProfileBottomSheet(
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = false
     )
+    val scope = rememberCoroutineScope()
     var showLogoutDialog by remember {
         mutableStateOf(false)
     }
     var showAccountSwitcher by remember {
+        mutableStateOf(false)
+    }
+    var showAccountSwitcher by remember {
+        mutableStateOf(false)
+    }
+    var showAccountSwitcherAfterDismiss by remember {
         mutableStateOf(false)
     }
     
@@ -801,7 +808,12 @@ private fun ProfileBottomSheet(
             ) {
                 SegmentedListItem(
                     onClick = {
-                        showAccountSwitcher = true
+                        showAccountSwitcherAfterDismiss = true
+                        scope.launch {
+                            sheetState.hide()
+                            onDismiss()
+                            showAccountSwitcher = true
+                        }
                     },
                     colors = segmentedColors,
                     shapes = segmentShapes(0, 2),
@@ -870,6 +882,27 @@ private fun ProfileBottomSheet(
         }
     }
 
+    if (showAccountSwitcher) {
+        AccountSwitcherBottomSheet(
+            accounts = accounts,
+            accountProfiles = accountProfiles,
+            activeAccountId = activeAccountId,
+            onDismiss = {
+                showAccountSwitcher = false
+            },
+            onAddAccount = {
+                showAccountSwitcher = false
+                onDismiss()
+                onAddAccount()
+            },
+            onSwitchAccount = { accountId ->
+                showAccountSwitcher = false
+                onDismiss()
+                onSwitchAccount(accountId)
+            }
+        )
+    }
+    
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = {
