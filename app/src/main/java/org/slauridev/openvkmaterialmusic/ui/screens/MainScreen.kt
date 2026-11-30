@@ -888,8 +888,8 @@ private fun ProfileBottomSheet(
                     Text("Отмена")
                 }
             }
-            )
         }
+        )
     }
 }
 
