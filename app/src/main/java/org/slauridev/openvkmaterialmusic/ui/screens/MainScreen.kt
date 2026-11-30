@@ -389,6 +389,11 @@ private fun ProfileBottomSheet(
             )
         }
     ) {
+
+        val segmentedColors = ListItemDefaults.colors(
+            containerColor = colors.surfaceContainerHigh
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -402,7 +407,7 @@ private fun ProfileBottomSheet(
             val greeting = remember {
                 getProfileGreeting()
             }
-            
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -417,14 +422,14 @@ private fun ProfileBottomSheet(
                         onClick = onDismiss,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .offset(y = (-8).dp)
+                            .offset(y = (-12).dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Закрыть"
                         )
                     }
-            
+
                     // Nickname + greeting + avatar
                     Row(
                         modifier = Modifier
@@ -445,7 +450,7 @@ private fun ProfileBottomSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-            
+
                             Text(
                                 text = greeting,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -454,34 +459,46 @@ private fun ProfileBottomSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-            
+
                         Spacer(Modifier.width(16.dp))
-            
+
                         UserAvatar(
                             imageUrl = userProfile?.avatarUrl,
                             size = 76.dp
                         )
                     }
                 }
-            
+
                 HorizontalDivider(
                     color = colors.outlineVariant.copy(alpha = 0.6f),
                     thickness = 1.dp
                 )
             }
 
-            // Profile item
-            SheetItem(
-                icon = Icons.Default.AccountCircle,
-                title = "Профиль",
-                onClick = {}
+            // Profile
+            SegmentedListItem(
+                onClick = {},
+                colors = segmentedColors,
+                shapes = ListItemDefaults.segmentedShapes(
+                    index = 0,
+                    count = 1
+                ),
+                leadingContent = {
+                    Icon(
+                        Icons.Default.AccountCircle,
+                        contentDescription = null
+                    )
+                },
+                content = {
+                    Text("Профиль")
+                }
             )
 
-            // Settings group
+            // Settings
             SheetSectionTitle("Настройки")
-            
+
             val settingsCount = 3
-            
+
             Column(
                 verticalArrangement = Arrangement.spacedBy(
                     ListItemDefaults.SegmentedGap
@@ -489,6 +506,7 @@ private fun ProfileBottomSheet(
             ) {
                 SegmentedListItem(
                     onClick = {},
+                    colors = segmentedColors,
                     shapes = ListItemDefaults.segmentedShapes(
                         index = 0,
                         count = settingsCount
@@ -503,9 +521,10 @@ private fun ProfileBottomSheet(
                         Text("Плеер")
                     }
                 )
-            
+
                 SegmentedListItem(
                     onClick = {},
+                    colors = segmentedColors,
                     shapes = ListItemDefaults.segmentedShapes(
                         index = 1,
                         count = settingsCount
@@ -520,9 +539,10 @@ private fun ProfileBottomSheet(
                         Text("Внешний вид и ощущения")
                     }
                 )
-            
+
                 SegmentedListItem(
                     onClick = {},
+                    colors = segmentedColors,
                     shapes = ListItemDefaults.segmentedShapes(
                         index = 2,
                         count = settingsCount
@@ -585,26 +605,59 @@ private fun ProfileBottomSheet(
                 }
             }
 
-            // About group
+            // About
             SheetSectionTitle("О приложении")
 
-            SheetGroup {
-                SheetGroupItem(
-                    icon = Icons.Default.Code,
-                    title = "Исходный код на GitHub",
-                    onClick = {}
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
+                )
+            ) {
+                SegmentedListItem(
+                    onClick = {},
+                    colors = segmentedColors,
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 0,
+                        count = 2
+                    ),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Code,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text("Исходный код на GitHub")
+                    }
                 )
 
-                SheetGroupItem(
-                    icon = Icons.Default.HelpOutline,
-                    title = "Справка",
-                    onClick = {}
+                SegmentedListItem(
+                    onClick = {},
+                    colors = segmentedColors,
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 1,
+                        count = 2
+                    ),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.HelpOutline,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text("Справка")
+                    }
                 )
             }
 
             // Account switcher
-            SheetItem(
-                title = "Сменить аккаунт",
+            SegmentedListItem(
+                onClick = {},
+                colors = segmentedColors,
+                shapes = ListItemDefaults.segmentedShapes(
+                    index = 0,
+                    count = 1
+                ),
                 leadingContent = {
                     AccountStack()
                 },
@@ -615,7 +668,9 @@ private fun ProfileBottomSheet(
                         tint = colors.onSurfaceVariant
                     )
                 },
-                onClick = {}
+                content = {
+                    Text("Сменить аккаунт")
+                }
             )
 
             // Logout
@@ -665,6 +720,7 @@ private fun ProfileBottomSheet(
         }
     }
 }
+
 
 @Composable
 private fun SheetSectionTitle(
