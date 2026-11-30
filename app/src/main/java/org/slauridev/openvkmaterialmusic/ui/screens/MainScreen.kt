@@ -140,6 +140,7 @@ fun MainScreen(
             MainTopBar(
                 title = currentTab.title,
                 fadeProgress = progress,
+                avatarUrl = userProfile?.avatarUrl,
                 onProfileClick = {
                     showProfileSheet = true
                 }
@@ -196,6 +197,7 @@ fun MainScreen(
 private fun MainTopBar(
     title: String,
     fadeProgress: Float,
+    avatarUrl: String? = null,
     onProfileClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -263,7 +265,7 @@ private fun MainTopBar(
                     contentAlignment = Alignment.Center
                 ) {
                     UserAvatar(
-                        imageUrl = null,
+                        imageUrl = avatarUrl,
                         size = 40.dp
                     )
                 }
