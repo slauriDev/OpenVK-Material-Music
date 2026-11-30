@@ -64,6 +64,7 @@ import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkUser
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
+import kotlinx.coroutines.launch
 
 private enum class MainTab(
     val title: String,
@@ -487,13 +488,13 @@ private fun ProfileBottomSheet(
     var showAccountSwitcher by remember {
         mutableStateOf(false)
     }
-    var showAccountSwitcher by remember {
-        mutableStateOf(false)
-    }
     var showAccountSwitcherAfterDismiss by remember {
         mutableStateOf(false)
     }
-    
+    var accountSwitcherReady by remember {
+        mutableStateOf(false)
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -808,11 +809,9 @@ private fun ProfileBottomSheet(
             ) {
                 SegmentedListItem(
                     onClick = {
-                        showAccountSwitcherAfterDismiss = true
                         scope.launch {
                             sheetState.hide()
-                            onDismiss()
-                            showAccountSwitcher = true
+                            accountSwitcherReady = true
                         }
                     },
                     colors = segmentedColors,
@@ -882,21 +881,22 @@ private fun ProfileBottomSheet(
         }
     }
 
-    if (showAccountSwitcher) {
+    if (accountSwitcherReady) {
         AccountSwitcherBottomSheet(
             accounts = accounts,
             accountProfiles = accountProfiles,
             activeAccountId = activeAccountId,
             onDismiss = {
-                showAccountSwitcher = false
+                accountSwitcherReady = false
+                onDismiss()
             },
             onAddAccount = {
-                showAccountSwitcher = false
+                accountSwitcherReady = false
                 onDismiss()
                 onAddAccount()
             },
             onSwitchAccount = { accountId ->
-                showAccountSwitcher = false
+                accountSwitcherReady = false
                 onDismiss()
                 onSwitchAccount(accountId)
             }
