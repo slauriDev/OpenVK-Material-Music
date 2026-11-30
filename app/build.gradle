@@ -3,6 +3,10 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+def commitCount = providers.exec {
+    commandLine "git", "rev-list", "--count", "HEAD"
+}.standardOutput.asText.get().trim().toInteger()
+
 def ciKeystorePath = System.getenv("KEYSTORE_FILE")
 def ciKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
 def ciKeyAlias = System.getenv("KEY_ALIAS")
@@ -28,7 +32,7 @@ android {
         minSdk 27
         targetSdk 36
 
-        versionCode 1
+        versionCode commitCount
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
