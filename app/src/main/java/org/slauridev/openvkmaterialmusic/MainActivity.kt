@@ -33,11 +33,21 @@ fun AppRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var accessToken by remember { mutableStateOf<String?>(null) }
-    var isSessionLoaded by remember { mutableStateOf(false) }
+    var accessToken by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var instanceUrl by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var isSessionLoaded by remember {
+        mutableStateOf(false)
+    }
 
     LaunchedEffect(Unit) {
         accessToken = SessionManager.getToken(context)
+        instanceUrl = SessionManager.getInstanceUrl(context)
         isSessionLoaded = true
     }
 
@@ -47,14 +57,20 @@ fun AppRoot() {
 
     if (accessToken != null) {
         MainScreen(
-            accessToken = accessToken!!
+            accessToken = accessToken
         )
     } else {
         LoginScreen(
-            onLoginSuccess = { token ->
+            onLoginSuccess = { token, instance ->
                 scope.launch {
-                    SessionManager.saveToken(context, token)
+                    SessionManager.saveSession(
+                        context = context,
+                        token = token,
+                        instanceUrl = instance
+                    )
+
                     accessToken = token
+                    instanceUrl = instance
                 }
             }
         )
