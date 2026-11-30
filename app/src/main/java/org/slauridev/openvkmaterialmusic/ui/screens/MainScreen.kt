@@ -809,86 +809,73 @@ private fun ProfileBottomSheet(
                 Text("Вы действительно хотите выйти из своего аккаунта OpenVK?")
             },
             confirmButton = {
-            val interactionSource = remember {
-                MutableInteractionSource()
-            }
-
-            val isPressed by interactionSource.collectIsPressedAsState()
-
-            val corner by animateDpAsState(
-                targetValue = if (isPressed) 28.dp else 12.dp,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "logoutCorner"
-            )
-
-            Surface(
-                onClick = {
-                    showLogoutDialog = false
-                    onLogout()
-                    onDismiss()
-                },
-                interactionSource = interactionSource,
-                shape = RoundedCornerShape(corner),
-                color = colors.error,
-                contentColor = colors.onError
-            ) {
-                Box(
-                    modifier = Modifier.padding(
-                        horizontal = 20.dp,
-                        vertical = 12.dp
-                    ),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        "Выйти",
-                        fontWeight = FontWeight.Medium
+                    // Отмена
+                    val cancelInteraction = remember { MutableInteractionSource() }
+                    val cancelPressed by cancelInteraction.collectIsPressedAsState()
+                    val cancelCorner by animateDpAsState(
+                        targetValue = if (cancelPressed) 28.dp else 12.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "cancelCorner"
                     )
+    
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        onClick = { showLogoutDialog = false },
+                        interactionSource = cancelInteraction,
+                        shape = RoundedCornerShape(cancelCorner),
+                        color = colors.surface,
+                        contentColor = colors.onSurface,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Отмена")
+                        }
+                    }
+    
+                    // Выход
+                    val logoutInteraction = remember { MutableInteractionSource() }
+                    val logoutPressed by logoutInteraction.collectIsPressedAsState()
+                    val logoutCorner by animateDpAsState(
+                        targetValue = if (logoutPressed) 28.dp else 12.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "logoutCorner"
+                    )
+    
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showLogoutDialog = false
+                            onLogout()
+                            onDismiss()
+                        },
+                        interactionSource = logoutInteraction,
+                        shape = RoundedCornerShape(logoutCorner),
+                        color = colors.error,
+                        contentColor = colors.onError
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Выйти", fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
-            }
-        },
-        dismissButton = {
-            val interactionSource = remember {
-                MutableInteractionSource()
-            }
-
-            val isPressed by interactionSource.collectIsPressedAsState()
-
-            val corner by animateDpAsState(
-                targetValue = if (isPressed) 28.dp else 12.dp,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "cancelCorner"
-            )
-
-            Surface(
-                onClick = {
-                    showLogoutDialog = false
-                },
-                interactionSource = interactionSource,
-                shape = RoundedCornerShape(corner),
-                color = colors.surface,
-                contentColor = colors.onSurface,
-                border = BorderStroke(
-                    1.dp,
-                    colors.outline
-                )
-            ) {
-                Box(
-                    modifier = Modifier.padding(
-                        horizontal = 20.dp,
-                        vertical = 12.dp
-                    ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Отмена")
-                }
-            }
-        }
+            },
+            dismissButton = {}
         )
     }
 }
