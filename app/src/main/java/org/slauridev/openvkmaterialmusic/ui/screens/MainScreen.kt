@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -43,6 +44,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
+import java.time.LocalTime
 import androidx.core.view.WindowInsetsControllerCompat
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
@@ -191,6 +193,7 @@ fun MainScreen(
 
     if (showProfileSheet) {
         ProfileBottomSheet(
+            userProfile = userProfile,
             onDismiss = {
                 showProfileSheet = false
             }
@@ -279,9 +282,92 @@ private fun MainTopBar(
     }
 }
 
+private fun getProfileGreeting(): String {
+    val hour = LocalTime.now().hour
+
+    val morning = listOf(
+        "Пора вставать и сиять!",
+        "Доброе утро! Как спалось?",
+        "Не забудь про завтрак.",
+        "Начни день с улыбки.",
+        "Пора заварить чай.",
+        "Новый день — новые возможности.",
+        "Просыпайся, мир ждёт."
+    )
+
+    val afternoon = listOf(
+        "Как проходит день?",
+        "Не забывай пить воду.",
+        "Время сделать небольшой перерыв.",
+        "Продолжай в том же духе!",
+        "Уже обедал?",
+        "Половина дня уже позади.",
+        "Сделай глубокий вдох."
+    )
+
+    val evening = listOf(
+        "Надеюсь, день прошёл отлично.",
+        "Время немного расслабиться.",
+        "Хорошего вечера!",
+        "Отложи телефон и отдохни.",
+        "Как прошёл твой день?",
+        "Уютного вечера."
+    )
+
+    val night = listOf(
+        "Уже поздновато, пора спать.",
+        "Сон важен для здоровья.",
+        "Не засиживайся допоздна.",
+        "Завтра будет новый день.",
+        "Глазам тоже нужен отдых.",
+        "Всё ещё не спишь?"
+    )
+
+    val generic = listOf(
+        "Осторожно: телефон может вызывать привыкание.",
+        "Батарея заряжена? Проверь.",
+        "Ты снова проверяешь экран?",
+        "Просто дыши.",
+        "Здесь могла быть ваша реклама.",
+        "OpenVK Material Music делает вещи.",
+        "Работает на магии и коде.",
+        "Не смотри на меня так.",
+        "Всё под контролем.",
+        "Скучно? Сделай что-нибудь крутое.",
+        "Твой телефон скучал по тебе.",
+        "У тебя всё получится!",
+        "Сделай этот день особенным.",
+        "Не забудь размять спину.",
+        "Улыбнись прямо сейчас.",
+        "Наслаждайся моментом.",
+        "Маленькие шаги ведут к большим целям.",
+        "Ты справляешься лучше, чем думаешь.",
+        "Gradle сегодня не падал. Наслаждайся моментом.",
+        "Аватарка загружена. Чудеса технологий.",
+        "Музыка сама себя не послушает.",
+        "Ты пришёл сюда за музыкой. Мы оба это знаем.",
+        "Кэш работает. Пока что.",
+        "Код компилируется, жизнь продолжается."
+    )
+
+    val timeBased = when (hour) {
+        in 6..10 -> morning
+        in 11..16 -> afternoon
+        in 17..21 -> evening
+        else -> night
+    }
+
+    return if ( kotlin.random.Random.nextInt(100) < 30) {
+        generic.random()
+    } else {
+        timeBased.random()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileBottomSheet(
+    userProfile: OpenVkUser? = null,
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -309,37 +395,74 @@ private fun ProfileBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            // Header
-            Row(
+            // Profile header
+            val greeting = remember {
+                getProfileGreeting()
+            }
+            
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
                 ) {
-                    Text(
-                        text = "Профиль",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    Text(
-                        text = "OpenVK Material Music",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
+                    // Close button
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.TopStart)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Закрыть"
+                        )
+                    }
+            
+                    // Nickname + greeting + avatar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = userProfile?.let {
+                                    "${it.firstName} ${it.lastName}"
+                                } ?: "OpenVK",
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+            
+                            Text(
+                                text = greeting,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+            
+                        Spacer(Modifier.width(16.dp))
+            
+                        UserAvatar(
+                            imageUrl = userProfile?.avatarUrl,
+                            size = 76.dp
+                        )
+                    }
                 }
-
-                IconButton(
-                    onClick = onDismiss
-                ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Закрыть"
-                    )
-                }
+            
+                HorizontalDivider(
+                    color = colors.outlineVariant.copy(alpha = 0.6f),
+                    thickness = 1.dp
+                )
             }
 
             // Profile item
