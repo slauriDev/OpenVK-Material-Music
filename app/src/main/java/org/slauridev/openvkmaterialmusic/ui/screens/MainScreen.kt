@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -736,7 +737,9 @@ private fun ProfileBottomSheet(
                     colors = segmentedColors,
                     shapes = segmentShapes(0, 2),
                     leadingContent = {
-                        AccountStack()
+                        AccountStack(
+                            currentAvatar = userProfile?.avatarUrl
+                        )
                     },
                     trailingContent = {
                         Icon(
@@ -877,6 +880,48 @@ private fun ProfileBottomSheet(
             },
             dismissButton = {}
         )
+    }
+}
+
+@Composable
+private fun AccountStack(
+    currentAvatar: String? = null,
+    secondAvatar: String? = null
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.size(64.dp, 40.dp)
+    ) {
+        UserAvatar(
+            imageUrl = currentAvatar,
+            size = 40.dp
+        )
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(32.dp),
+            shape = CircleShape,
+            color = colors.surfaceContainerHigh,
+            border = BorderStroke(2.dp, colors.surfaceContainerHigh)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (secondAvatar != null) {
+                    UserAvatar(
+                        imageUrl = secondAvatar,
+                        size = 28.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Добавить аккаунт",
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
