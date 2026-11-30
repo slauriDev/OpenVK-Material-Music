@@ -366,8 +366,8 @@ private fun getProfileGreeting(): String {
 
 @Composable
 fun segmentShapes(index: Int, count: Int): ListItemShapes {
-    val outerRadius = 28.dp
-    val innerRadius = 12.dp
+    val outerRadius = 32.dp
+    val innerRadius = 8.dp
 
     val shape = when {
         count == 1 -> RoundedCornerShape(outerRadius)
@@ -389,13 +389,7 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
         else -> RoundedCornerShape(innerRadius)
     }
 
-    return ListItemDefaults.segmentedShapes(
-        index = index,
-        count = count,
-        defaultShapes = ListItemDefaults.shapes(
-            shape = shape
-        )
-    )
+    return ListItemDefaults.shapes(shape = shape)
 }
 
 @OptIn(
@@ -513,10 +507,7 @@ private fun ProfileBottomSheet(
             SegmentedListItem(
                 onClick = {},
                 colors = segmentedColors,
-                shapes = ListItemDefaults.segmentedShapes(
-                    index = 0,
-                    count = 1
-                ),
+                shapes = segmentShapes(0, 1),
                 leadingContent = {
                     Icon(
                         Icons.Default.AccountCircle,
@@ -541,10 +532,7 @@ private fun ProfileBottomSheet(
                 SegmentedListItem(
                     onClick = {},
                     colors = segmentedColors,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = 0,
-                        count = settingsCount
-                    ),
+                    shapes = segmentShapes(0, 3),
                     leadingContent = {
                         Icon(
                             Icons.Default.PlayCircleOutline,
@@ -559,10 +547,7 @@ private fun ProfileBottomSheet(
                 SegmentedListItem(
                     onClick = {},
                     colors = segmentedColors,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = 1,
-                        count = settingsCount
-                    ),
+                    shapes = segmentShapes(1, 3),
                     leadingContent = {
                         Icon(
                             Icons.Default.Palette,
@@ -577,10 +562,7 @@ private fun ProfileBottomSheet(
                 SegmentedListItem(
                     onClick = {},
                     colors = segmentedColors,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = 2,
-                        count = settingsCount
-                    ),
+                    shapes = segmentShapes(2, 3),
                     leadingContent = {
                         Icon(
                             Icons.Default.MoreHoriz,
@@ -593,49 +575,101 @@ private fun ProfileBottomSheet(
                 )
             }
 
-            // Downloads
+            // Downloads (M3 Expressive Hybrid Split Button)
+            val leadingInteraction = remember { MutableInteractionSource() }
+            val trailingInteraction = remember { MutableInteractionSource() }
+            val isLeadingPressed by leadingInteraction.collectIsPressedAsState()
+            val isTrailingPressed by trailingInteraction.collectIsPressedAsState()
+            
+            val springSpec = spring<Dp>(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+            
+            val leadingInnerCorner by animateDpAsState(
+                targetValue = if (isLeadingPressed) 28.dp else 10.dp,
+                animationSpec = springSpec,
+                label = "leadingCorner"
+            )
+            val trailingInnerCorner by animateDpAsState(
+                targetValue = if (isTrailingPressed) 28.dp else 10.dp,
+                animationSpec = springSpec,
+                label = "trailingCorner"
+            )
+            val iconOpticalOffset by animateDpAsState(
+                targetValue = if (isTrailingPressed) 0.dp else (-2).dp,
+                animationSpec = springSpec,
+                label = "iconOffset"
+            )
+            
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(colors.surfaceContainerHigh),
+                    .height(64.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
+                // Левая кнопка: Скачивания
+                Surface(
+                    onClick = { /* Открыть скачивания */ },
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(28.dp))
-                        .clickableNoAction()
-                        .padding(horizontal = 20.dp, vertical = 22.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxHeight(),
+                    shape = RoundedCornerShape(
+                        topStart = 28.dp, // Совпадает с outerRadius в segmentShapes!
+                        bottomStart = 28.dp,
+                        topEnd = leadingInnerCorner,
+                        bottomEnd = leadingInnerCorner
+                    ),
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    interactionSource = leadingInteraction
                 ) {
-                    Icon(
-                        Icons.Default.Download,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant
-                    )
-
-                    Spacer(Modifier.width(16.dp))
-
-                    Text(
-                        "Скачивания",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Скачивания",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                 }
-
-                IconButton(
-                    onClick = {},
+            
+                // Правая акцентная кнопка: Настройки скачиваний
+                Surface(
+                    onClick = { /* Открыть настройки скачиваний */ },
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(colors.primaryContainer)
+                        .width(68.dp)
+                        .fillMaxHeight(),
+                    shape = RoundedCornerShape(
+                        topStart = trailingInnerCorner,
+                        bottomStart = trailingInnerCorner,
+                        topEnd = 28.dp,
+                        bottomEnd = 28.dp
+                    ),
+                    color = colors.primary, // Яркий акцент (или colors.primaryContainer для мягкого)
+                    contentColor = colors.onPrimary,
+                    interactionSource = trailingInteraction
                 ) {
-                    Icon(
-                        Icons.Default.Settings,
-                        contentDescription = "Настройки скачиваний",
-                        tint = colors.onPrimaryContainer
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Настройки скачиваний",
+                            modifier = Modifier.offset(x = iconOpticalOffset)
+                        )
+                    }
                 }
             }
 
@@ -650,10 +684,7 @@ private fun ProfileBottomSheet(
                 SegmentedListItem(
                     onClick = {},
                     colors = segmentedColors,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = 0,
-                        count = 2
-                    ),
+                    shapes = segmentShapes(0, 2),
                     leadingContent = {
                         Icon(
                             Icons.Default.Code,
@@ -668,10 +699,7 @@ private fun ProfileBottomSheet(
                 SegmentedListItem(
                     onClick = {},
                     colors = segmentedColors,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = 1,
-                        count = 2
-                    ),
+                    shapes = segmentShapes(1, 2),
                     leadingContent = {
                         Icon(
                             Icons.Default.HelpOutline,
