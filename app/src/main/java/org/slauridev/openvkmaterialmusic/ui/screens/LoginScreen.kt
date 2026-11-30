@@ -70,6 +70,8 @@ import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoginScreen(
+    isAddingAccount: Boolean = false,
+    onCancel: (() -> Unit)? = null,
     onLoginSuccess: (String, String) -> Unit
 ) {
     var selectedInstance by remember { mutableStateOf("openvk.org") }
