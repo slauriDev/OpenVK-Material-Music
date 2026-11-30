@@ -45,7 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
-import org.slauridev.openvkmaterialmusic.OpenVkUser
+import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 
 private enum class MainTab(
     val title: String,
