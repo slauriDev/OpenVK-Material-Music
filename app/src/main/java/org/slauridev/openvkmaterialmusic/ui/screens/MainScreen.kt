@@ -68,7 +68,8 @@ private enum class MainTab(
 @Composable
 fun MainScreen(
     accessToken: String? = null,
-    instanceUrl: String? = null
+    instanceUrl: String? = null,
+    onLogout: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
@@ -202,7 +203,8 @@ fun MainScreen(
             userProfile = userProfile,
             onDismiss = {
                 showProfileSheet = false
-            }
+            },
+            onLogout = onLogout
         )
     }
 }
@@ -405,12 +407,16 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
 @Composable
 private fun ProfileBottomSheet(
     userProfile: OpenVkUser? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onLogout: {} -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = false
     )
+    var showLogoutDialog by remember {
+        mutableStateOf(false)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -792,6 +798,40 @@ private fun ProfileBottomSheet(
                 )
             }
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showLogoutDialog = false
+            },
+            title = {
+                Text("Выйти из аккаунта?")
+            },
+            text = {
+                Text("Вы действительно хотите выйти из своего аккаунта OpenVK?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogout()
+                        onDismiss()
+                    }
+                ) {
+                    Text("Выйти")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                    }
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 }
 
