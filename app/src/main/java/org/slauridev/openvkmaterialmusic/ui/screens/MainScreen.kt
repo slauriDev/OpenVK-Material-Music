@@ -808,29 +808,88 @@ private fun ProfileBottomSheet(
                 Text("Вы действительно хотите выйти из своего аккаунта OpenVK?")
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutDialog = false
-                        onLogout()
-                        onDismiss()
-                    }
+            val interactionSource = remember {
+                MutableInteractionSource()
+            }
+
+            val isPressed by interactionSource.collectIsPressedAsState()
+
+            val corner by animateDpAsState(
+                targetValue = if (isPressed) 28.dp else 12.dp,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "logoutCorner"
+            )
+
+            Surface(
+                onClick = {
+                    showLogoutDialog = false
+                    onLogout()
+                    onDismiss()
+                },
+                interactionSource = interactionSource,
+                shape = RoundedCornerShape(corner),
+                color = colors.error,
+                contentColor = colors.onError
+            ) {
+                Box(
+                    modifier = Modifier.padding(
+                        horizontal = 20.dp,
+                        vertical = 12.dp
+                    ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Выйти")
+                    Text(
+                        "Выйти",
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutDialog = false
-                    }
+            }
+        },
+        dismissButton = {
+            val interactionSource = remember {
+                MutableInteractionSource()
+            }
+
+            val isPressed by interactionSource.collectIsPressedAsState()
+
+            val corner by animateDpAsState(
+                targetValue = if (isPressed) 28.dp else 12.dp,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "cancelCorner"
+            )
+
+            Surface(
+                onClick = {
+                    showLogoutDialog = false
+                },
+                interactionSource = interactionSource,
+                shape = RoundedCornerShape(corner),
+                color = colors.surface,
+                contentColor = colors.onSurface,
+                border = BorderStroke(
+                    1.dp,
+                    colors.outline
+                )
+            ) {
+                Box(
+                    modifier = Modifier.padding(
+                        horizontal = 20.dp,
+                        vertical = 12.dp
+                    ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text("Отмена")
                 }
             }
-        )
+        }
     }
 }
-
 
 @Composable
 private fun SheetSectionTitle(
