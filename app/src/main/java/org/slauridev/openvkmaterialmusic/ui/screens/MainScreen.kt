@@ -417,7 +417,10 @@ private fun ProfileBottomSheet(
     var showLogoutDialog by remember {
         mutableStateOf(false)
     }
-
+    var showLogoutDialog by remember {
+        mutableStateOf(false)
+    }
+    
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -748,10 +751,6 @@ private fun ProfileBottomSheet(
                         Text("Сменить аккаунт")
                     }
                 )
-
-                var showLogoutDialog by remember {
-                    mutableStateOf(false)
-                }
 
                 SegmentedListItem(
                     onClick = {
