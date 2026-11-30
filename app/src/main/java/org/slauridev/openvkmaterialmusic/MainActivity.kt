@@ -44,41 +44,70 @@ fun AppRoot() {
         mutableStateOf(false)
     }
 
+    var isAddingAccount by remember {
+        mutableStateOf(false)
+    }
+
     LaunchedEffect(Unit) {
         accessToken = SessionManager.getToken(context)
         instanceUrl = SessionManager.getInstanceUrl(context)
         isSessionLoaded = true
     }
 
-    if (!isSessionLoaded) {
-        return
-    }
+    if (!isSessionLoaded) return
 
-    if (accessToken != null) {
+    if (accessToken != null && !isAddingAccount) {
         MainScreen(
             accessToken = accessToken,
             instanceUrl = instanceUrl,
+
             onLogout = {
                 scope.launch {
                     SessionManager.clearSession(context)
 
-                    accessToken = null
-                    instanceUrl = null
+                    accessToken = SessionManager.getToken(context)
+                    instanceUrl = SessionManager.getInstanceUrl(context)
+                }
+            },
+
+            onAddAccount = {
+                isAddingAccount = true
+            },
+
+            onSwitchAccount = { accountId ->
+                scope.launch {
+                    SessionManager.switchAccount(context, accountId)
+
+                    accessToken = SessionManager.getToken(context)
+                    instanceUrl = SessionManager.getInstanceUrl(context)
                 }
             }
         )
     } else {
         LoginScreen(
+            isAddingAccount = isAddingAccount,
+            onCancel = {
+                isAddingAccount = false
+            },
             onLoginSuccess = { token, instance ->
                 scope.launch {
-                    SessionManager.saveSession(
-                        context = context,
-                        token = token,
-                        instanceUrl = instance
-                    )
+                    if (isAddingAccount) {
+                        SessionManager.addAccount(
+                            context = context,
+                            token = token,
+                            instanceUrl = instance
+                        )
+                    } else {
+                        SessionManager.saveSession(
+                            context = context,
+                            token = token,
+                            instanceUrl = instance
+                        )
+                    }
 
-                    accessToken = token
-                    instanceUrl = instance
+                    accessToken = SessionManager.getToken(context)
+                    instanceUrl = SessionManager.getInstanceUrl(context)
+                    isAddingAccount = false
                 }
             }
         )
