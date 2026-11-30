@@ -743,8 +743,14 @@ private fun ProfileBottomSheet(
                     }
                 )
 
+                var showLogoutDialog by remember {
+                    mutableStateOf(false)
+                }
+
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = {
+                        showLogoutDialog = true
+                    },
                     colors = ListItemDefaults.colors(
                         containerColor = colors.error,
                         headlineColor = colors.onError,
