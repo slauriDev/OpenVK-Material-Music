@@ -1,4 +1,3 @@
-
 package org.slauridev.openvkmaterialmusic
 
 import android.os.Bundle
@@ -57,7 +56,7 @@ fun AppRoot() {
 
     if (accessToken != null) {
         MainScreen(
-            accessToken = accessToken
+            accessToken = accessToken,
             instanceUrl = instanceUrl
         )
     } else {
