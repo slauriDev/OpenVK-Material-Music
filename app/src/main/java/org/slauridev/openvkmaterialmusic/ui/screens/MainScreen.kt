@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
+import org.slauridev.openvkmaterialmusic.OpenVkUser
 
 private enum class MainTab(
     val title: String,
@@ -89,6 +90,22 @@ fun MainScreen(
             ): Offset {
                 scrollOffset = (scrollOffset - consumed.y).coerceAtLeast(0f)
                 return Offset.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(accessToken, instanceUrl) {
+        userProfile = null
+
+        if (!accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()) {
+            val api = OpenVkApiClient(instanceUrl)
+
+            val result = api.getCurrentUser(accessToken)
+
+            result.onSuccess { user ->
+                userProfile = user
+            }.onFailure { error ->
+                error.printStackTrace()
             }
         }
     }
