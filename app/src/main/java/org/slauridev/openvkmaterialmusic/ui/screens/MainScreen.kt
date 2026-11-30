@@ -123,9 +123,35 @@ fun MainScreen(
         mutableIntStateOf(1)
     }
 
+    var accountProfiles by remember {
+        mutableStateOf<Map<Int, OpenVkUser>>(emptyMap())
+    }
+    
     LaunchedEffect(accessToken, instanceUrl) {
-        savedAccounts = SessionManager.getAccounts(context)
-        activeAccountId = SessionManager.getActiveAccountId(context)
+        val accounts = SessionManager.getAccounts(context)
+        val activeId = SessionManager.getActiveAccountId(context)
+    
+        savedAccounts = accounts
+        activeAccountId = activeId
+    
+        val profiles = mutableMapOf<Int, OpenVkUser>()
+    
+        accounts.forEach { account ->
+            try {
+                val api = OpenVkApiClient(account.instanceUrl)
+                val result = api.getCurrentUser(account.token)
+    
+                result.onSuccess { user ->
+                    profiles[account.id] = user
+                }.onFailure { error ->
+                    error.printStackTrace()
+                }
+            } catch (error: Exception) {
+                error.printStackTrace()
+            }
+        }
+    
+        accountProfiles = profiles
     }
     
     LaunchedEffect(accessToken, instanceUrl) {
@@ -226,6 +252,7 @@ fun MainScreen(
         ProfileBottomSheet(
             userProfile = userProfile,
             accounts = savedAccounts,
+            accountProfiles = accountProfiles,
             activeAccountId = activeAccountId,
             onDismiss = {
                 showProfileSheet = false
@@ -442,6 +469,7 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
 private fun ProfileBottomSheet(
     userProfile: OpenVkUser? = null,
     accounts: List<SavedAccount> = emptyList(),
+    accountProfiles: Map<Int, OpenVkUser> = emptyMap(),
     activeAccountId: Int = 1,
     onDismiss: () -> Unit,
     onLogout: () -> Unit,
@@ -932,8 +960,8 @@ private fun ProfileBottomSheet(
 @Composable
 private fun AccountSwitcherBottomSheet(
     accounts: List<SavedAccount>,
+    accountProfiles: Map<Int, OpenVkUser>,
     activeAccountId: Int,
-    currentProfile: OpenVkUser?,
     onDismiss: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
@@ -990,7 +1018,7 @@ private fun AccountSwitcherBottomSheet(
                 AccountSwitcherItem(
                     account = account,
                     isActive = isActive,
-                    currentProfile = if (isActive) currentProfile else null,
+                    profile = accountProfiles[account.id],
                     onClick = {
                         if (!isActive) {
                             onSwitchAccount(account.id)
@@ -1011,7 +1039,7 @@ private fun AccountSwitcherBottomSheet(
 private fun AccountSwitcherItem(
     account: SavedAccount,
     isActive: Boolean,
-    currentProfile: OpenVkUser?,
+    profile: OpenVkUser?,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1036,15 +1064,12 @@ private fun AccountSwitcherItem(
         .removePrefix("http://")
         .trimEnd('/')
 
-    val accountName = if (isActive && currentProfile != null) {
-        listOf(
-            currentProfile.firstName,
-            currentProfile.lastName
-        ).filter { it.isNotBlank() }.joinToString(" ")
-            .ifBlank { "Аккаунт" }
-    } else {
-        "Аккаунт ${account.id}"
-    }
+    val accountName = profile?.let {
+        listOf(it.firstName, it.lastName)
+            .filter { name -> name.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { "Аккаунт ${account.id}" }
+    } ?: "Аккаунт ${account.id}"
 
     Surface(
         onClick = onClick,
@@ -1064,9 +1089,9 @@ private fun AccountSwitcherItem(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isActive && currentProfile?.avatarUrl != null) {
+            if (profile?.avatarUrl != null) {
                 UserAvatar(
-                    imageUrl = currentProfile.avatarUrl,
+                    imageUrl = profile.avatarUrl,
                     size = 48.dp
                 )
             } else {
