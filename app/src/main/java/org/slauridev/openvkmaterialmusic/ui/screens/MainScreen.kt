@@ -364,7 +364,10 @@ private fun getProfileGreeting(): String {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 private fun ProfileBottomSheet(
     userProfile: OpenVkUser? = null,
@@ -476,24 +479,63 @@ private fun ProfileBottomSheet(
 
             // Settings group
             SheetSectionTitle("Настройки")
-
-            SheetGroup {
-                SheetGroupItem(
-                    icon = Icons.Default.PlayCircleOutline,
-                    title = "Плеер",
-                    onClick = {}
+            
+            val settingsCount = 3
+            
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
                 )
-
-                SheetGroupItem(
-                    icon = Icons.Default.Palette,
-                    title = "Внешний вид и ощущения",
-                    onClick = {}
+            ) {
+                SegmentedListItem(
+                    onClick = {},
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 0,
+                        count = settingsCount
+                    ),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.PlayCircleOutline,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text("Плеер")
+                    }
                 )
-
-                SheetGroupItem(
-                    icon = Icons.Default.MoreHoriz,
-                    title = "Прочее",
-                    onClick = {}
+            
+                SegmentedListItem(
+                    onClick = {},
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 1,
+                        count = settingsCount
+                    ),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Palette,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text("Внешний вид и ощущения")
+                    }
+                )
+            
+                SegmentedListItem(
+                    onClick = {},
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 2,
+                        count = settingsCount
+                    ),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.MoreHoriz,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text("Прочее")
+                    }
                 )
             }
 
