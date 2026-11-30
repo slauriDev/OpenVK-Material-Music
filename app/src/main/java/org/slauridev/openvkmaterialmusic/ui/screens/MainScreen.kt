@@ -412,7 +412,9 @@ private fun ProfileBottomSheet(
                     // Close button
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.TopStart)
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(y = (-8).dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -435,7 +437,7 @@ private fun ProfileBottomSheet(
                                 text = userProfile?.let {
                                     "${it.firstName} ${it.lastName}"
                                 } ?: "OpenVK",
-                                style = MaterialTheme.typography.headlineLarge,
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
