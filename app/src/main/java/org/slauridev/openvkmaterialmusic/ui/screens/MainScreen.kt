@@ -123,8 +123,6 @@ fun MainScreen(
         mutableIntStateOf(1)
     }
 
-    val context = LocalContext.current
-
     LaunchedEffect(accessToken, instanceUrl) {
         savedAccounts = SessionManager.getAccounts(context)
         activeAccountId = SessionManager.getActiveAccountId(context)
