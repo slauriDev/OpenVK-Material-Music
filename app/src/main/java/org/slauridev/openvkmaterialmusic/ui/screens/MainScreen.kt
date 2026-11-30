@@ -408,7 +408,7 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
 private fun ProfileBottomSheet(
     userProfile: OpenVkUser? = null,
     onDismiss: () -> Unit,
-    onLogout: {} -> Unit
+    onLogout: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(
