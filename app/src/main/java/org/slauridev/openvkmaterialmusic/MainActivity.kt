@@ -57,7 +57,15 @@ fun AppRoot() {
     if (accessToken != null) {
         MainScreen(
             accessToken = accessToken,
-            instanceUrl = instanceUrl
+            instanceUrl = instanceUrl,
+            onLogout = {
+                scope.launch {
+                    SessionManager.clearSession(context)
+
+                    accessToken = null
+                    instanceUrl = null
+                }
+            }
         )
     } else {
         LoginScreen(
