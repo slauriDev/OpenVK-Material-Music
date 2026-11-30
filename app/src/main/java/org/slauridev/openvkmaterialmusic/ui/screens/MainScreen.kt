@@ -63,6 +63,9 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
+    var userProfile by remember {
+    mutableStateOf<OpenVkUser?>(null)
+}
 
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
