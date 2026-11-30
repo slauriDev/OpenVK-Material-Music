@@ -56,7 +56,10 @@ private enum class MainTab(
 }
 
 @Composable
-fun MainScreen(accessToken: String? = null) {
+fun MainScreen(
+    accessToken: String? = null,
+    instanceUrl: String? = null
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
