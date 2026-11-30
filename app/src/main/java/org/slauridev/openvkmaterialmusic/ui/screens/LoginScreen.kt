@@ -202,8 +202,27 @@ fun LoginScreen(
                     modifier = Modifier.padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    if (isAddingAccount && onCancel != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            TextButton(
+                                onClick = onCancel,
+                                enabled = !isLoading
+                            ) {
+                                Text("← Назад")
+                            }
+                        }
+                    
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                     Text(
-                        text = "Добро пожаловать!",
+                        text = if (isAddingAccount) {
+                            "Добавление аккаунта"
+                        } else {
+                            "Добро пожаловать!"
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
@@ -213,7 +232,11 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Войдите в свой аккаунт OpenVK\nили создайте новый",
+                        text = if (isAddingAccount) {
+                            "Войдите в другой аккаунт OpenVK"
+                        } else {
+                            "Войдите в свой аккаунт OpenVK\nили создайте новый"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -340,7 +363,7 @@ fun LoginScreen(
                             )
                         } else {
                             Text(
-                                text = "Войти",
+                                text = if (isAddingAccount) "Добавить аккаунт" else "Войти",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
