@@ -143,15 +143,32 @@ fun MainScreen(
         savedAccounts = accounts
         activeAccountId = activeId
     
-        val profiles = mutableMapOf<Int, OpenVkUser>()
+        // Сначала отображаем локальный кэш
+        // (профили, сохранённые ранее)
+        val cachedProfiles = mutableMapOf<Int, OpenVkUser>()
     
+        accounts.forEach { account ->
+            // TODO: восстановление OpenVkUser из SavedAccount
+        }
+    
+        accountProfiles = cachedProfiles
+    
+        // Затем обновляем профили через сеть
         accounts.forEach { account ->
             try {
                 val api = OpenVkApiClient(account.instanceUrl)
                 val result = api.getCurrentUser(account.token)
     
                 result.onSuccess { user ->
-                    profiles[account.id] = user
+                    accountProfiles = accountProfiles + (account.id to user)
+    
+                    SessionManager.saveProfile(
+                        context = context,
+                        accountId = account.id,
+                        firstName = user.firstName,
+                        lastName = user.lastName,
+                        avatarUrl = user.avatarUrl
+                    )
                 }.onFailure { error ->
                     error.printStackTrace()
                 }
@@ -159,8 +176,6 @@ fun MainScreen(
                 error.printStackTrace()
             }
         }
-    
-        accountProfiles = profiles
     }
     
     LaunchedEffect(accessToken, instanceUrl) {
