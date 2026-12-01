@@ -307,8 +307,9 @@ fun MainScreen(
         },
         bottomBar = {
             NavigationBar(
-                containerColor = colors.surface,
-                contentColor = colors.onSurface
+                containerColor = colors.background.copy(alpha = 0.88f),
+                contentColor = colors.onSurface,
+                tonalElevation = 0.dp
             ) {
                 MainTab.entries.forEachIndexed { index, tab ->
                     NavigationBarItem(
@@ -323,6 +324,13 @@ fun MainScreen(
                         label = {
                             Text(tab.title)
                         },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = Color.Transparent,
+                            selectedIconColor = colors.primary,
+                            selectedTextColor = colors.primary,
+                            unselectedIconColor = colors.onSurfaceVariant,
+                            unselectedTextColor = colors.onSurfaceVariant
+                        ),
                         alwaysShowLabel = true
                     )
                 }
@@ -380,18 +388,17 @@ private fun MainTopBar(
     Box(
         modifier = Modifier.fillMaxWidth()
     ) {
+        // Постоянный фон
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(colors.background)
         )
 
+        // Постоянное градиентное свечение
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .graphicsLayer {
-                    alpha = 1f - fadeProgress
-                }
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
@@ -403,15 +410,7 @@ private fun MainTopBar(
                 )
         )
 
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    alpha = fadeProgress * 0.5f
-                }
-                .background(Color.Black)
-        )
-
+        // Контент верхней панели
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1955,19 +1954,18 @@ private fun RecentTrackItem(
             verticalArrangement = Arrangement.Center
         ) {
             Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = audio.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                
-                    if (audio.isExplicit) {
-                        ExplicitBadge()
-                    }
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = track.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            
+                if (track.isExplicit) {
+                    ExplicitBadge()
                 }
             }
 
