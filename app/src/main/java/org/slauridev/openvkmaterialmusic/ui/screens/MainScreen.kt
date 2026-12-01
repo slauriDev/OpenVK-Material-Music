@@ -1637,6 +1637,8 @@ private fun HomeScreen(
     instanceUrl: String?
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val refreshState = rememberPullToRefreshState()
 
     var tracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -1650,8 +1652,54 @@ private fun HomeScreen(
         mutableStateOf(false)
     }
 
+    var isRefreshing by remember {
+        mutableStateOf(false)
+    }
+
     var loadError by remember {
         mutableStateOf<String?>(null)
+    }
+
+    suspend fun refreshHome() {
+        if (
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank()
+        ) {
+            return
+        }
+
+        isLoading = tracks.isEmpty() && albums.isEmpty()
+        loadError = null
+
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+
+            val audioResult = api.getRecentAudio(
+                accessToken = accessToken,
+                count = 9
+            )
+
+            audioResult.onSuccess {
+                tracks = it
+            }.onFailure {
+                loadError = it.message
+            }
+
+            val albumResult = api.getAlbums(
+                accessToken = accessToken,
+                count = 10
+            )
+
+            albumResult.onSuccess {
+                albums = it
+            }.onFailure {
+                if (loadError == null) {
+                    loadError = it.message
+                }
+            }
+        } finally {
+            isLoading = false
+        }
     }
 
     LaunchedEffect(accessToken, instanceUrl) {
@@ -1659,15 +1707,177 @@ private fun HomeScreen(
         albums = emptyList()
         loadError = null
 
-        if (
-            accessToken.isNullOrBlank() ||
-            instanceUrl.isNullOrBlank()
-        ) {
-            return@LaunchedEffect
+        refreshHome()
+    }
+
+    val artists = remember(tracks) {
+        tracks
+            .filter { it.artist.isNotBlank() }
+            .distinctBy { it.artist.lowercase() }
+            .take(10)
+    }
+
+    PullToRefreshBox(
+        modifier = Modifier.fillMaxSize(),
+        state = refreshState,
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (!isLoading && !isRefreshing) {
+                isRefreshing = true
+
+                coroutineScope.launch {
+                    try {
+                        refreshHome()
+                    } finally {
+                        isRefreshing = false
+                    }
+                }
+            }
+        },
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = refreshState,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = 12.dp,
+                bottom = 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(32.dp)
+        ) {
 
-        isLoading = true
+            // Недавно добавленные
+            item {
+                RecentTracksSection(
+                    tracks = tracks,
+                    isLoading = isLoading,
+                    onShuffle = {
+                        Toast.makeText(
+                            context,
+                            "Перемешивание появится вместе с плеером",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onOpenAll = {
+                        Toast.makeText(
+                            context,
+                            "Полный список добавим позже",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onTrackClick = {
+                        Toast.makeText(
+                            context,
+                            "Плеер ещё в разработке",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onTrackMenu = {
+                        Toast.makeText(
+                            context,
+                            "Меню трека",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            }
 
+            // Альбомы
+            item {
+                AlbumsSection(
+                    albums = albums,
+                    onOpenAll = {
+                        Toast.makeText(
+                            context,
+                            "Все альбомы",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onAlbumClick = {
+                        Toast.makeText(
+                            context,
+                            it.title,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            }
+
+            // Исполнители
+            item {
+                ArtistsSection(
+                    artists = artists,
+                    onOpenAll = {
+                        Toast.makeText(
+                            context,
+                            "Все исполнители",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onArtistClick = {
+                        Toast.makeText(
+                            context,
+                            it.artist,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            }
+
+            // Подкасты пока не выводим:
+            // источник данных API ещё не определён.
+
+            if (
+                !isLoading &&
+                tracks.isEmpty() &&
+                albums.isEmpty()
+            ) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            text = loadError
+                                ?: "Здесь пока ничего нет",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+suspend fun refreshHome() {
+    if (
+        accessToken.isNullOrBlank() ||
+        instanceUrl.isNullOrBlank()
+    ) {
+        return
+    }
+
+    isLoading = tracks.isEmpty() && albums.isEmpty()
+    loadError = null
+
+    try {
         val api = OpenVkApiClient(instanceUrl)
 
         val audioResult = api.getRecentAudio(
@@ -1693,138 +1903,17 @@ private fun HomeScreen(
                 loadError = it.message
             }
         }
-
+    } finally {
         isLoading = false
     }
+}
 
-    val artists = remember(tracks) {
-        tracks
-            .filter { it.artist.isNotBlank() }
-            .distinctBy { it.artist.lowercase() }
-            .take(10)
-    }
+LaunchedEffect(accessToken, instanceUrl) {
+    tracks = emptyList()
+    albums = emptyList()
+    loadError = null
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = 12.dp,
-            bottom = 24.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(32.dp)
-    ) {
-
-        // Недавно добавленные
-        item {
-            RecentTracksSection(
-                tracks = tracks,
-                isLoading = isLoading,
-                onShuffle = {
-                    Toast.makeText(
-                        context,
-                        "Перемешивание появится вместе с плеером",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onOpenAll = {
-                    Toast.makeText(
-                        context,
-                        "Полный список добавим позже",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onTrackClick = {
-                    Toast.makeText(
-                        context,
-                        "Плеер ещё в разработке",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onTrackMenu = {
-                    Toast.makeText(
-                        context,
-                        "Меню трека",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            )
-        }
-
-        // Альбомы
-        item {
-            AlbumsSection(
-                albums = albums,
-                onOpenAll = {
-                    Toast.makeText(
-                        context,
-                        "Все альбомы",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onAlbumClick = {
-                    Toast.makeText(
-                        context,
-                        it.title,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            )
-        }
-
-        // Исполнители
-        item {
-            ArtistsSection(
-                artists = artists,
-                onOpenAll = {
-                    Toast.makeText(
-                        context,
-                        "Все исполнители",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onArtistClick = {
-                    Toast.makeText(
-                        context,
-                        it.artist,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            )
-        }
-
-        // Подкасты пока не выводим:
-        // источник данных API ещё не определён.
-
-        if (
-            !isLoading &&
-            tracks.isEmpty() &&
-            albums.isEmpty()
-        ) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        Icons.Default.MusicNote,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        text = loadError
-                            ?: "Здесь пока ничего нет",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
+    refreshHome()
 }
 
 @Composable
