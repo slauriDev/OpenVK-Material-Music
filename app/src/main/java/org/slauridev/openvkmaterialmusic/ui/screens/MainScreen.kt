@@ -410,6 +410,14 @@ private fun MainTopBar(
                 )
         )
 
+        // Затемнение только области системной строки состояния при прокрутке
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Color.Black.copy(alpha = fadeProgress.coerceIn(0f, 1f) * 0.45f))
+        )
+        
         // Контент верхней панели
         Box(
             modifier = Modifier
