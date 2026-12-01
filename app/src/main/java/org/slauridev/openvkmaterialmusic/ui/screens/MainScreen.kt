@@ -187,15 +187,46 @@ fun MainScreen(
     
     LaunchedEffect(accessToken, instanceUrl) {
         userProfile = null
-
+    
         if (!accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()) {
-            val api = OpenVkApiClient(instanceUrl)
-
-            val result = api.getCurrentUser(accessToken)
-
-            result.onSuccess { user ->
-                userProfile = user
-            }.onFailure { error ->
+            // Загружаем локально сохранённый профиль
+            val accounts = SessionManager.getAccounts(context)
+            val activeId = SessionManager.getActiveAccountId(context)
+    
+            val savedAccount = accounts.find { it.id == activeId }
+    
+            if (savedAccount != null &&
+                (savedAccount.firstName != null || savedAccount.lastName != null)
+            ) {
+                userProfile = OpenVkUser(
+                    id = 0L,
+                    firstName = savedAccount.firstName ?: "",
+                    lastName = savedAccount.lastName ?: "",
+                    avatarUrl = savedAccount.avatarUrl
+                )
+            }
+    
+            // Пробуем обновить профиль через сеть
+            try {
+                val api = OpenVkApiClient(instanceUrl)
+                val result = api.getCurrentUser(accessToken)
+    
+                result.onSuccess { user ->
+                    userProfile = user
+    
+                    accountProfiles = accountProfiles + (activeId to user)
+    
+                    SessionManager.saveProfile(
+                        context = context,
+                        accountId = activeId,
+                        firstName = user.firstName,
+                        lastName = user.lastName,
+                        avatarUrl = user.avatarUrl
+                    )
+                }.onFailure { error ->
+                    error.printStackTrace()
+                }
+            } catch (error: Exception) {
                 error.printStackTrace()
             }
         }
