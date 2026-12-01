@@ -7,9 +7,13 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -17,14 +21,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Palette
@@ -37,10 +48,10 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
@@ -68,6 +79,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.OpenVkAudio
+import org.slauridev.openvkmaterialmusic.OpenVkAlbum
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkUser
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
@@ -303,7 +316,10 @@ fun MainScreen(
                 .nestedScroll(scrollConnection)
         ) {
             when (currentTab) {
-                MainTab.HOME -> HomeScreen()
+                MainTab.HOME -> HomeScreen(
+                    accessToken = accessToken,
+                    instanceUrl = instanceUrl
+                )
                 MainTab.SEARCH -> SearchScreen()
                 MainTab.LIBRARY -> LibraryScreen()
             }
@@ -1585,16 +1601,410 @@ private fun Modifier.clickableNoAction(
 }
 
 @Composable
-private fun HomeScreen() {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
-        Text("Главная", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(1000.dp))
+private fun HomeScreen(
+    accessToken: String?,
+    instanceUrl: String?
+) {
+    val context = LocalContext.current
+
+    var tracks by remember {
+        mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
+
+    var albums by remember {
+        mutableStateOf<List<OpenVkAlbum>>(emptyList())
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
+
+    var loadError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    LaunchedEffect(accessToken, instanceUrl) {
+        tracks = emptyList()
+        albums = emptyList()
+        loadError = null
+
+        if (
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank()
+        ) {
+            return@LaunchedEffect
+        }
+
+        isLoading = true
+
+        val api = OpenVkApiClient(instanceUrl)
+
+        val audioResult = api.getRecentAudio(
+            accessToken = accessToken,
+            count = 9
+        )
+
+        audioResult.onSuccess {
+            tracks = it
+        }.onFailure {
+            loadError = it.message
+        }
+
+        val albumResult = api.getAlbums(
+            accessToken = accessToken,
+            count = 10
+        )
+
+        albumResult.onSuccess {
+            albums = it
+        }.onFailure {
+            if (loadError == null) {
+                loadError = it.message
+            }
+        }
+
+        isLoading = false
+    }
+
+    val artists = remember(tracks) {
+        tracks
+            .filter { it.artist.isNotBlank() }
+            .distinctBy { it.artist.lowercase() }
+            .take(10)
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = 12.dp,
+            bottom = 24.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(32.dp)
+    ) {
+
+        // Недавно добавленные
+        item {
+            RecentTracksSection(
+                tracks = tracks,
+                isLoading = isLoading,
+                onShuffle = {
+                    Toast.makeText(
+                        context,
+                        "Перемешивание появится вместе с плеером",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onOpenAll = {
+                    Toast.makeText(
+                        context,
+                        "Полный список добавим позже",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onTrackClick = {
+                    Toast.makeText(
+                        context,
+                        "Плеер ещё в разработке",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onTrackMenu = {
+                    Toast.makeText(
+                        context,
+                        "Меню трека",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
+
+        // Альбомы
+        item {
+            AlbumsSection(
+                albums = albums,
+                onOpenAll = {
+                    Toast.makeText(
+                        context,
+                        "Все альбомы",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onAlbumClick = {
+                    Toast.makeText(
+                        context,
+                        it.title,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
+
+        // Исполнители
+        item {
+            ArtistsSection(
+                artists = artists,
+                onOpenAll = {
+                    Toast.makeText(
+                        context,
+                        "Все исполнители",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onArtistClick = {
+                    Toast.makeText(
+                        context,
+                        it.artist,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
+
+        // Подкасты пока не выводим:
+        // источник данных API ещё не определён.
+
+        if (
+            !isLoading &&
+            tracks.isEmpty() &&
+            albums.isEmpty()
+        ) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.MusicNote,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        text = loadError
+                            ?: "Здесь пока ничего нет",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeSectionHeader(
+    title: String,
+    onOpenAll: () -> Unit,
+    trailingContent: (@Composable () -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+
+        trailingContent?.invoke()
+
+        IconButton(
+            onClick = onOpenAll,
+            modifier = Modifier.size(44.dp)
+        ) {
+            Icon(
+                Icons.Default.ArrowForward,
+                contentDescription = "Открыть все",
+                tint = colors.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentTracksSection(
+    tracks: List<OpenVkAudio>,
+    isLoading: Boolean,
+    onShuffle: () -> Unit,
+    onOpenAll: () -> Unit,
+    onTrackClick: (OpenVkAudio) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        HomeSectionHeader(
+            title = "Недавно добавленные",
+            onOpenAll = onOpenAll,
+            trailingContent = {
+                Surface(
+                    onClick = onShuffle,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Shuffle,
+                            contentDescription = "Перемешать",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (isLoading && tracks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else if (tracks.isNotEmpty()) {
+            val groups = tracks.take(9).chunked(3)
+
+            LazyRow(
+                contentPadding = PaddingValues(
+                    horizontal = 20.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(groups) { group ->
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn() +
+                            slideInVertically(
+                                initialOffsetY = { it / 8 }
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.width(188.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            group.forEach { track ->
+                                RecentTrackItem(
+                                    track = track,
+                                    onClick = {
+                                        onTrackClick(track)
+                                    },
+                                    onMenu = {
+                                        onTrackMenu(track)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentTrackItem(
+    track: OpenVkAudio,
+    onClick: () -> Unit,
+    onMenu: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(76.dp)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(68.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.surfaceContainerHigh
+        ) {
+            Box(
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.MusicNote,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.width(10.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = track.title.ifBlank {
+                    "Без названия"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(Modifier.height(3.dp))
+
+            Text(
+                text = buildString {
+                    append(formatAudioDuration(track.duration))
+
+                    if (track.artist.isNotBlank()) {
+                        append(" • ")
+                        append(track.artist)
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        IconButton(
+            onClick = onMenu,
+            modifier = Modifier.size(28.dp)
+        ) {
+            Icon(
+                Icons.Default.MoreHoriz,
+                contentDescription = "Меню трека",
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+private fun formatAudioDuration(seconds: Int): String {
+    val minutes = seconds / 60
+    val remainingSeconds = seconds % 60
+
+    return "%02d:%02d".format(
+        minutes,
+        remainingSeconds
+    )
 }
 
 @Composable
