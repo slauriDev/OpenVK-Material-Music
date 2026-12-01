@@ -80,6 +80,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -2103,23 +2104,12 @@ private fun RecentTrackItem(
 
 @Composable
 private fun ExplicitBadge() {
-    Box(
-        modifier = Modifier
-            .size(16.dp)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(3.dp)
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "E",
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    Icon(
+        painter = painterResource(R.drawable.ic_explicit),
+        contentDescription = "Explicit",
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(16.dp)
+    )
 }
 
 @Composable
