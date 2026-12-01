@@ -307,7 +307,7 @@ fun MainScreen(
         },
         bottomBar = {
             NavigationBar(
-                containerColor = colors.background.copy(alpha = 0.88f),
+                containerColor = colors.background.copy(alpha = 0.72f),
                 contentColor = colors.onSurface,
                 tonalElevation = 0.dp
             ) {
@@ -325,7 +325,7 @@ fun MainScreen(
                             Text(tab.title)
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = Color.Transparent,
+                            indicatorColor = colors.primary.copy(alpha = 0.18f),
                             selectedIconColor = colors.primary,
                             selectedTextColor = colors.primary,
                             unselectedIconColor = colors.onSurfaceVariant,
@@ -1627,6 +1627,10 @@ private fun Modifier.clickableNoAction(
     )
 }
 
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 private fun HomeScreen(
     accessToken: String?,
