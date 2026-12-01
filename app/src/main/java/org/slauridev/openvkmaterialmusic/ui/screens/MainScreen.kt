@@ -105,6 +105,7 @@ import org.slauridev.openvkmaterialmusic.OpenVkAlbum
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
 import org.slauridev.openvkmaterialmusic.OpenVkUser
+import org.slauridev.openvkmaterialmusic.R
 
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
