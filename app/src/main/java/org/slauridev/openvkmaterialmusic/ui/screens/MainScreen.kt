@@ -1952,13 +1952,22 @@ private fun RecentTrackItem(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = track.title.ifBlank { "Без названия" },
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = audio.title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                
+                    if (audio.isExplicit) {
+                        ExplicitBadge()
+                    }
+                }
+            }
 
             Spacer(Modifier.height(3.dp))
 
@@ -1988,6 +1997,27 @@ private fun RecentTrackItem(
                 modifier = Modifier.size(20.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ExplicitBadge() {
+    Box(
+        modifier = Modifier
+            .size(16.dp)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(3.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "E",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
