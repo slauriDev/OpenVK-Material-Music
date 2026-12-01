@@ -29,6 +29,10 @@
                 android:name="android.app.lib_name"
                 android:value="" />
         </activity>
+
+        <activity
+            android:name=".ui.screens.HelpActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
