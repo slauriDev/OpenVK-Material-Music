@@ -148,7 +148,14 @@ fun MainScreen(
         val cachedProfiles = mutableMapOf<Int, OpenVkUser>()
     
         accounts.forEach { account ->
-            // TODO: восстановление OpenVkUser из SavedAccount
+            if (account.firstName != null || account.lastName != null) {
+                cachedProfiles[account.id] = OpenVkUser(
+                    id = 0L,
+                    firstName = account.firstName ?: "",
+                    lastName = account.lastName ?: "",
+                    avatarUrl = account.avatarUrl
+                )
+            }
         }
     
         accountProfiles = cachedProfiles
