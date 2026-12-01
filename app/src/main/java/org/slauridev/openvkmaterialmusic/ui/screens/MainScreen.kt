@@ -1832,6 +1832,7 @@ private fun HomeSectionHeader(
     }
 }
 
+
 @Composable
 private fun RecentTracksSection(
     tracks: List<OpenVkAudio>,
@@ -1855,9 +1856,7 @@ private fun RecentTracksSection(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Default.Shuffle,
                             contentDescription = "Перемешать",
@@ -1866,7 +1865,7 @@ private fun RecentTracksSection(
                     }
                 }
             }
-        }
+        )
 
         if (isLoading && tracks.isEmpty()) {
             Box(
@@ -1881,18 +1880,15 @@ private fun RecentTracksSection(
             val groups = tracks.take(9).chunked(3)
 
             LazyRow(
-                contentPadding = PaddingValues(
-                    horizontal = 20.dp
-                ),
+                contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(groups) { group ->
                     AnimatedVisibility(
                         visible = true,
-                        enter = fadeIn() +
-                            slideInVertically(
-                                initialOffsetY = { it / 8 }
-                            )
+                        enter = fadeIn() + slideInVertically(
+                            initialOffsetY = { it / 8 }
+                        )
                     ) {
                         Column(
                             modifier = Modifier.width(188.dp),
@@ -1901,12 +1897,8 @@ private fun RecentTracksSection(
                             group.forEach { track ->
                                 RecentTrackItem(
                                     track = track,
-                                    onClick = {
-                                        onTrackClick(track)
-                                    },
-                                    onMenu = {
-                                        onTrackMenu(track)
-                                    }
+                                    onClick = { onTrackClick(track) },
+                                    onMenu = { onTrackMenu(track) }
                                 )
                             }
                         }
@@ -1916,6 +1908,7 @@ private fun RecentTracksSection(
         }
     }
 }
+
 
 @Composable
 private fun RecentTrackItem(
@@ -2005,6 +1998,134 @@ private fun formatAudioDuration(seconds: Int): String {
         minutes,
         remainingSeconds
     )
+}
+
+
+@Composable
+private fun AlbumsSection(
+    albums: List<OpenVkAlbum>,
+    onOpenAll: () -> Unit,
+    onAlbumClick: (OpenVkAlbum) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        HomeSectionHeader(
+            title = "Альбомы",
+            onOpenAll = onOpenAll
+        )
+
+        if (albums.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(albums) { album ->
+                    Column(
+                        modifier = Modifier
+                            .width(148.dp)
+                            .clickable {
+                                onAlbumClick(album)
+                            },
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.LibraryMusic,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Text(
+                            text = album.title.ifBlank { "Без названия" },
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = album.artist.ifBlank { "Неизвестный исполнитель" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistsSection(
+    artists: List<OpenVkAudio>,
+    onOpenAll: () -> Unit,
+    onArtistClick: (OpenVkAudio) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        HomeSectionHeader(
+            title = "Исполнители",
+            onOpenAll = onOpenAll
+        )
+
+        if (artists.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(artists) { artist ->
+                    Column(
+                        modifier = Modifier
+                            .width(112.dp)
+                            .clickable {
+                                onArtistClick(artist)
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(104.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(44.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Text(
+                            text = artist.artist,
+                            style = MaterialTheme.typography.titleSmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
