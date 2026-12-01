@@ -253,17 +253,8 @@ class OpenVkApiClient(
     
                         val album = item.optJSONObject("album")
     
-                        val cover = listOf(
-                            "thumb",
-                            "photo",
-                            "cover_url",
-                            "cover"
-                        ).firstNotNullOfOrNull { field ->
-                            album?.optString(field)
-                                ?.takeIf {
-                                    it.isNotBlank() && it != "null"
-                                }
-                        }
+                        val cover = findCoverUrl(album)
+                            ?: findCoverUrl(item)
     
                         tracks.add(
                             OpenVkAudio(
@@ -275,9 +266,13 @@ class OpenVkApiClient(
                                 url = item.optString("url")
                                     .takeIf { it.isNotBlank() && it != "null" },
                                 albumTitle = album?.optString("title")
-                                    ?.takeIf { it.isNotBlank() },
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: item.optString("album_title")
+                                        .takeIf { it.isNotBlank() && it != "null" },
                                 albumId = album?.optLong("id")
-                                    ?.takeIf { it != 0L },
+                                    ?.takeIf { it != 0L }
+                                    ?: item.optLong("album_id")
+                                        .takeIf { it != 0L },
                                 coverUrl = cover
                             )
                         )
@@ -345,17 +340,7 @@ class OpenVkApiClient(
                     for (i in 0 until items.length()) {
                         val item = items.optJSONObject(i) ?: continue
     
-                        val cover = listOf(
-                            "thumb",
-                            "photo",
-                            "cover_url",
-                            "cover"
-                        ).firstNotNullOfOrNull { field ->
-                            item.optString(field)
-                                .takeIf {
-                                    it.isNotBlank() && it != "null"
-                                }
-                        }
+                        val cover = findCoverUrl(item)
     
                         albums.add(
                             OpenVkAlbum(
@@ -381,6 +366,62 @@ class OpenVkApiClient(
                 )
             )
         }
+    }
+
+    private fun normalizeCoverUrl(candidate: String): String? {
+        if (candidate.isBlank() || candidate == "null") return null
+        if (candidate.startsWith("https://") || candidate.startsWith("http://")) {
+            return candidate
+        }
+        if (candidate.startsWith("//")) return "https:$candidate"
+        return runCatching {
+            baseUrl.toHttpUrl().resolve(candidate)?.toString()
+        }.getOrNull()
+    }
+
+    private fun findCoverUrl(
+        source: JSONObject?,
+        depth: Int = 0
+    ): String? {
+        if (source == null || depth > 4) return null
+
+        val preferredKeys = listOf(
+            "photo_max_orig", "photo_1200", "photo_600", "photo_300",
+            "cover_url", "cover", "thumb", "photo", "image", "artwork",
+            "url", "src", "sizes"
+        )
+
+        for (key in preferredKeys) {
+            val value = source.opt(key)
+            when (value) {
+                is String -> {
+                    val candidate = value.trim()
+                    normalizeCoverUrl(candidate)?.let { return it }
+                }
+                is JSONObject -> findCoverUrl(value, depth + 1)?.let { return it }
+                is org.json.JSONArray -> {
+                    for (i in value.length() - 1 downTo 0) {
+                        findCoverUrl(value.optJSONObject(i), depth + 1)?.let { return it }
+                        val candidate = value.optString(i).trim()
+                        normalizeCoverUrl(candidate)?.let { return it }
+                    }
+                }
+            }
+        }
+
+        val keys = source.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = source.opt(key)
+            if (value is JSONObject) {
+                findCoverUrl(value, depth + 1)?.let { return it }
+            } else if (value is org.json.JSONArray) {
+                for (i in value.length() - 1 downTo 0) {
+                    findCoverUrl(value.optJSONObject(i), depth + 1)?.let { return it }
+                }
+            }
+        }
+        return null
     }
 
     private fun parseError(
