@@ -480,6 +480,7 @@ private fun ProfileBottomSheet(
     onSwitchAccount: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = false
     )
