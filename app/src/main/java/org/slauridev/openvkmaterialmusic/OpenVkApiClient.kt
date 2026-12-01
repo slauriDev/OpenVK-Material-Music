@@ -26,7 +26,8 @@ data class OpenVkAudio(
     val url: String?,
     val albumTitle: String?,
     val albumId: Long?,
-    val coverUrl: String?
+    val coverUrl: String?,
+    val isExplicit: Boolean = false,
 )
 
 data class OpenVkAlbum(
@@ -273,7 +274,8 @@ class OpenVkApiClient(
                                     ?.takeIf { it != 0L }
                                     ?: item.optLong("album_id")
                                         .takeIf { it != 0L },
-                                coverUrl = cover
+                                coverUrl = cover,
+                                isExplicit = item.optBoolean("explicit", false)
                             )
                         )
                     }
