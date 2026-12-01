@@ -1,6 +1,8 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -771,7 +773,13 @@ private fun ProfileBottomSheet(
                 )
             ) {
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/slauriDev/OpenVK-Material-Music")
+                        )
+                        context.startActivity(intent)
+                    },
                     colors = segmentedColors,
                     shapes = segmentShapes(0, 2),
                     leadingContent = {
@@ -786,7 +794,11 @@ private fun ProfileBottomSheet(
                 )
 
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = {
+                        context.startActivity(
+                            Intent(context, HelpActivity::class.java)
+                        )
+                    },
                     colors = segmentedColors,
                     shapes = segmentShapes(1, 2),
                     leadingContent = {
