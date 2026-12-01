@@ -1,4 +1,3 @@
-
 package org.slauridev.openvkmaterialmusic
 
 import kotlinx.coroutines.CancellationException
@@ -16,6 +15,26 @@ data class OpenVkUser(
     val firstName: String,
     val lastName: String,
     val avatarUrl: String?
+)
+
+data class OpenVkAudio(
+    val id: Long,
+    val ownerId: Long,
+    val artist: String,
+    val title: String,
+    val duration: Int,
+    val url: String?,
+    val albumTitle: String?,
+    val albumId: Long?,
+    val coverUrl: String?
+)
+
+data class OpenVkAlbum(
+    val id: Long,
+    val ownerId: Long,
+    val title: String,
+    val artist: String,
+    val coverUrl: String?
 )
 
 class OpenVkApiClient(
@@ -179,6 +198,185 @@ class OpenVkApiClient(
             Result.failure(
                 ApiException(
                     message = "Ошибка получения профиля: ${e.message ?: "неизвестная ошибка"}",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    suspend fun getRecentAudio(
+        accessToken: String,
+        count: Int = 9
+    ): Result<List<OpenVkAudio>> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl()
+                .newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.get")
+                .addQueryParameter("count", count.toString())
+                .addQueryParameter("access_token", accessToken)
+                .build()
+    
+            val request = Request.Builder()
+                .url(url)
+                .get()
+                .build()
+    
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+    
+                val json = try {
+                    JSONObject(body)
+                } catch (_: Exception) {
+                    return@withContext Result.failure(
+                        ApiException("Некорректный ответ аудио API")
+                    )
+                }
+    
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(
+                        ApiException(parseError(json, body))
+                    )
+                }
+    
+                val responseObject = json.optJSONObject("response")
+    
+                val items = responseObject?.optJSONArray("items")
+                    ?: responseObject?.optJSONArray("audios")
+                    ?: json.optJSONArray("response")
+    
+                val tracks = mutableListOf<OpenVkAudio>()
+    
+                if (items != null) {
+                    for (i in 0 until items.length()) {
+                        val item = items.optJSONObject(i) ?: continue
+    
+                        val album = item.optJSONObject("album")
+    
+                        val cover = listOf(
+                            "thumb",
+                            "photo",
+                            "cover_url",
+                            "cover"
+                        ).firstNotNullOfOrNull { field ->
+                            album?.optString(field)
+                                ?.takeIf {
+                                    it.isNotBlank() && it != "null"
+                                }
+                        }
+    
+                        tracks.add(
+                            OpenVkAudio(
+                                id = item.optLong("id"),
+                                ownerId = item.optLong("owner_id"),
+                                artist = item.optString("artist"),
+                                title = item.optString("title"),
+                                duration = item.optInt("duration"),
+                                url = item.optString("url")
+                                    .takeIf { it.isNotBlank() && it != "null" },
+                                albumTitle = album?.optString("title")
+                                    ?.takeIf { it.isNotBlank() },
+                                albumId = album?.optLong("id")
+                                    ?.takeIf { it != 0L },
+                                coverUrl = cover
+                            )
+                        )
+                    }
+                }
+    
+                Result.success(tracks)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    message = "Ошибка загрузки аудио: ${e.message}",
+                    cause = e
+                )
+            )
+        }
+    }
+    
+    suspend fun getAlbums(
+        accessToken: String,
+        count: Int = 10
+    ): Result<List<OpenVkAlbum>> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl()
+                .newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.getAlbums")
+                .addQueryParameter("count", count.toString())
+                .addQueryParameter("access_token", accessToken)
+                .build()
+    
+            val request = Request.Builder()
+                .url(url)
+                .get()
+                .build()
+    
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+    
+                val json = try {
+                    JSONObject(body)
+                } catch (_: Exception) {
+                    return@withContext Result.failure(
+                        ApiException("Некорректный ответ API альбомов")
+                    )
+                }
+    
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(
+                        ApiException(parseError(json, body))
+                    )
+                }
+    
+                val responseObject = json.optJSONObject("response")
+    
+                val items = responseObject?.optJSONArray("items")
+                    ?: responseObject?.optJSONArray("albums")
+                    ?: json.optJSONArray("response")
+    
+                val albums = mutableListOf<OpenVkAlbum>()
+    
+                if (items != null) {
+                    for (i in 0 until items.length()) {
+                        val item = items.optJSONObject(i) ?: continue
+    
+                        val cover = listOf(
+                            "thumb",
+                            "photo",
+                            "cover_url",
+                            "cover"
+                        ).firstNotNullOfOrNull { field ->
+                            item.optString(field)
+                                .takeIf {
+                                    it.isNotBlank() && it != "null"
+                                }
+                        }
+    
+                        albums.add(
+                            OpenVkAlbum(
+                                id = item.optLong("id"),
+                                ownerId = item.optLong("owner_id"),
+                                title = item.optString("title"),
+                                artist = item.optString("artist"),
+                                coverUrl = cover
+                            )
+                        )
+                    }
+                }
+    
+                Result.success(albums)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    message = "Ошибка загрузки альбомов: ${e.message}",
                     cause = e
                 )
             )
