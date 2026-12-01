@@ -1,8 +1,10 @@
+
 package org.slauridev.openvkmaterialmusic.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 
@@ -13,7 +15,11 @@ private val Context.sessionDataStore by preferencesDataStore(
 data class SavedAccount(
     val id: Int,
     val token: String,
-    val instanceUrl: String
+    val instanceUrl: String,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val avatarUrl: String? = null,
+    val lastProfileUpdate: Long = 0L
 )
 
 object SessionManager {
@@ -26,6 +32,16 @@ object SessionManager {
     private val ACCOUNT_2_TOKEN = stringPreferencesKey("account_2_token")
     private val ACCOUNT_2_URL = stringPreferencesKey("account_2_url")
     private val ACTIVE_ACCOUNT = stringPreferencesKey("active_account")
+
+    private val ACCOUNT_1_FIRST_NAME = stringPreferencesKey("account_1_first_name")
+    private val ACCOUNT_1_LAST_NAME = stringPreferencesKey("account_1_last_name")
+    private val ACCOUNT_1_AVATAR = stringPreferencesKey("account_1_avatar")
+    private val ACCOUNT_1_PROFILE_UPDATE = longPreferencesKey("account_1_profile_update")
+
+    private val ACCOUNT_2_FIRST_NAME = stringPreferencesKey("account_2_first_name")
+    private val ACCOUNT_2_LAST_NAME = stringPreferencesKey("account_2_last_name")
+    private val ACCOUNT_2_AVATAR = stringPreferencesKey("account_2_avatar")
+    private val ACCOUNT_2_PROFILE_UPDATE = longPreferencesKey("account_2_profile_update")
 
     private suspend fun migrateLegacySession(context: Context) {
         context.sessionDataStore.edit { preferences ->
@@ -55,17 +71,77 @@ object SessionManager {
         val url1 = preferences[ACCOUNT_1_URL]
 
         if (token1 != null && url1 != null) {
-            accounts.add(SavedAccount(1, token1, url1))
+            accounts.add(
+                SavedAccount(
+                    id = 1,
+                    token = token1,
+                    instanceUrl = url1,
+                    firstName = preferences[ACCOUNT_1_FIRST_NAME],
+                    lastName = preferences[ACCOUNT_1_LAST_NAME],
+                    avatarUrl = preferences[ACCOUNT_1_AVATAR],
+                    lastProfileUpdate = preferences[ACCOUNT_1_PROFILE_UPDATE] ?: 0L
+                )
+            )
         }
 
         val token2 = preferences[ACCOUNT_2_TOKEN]
         val url2 = preferences[ACCOUNT_2_URL]
 
         if (token2 != null && url2 != null) {
-            accounts.add(SavedAccount(2, token2, url2))
+            accounts.add(
+                SavedAccount(
+                    id = 2,
+                    token = token2,
+                    instanceUrl = url2,
+                    firstName = preferences[ACCOUNT_2_FIRST_NAME],
+                    lastName = preferences[ACCOUNT_2_LAST_NAME],
+                    avatarUrl = preferences[ACCOUNT_2_AVATAR],
+                    lastProfileUpdate = preferences[ACCOUNT_2_PROFILE_UPDATE] ?: 0L
+                )
+            )
         }
 
         return accounts
+    }
+
+    suspend fun saveProfile(
+        context: Context,
+        accountId: Int,
+        firstName: String,
+        lastName: String,
+        avatarUrl: String?
+    ) {
+        context.sessionDataStore.edit { preferences ->
+            when (accountId) {
+                1 -> {
+                    preferences[ACCOUNT_1_FIRST_NAME] = firstName
+                    preferences[ACCOUNT_1_LAST_NAME] = lastName
+
+                    if (avatarUrl != null) {
+                        preferences[ACCOUNT_1_AVATAR] = avatarUrl
+                    } else {
+                        preferences.remove(ACCOUNT_1_AVATAR)
+                    }
+
+                    preferences[ACCOUNT_1_PROFILE_UPDATE] =
+                        System.currentTimeMillis()
+                }
+
+                2 -> {
+                    preferences[ACCOUNT_2_FIRST_NAME] = firstName
+                    preferences[ACCOUNT_2_LAST_NAME] = lastName
+
+                    if (avatarUrl != null) {
+                        preferences[ACCOUNT_2_AVATAR] = avatarUrl
+                    } else {
+                        preferences.remove(ACCOUNT_2_AVATAR)
+                    }
+
+                    preferences[ACCOUNT_2_PROFILE_UPDATE] =
+                        System.currentTimeMillis()
+                }
+            }
+        }
     }
 
     suspend fun getActiveAccountId(context: Context): Int {
@@ -85,6 +161,11 @@ object SessionManager {
             preferences[ACCOUNT_1_TOKEN] = token
             preferences[ACCOUNT_1_URL] = instanceUrl
             preferences[ACTIVE_ACCOUNT] = "1"
+
+            preferences.remove(ACCOUNT_1_FIRST_NAME)
+            preferences.remove(ACCOUNT_1_LAST_NAME)
+            preferences.remove(ACCOUNT_1_AVATAR)
+            preferences.remove(ACCOUNT_1_PROFILE_UPDATE)
         }
     }
 
@@ -168,6 +249,10 @@ object SessionManager {
             if (active == 1) {
                 preferences.remove(ACCOUNT_1_TOKEN)
                 preferences.remove(ACCOUNT_1_URL)
+                preferences.remove(ACCOUNT_1_FIRST_NAME)
+                preferences.remove(ACCOUNT_1_LAST_NAME)
+                preferences.remove(ACCOUNT_1_AVATAR)
+                preferences.remove(ACCOUNT_1_PROFILE_UPDATE)
 
                 if (preferences[ACCOUNT_2_TOKEN] != null) {
                     preferences[ACTIVE_ACCOUNT] = "2"
@@ -177,6 +262,10 @@ object SessionManager {
             } else {
                 preferences.remove(ACCOUNT_2_TOKEN)
                 preferences.remove(ACCOUNT_2_URL)
+                preferences.remove(ACCOUNT_2_FIRST_NAME)
+                preferences.remove(ACCOUNT_2_LAST_NAME)
+                preferences.remove(ACCOUNT_2_AVATAR)
+                preferences.remove(ACCOUNT_2_PROFILE_UPDATE)
 
                 if (preferences[ACCOUNT_1_TOKEN] != null) {
                     preferences[ACTIVE_ACCOUNT] = "1"
