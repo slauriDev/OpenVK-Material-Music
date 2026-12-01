@@ -56,11 +56,17 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
+import coil.compose.AsyncImage
+import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -1842,16 +1848,14 @@ private fun RecentTracksSection(
     onTrackClick: (OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
             title = "Недавно добавленные",
             onOpenAll = onOpenAll,
             trailingContent = {
                 Surface(
                     onClick = onShuffle,
-                    shape = CircleShape,
+                    shape = Cookie8Shape,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(44.dp)
@@ -1891,8 +1895,8 @@ private fun RecentTracksSection(
                         )
                     ) {
                         Column(
-                            modifier = Modifier.width(188.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.width(244.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             group.forEach { track ->
                                 RecentTrackItem(
@@ -1909,7 +1913,6 @@ private fun RecentTracksSection(
     }
 }
 
-
 @Composable
 private fun RecentTrackItem(
     track: OpenVkAudio,
@@ -1921,26 +1924,15 @@ private fun RecentTrackItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(76.dp)
+            .height(68.dp)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.size(68.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = colors.surfaceContainerHigh
-        ) {
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.MusicNote,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-        }
+        TrackCover(
+            imageUrl = track.coverUrl,
+            size = 60.dp,
+            shape = RoundedCornerShape(12.dp)
+        )
 
         Spacer(Modifier.width(10.dp))
 
@@ -1949,12 +1941,10 @@ private fun RecentTrackItem(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = track.title.ifBlank {
-                    "Без названия"
-                },
+                text = track.title.ifBlank { "Без названия" },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurface,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
@@ -1962,23 +1952,22 @@ private fun RecentTrackItem(
 
             Text(
                 text = buildString {
-                    append(formatAudioDuration(track.duration))
-
-                    if (track.artist.isNotBlank()) {
-                        append(" • ")
-                        append(track.artist)
+                    if (track.artist.isNotBlank()) append(track.artist)
+                    if (track.duration > 0) {
+                        if (isNotEmpty()) append(" • ")
+                        append(formatAudioDuration(track.duration))
                     }
-                },
+                }.ifBlank { "Неизвестный исполнитель" },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
         IconButton(
             onClick = onMenu,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(32.dp)
         ) {
             Icon(
                 Icons.Default.MoreHoriz,
@@ -1990,16 +1979,47 @@ private fun RecentTrackItem(
     }
 }
 
+@Composable
+private fun TrackCover(
+    imageUrl: String?,
+    size: Dp,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
+    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.MusicNote
+) {
+    val colors = MaterialTheme.colorScheme
+    var imageFailed by remember(imageUrl) { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .background(colors.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        if (imageUrl.isNullOrBlank() || imageFailed) {
+            Icon(
+                imageVector = fallbackIcon,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(size * 0.48f)
+            )
+        } else {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onError = { imageFailed = true }
+            )
+        }
+    }
+}
+
 private fun formatAudioDuration(seconds: Int): String {
     val minutes = seconds / 60
     val remainingSeconds = seconds % 60
-
-    return "%02d:%02d".format(
-        minutes,
-        remainingSeconds
-    )
+    return "%02d:%02d".format(minutes, remainingSeconds)
 }
-
 
 @Composable
 private fun AlbumsSection(
@@ -2007,9 +2027,7 @@ private fun AlbumsSection(
     onOpenAll: () -> Unit,
     onAlbumClick: (OpenVkAlbum) -> Unit
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
             title = "Альбомы",
             onOpenAll = onOpenAll
@@ -2024,33 +2042,20 @@ private fun AlbumsSection(
                     Column(
                         modifier = Modifier
                             .width(148.dp)
-                            .clickable {
-                                onAlbumClick(album)
-                            },
+                            .clickable { onAlbumClick(album) },
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.LibraryMusic,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        TrackCover(
+                            imageUrl = album.coverUrl,
+                            size = 148.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            fallbackIcon = Icons.Default.LibraryMusic
+                        )
 
                         Text(
                             text = album.title.ifBlank { "Без названия" },
                             style = MaterialTheme.typography.titleSmall,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
 
@@ -2074,9 +2079,7 @@ private fun ArtistsSection(
     onOpenAll: () -> Unit,
     onArtistClick: (OpenVkAudio) -> Unit
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
             title = "Исполнители",
             onOpenAll = onOpenAll
@@ -2091,40 +2094,76 @@ private fun ArtistsSection(
                     Column(
                         modifier = Modifier
                             .width(112.dp)
-                            .clickable {
-                                onArtistClick(artist)
-                            },
+                            .clickable { onArtistClick(artist) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(104.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(44.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        TrackCover(
+                            imageUrl = artist.coverUrl,
+                            size = 104.dp,
+                            shape = CircleShape,
+                            fallbackIcon = Icons.Default.Person
+                        )
 
                         Text(
                             text = artist.artist,
                             style = MaterialTheme.typography.titleSmall,
                             textAlign = TextAlign.Center,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Eight-lobed cookie shape, used for the Shuffle action.
+ * The curve is softened at every vertex so it reads as a cookie,
+ * not a sharp star.
+ */
+private val Cookie8Shape = object : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: androidx.compose.ui.unit.Density
+    ): Outline {
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val radius = minOf(size.width, size.height) / 2f
+        val points = 16
+        val vertices = (0 until points).map { index ->
+            val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / points)
+            val r = radius * if (index % 2 == 0) 1f else 0.82f
+            androidx.compose.ui.geometry.Offset(
+                centerX + (kotlin.math.cos(angle) * r).toFloat(),
+                centerY + (kotlin.math.sin(angle) * r).toFloat()
+            )
+        }
+
+        val path = Path()
+        for (index in vertices.indices) {
+            val previous = vertices[(index - 1 + vertices.size) % vertices.size]
+            val current = vertices[index]
+            val next = vertices[(index + 1) % vertices.size]
+            val before = androidx.compose.ui.geometry.Offset(
+                (previous.x + current.x) / 2f,
+                (previous.y + current.y) / 2f
+            )
+            val after = androidx.compose.ui.geometry.Offset(
+                (current.x + next.x) / 2f,
+                (current.y + next.y) / 2f
+            )
+
+            if (index == 0) path.moveTo(before.x, before.y)
+            else path.lineTo(before.x, before.y)
+
+            path.quadraticTo(current.x, current.y, after.x, after.y)
+        }
+        path.close()
+        return Outline.Generic(path)
     }
 }
 
