@@ -1867,56 +1867,6 @@ private fun HomeScreen(
     }
 }
 
-suspend fun refreshHome() {
-    if (
-        accessToken.isNullOrBlank() ||
-        instanceUrl.isNullOrBlank()
-    ) {
-        return
-    }
-
-    isLoading = tracks.isEmpty() && albums.isEmpty()
-    loadError = null
-
-    try {
-        val api = OpenVkApiClient(instanceUrl)
-
-        val audioResult = api.getRecentAudio(
-            accessToken = accessToken,
-            count = 9
-        )
-
-        audioResult.onSuccess {
-            tracks = it
-        }.onFailure {
-            loadError = it.message
-        }
-
-        val albumResult = api.getAlbums(
-            accessToken = accessToken,
-            count = 10
-        )
-
-        albumResult.onSuccess {
-            albums = it
-        }.onFailure {
-            if (loadError == null) {
-                loadError = it.message
-            }
-        }
-    } finally {
-        isLoading = false
-    }
-}
-
-LaunchedEffect(accessToken, instanceUrl) {
-    tracks = emptyList()
-    albums = emptyList()
-    loadError = null
-
-    refreshHome()
-}
-
 @Composable
 private fun HomeSectionHeader(
     title: String,
