@@ -1286,27 +1286,11 @@ private fun AccountAddItem(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Default.Star,
+                    Icons.Default.Add,
                     contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(34.dp)
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(14.dp)
                 )
-            
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(19.dp)
-                        .clip(MaterialShapes.Cookie12Sided.toShape())
-                        .background(colors.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
             }
 
             Text(
