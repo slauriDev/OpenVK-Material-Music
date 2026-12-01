@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,25 +50,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.core.view.WindowCompat
-import java.time.LocalTime
 import androidx.core.view.WindowInsetsControllerCompat
-import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
+import java.time.LocalTime
+import kotlinx.coroutines.launch
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkUser
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
-import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 
 private enum class MainTab(
     val title: String,
@@ -1204,6 +1206,40 @@ private fun AccountSwitcherItem(
                     tint = colors.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AddAccountIcon() {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.size(56.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = colors.tertiary,
+            modifier = Modifier.size(44.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(22.dp)
+                .clip(MaterialShapes.Cookie12Sided.toShape())
+                .background(colors.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
