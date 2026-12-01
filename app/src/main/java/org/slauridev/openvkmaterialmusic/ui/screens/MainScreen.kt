@@ -1287,20 +1287,22 @@ private fun AccountAddItem(
                     tint = colors.primary,
                     modifier = Modifier.size(34.dp)
                 )
-
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null,
-                    tint = colors.onPrimaryContainer,
+            
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .size(19.dp)
-                        .background(
-                            colors.primaryContainer,
-                            CircleShape
-                        )
-                        .padding(2.dp)
-                )
+                        .clip(MaterialShapes.Cookie12Sided.toShape())
+                        .background(colors.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = colors.onPrimaryContainer,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
 
             Text(
