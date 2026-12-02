@@ -9,6 +9,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -67,6 +69,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,9 +133,14 @@ fun MainScreen(
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
 ) {
-    var showAllTracks by remember {
+    var showAllTracks by rememberSaveable {
         mutableStateOf(false)
     }
+
+    BackHandler(enabled = showAllTracks) {
+        showAllTracks = false
+    }
+
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
@@ -302,6 +310,12 @@ fun MainScreen(
             colors.surface.luminance() > 0.5f
     }
 
+    LaunchedEffect(currentTab) {
+        if (currentTab != MainTab.HOME) {
+            showAllTracks = false
+        }
+    }
+
     Scaffold(
         containerColor = colors.background,
         topBar = {
@@ -312,6 +326,9 @@ fun MainScreen(
                 showAllTracks = showAllTracks,
                 onProfileClick = {
                     showProfileSheet = true
+                },
+                onBackClick = {
+                    showAllTracks = false
                 }
             )
         },
@@ -355,10 +372,13 @@ fun MainScreen(
         ) {
             when (currentTab) {
                 MainTab.HOME -> HomeScreen(
-                    accessToken = accessToken,
-                    instanceUrl = instanceUrl,
-                    onAllTracksVisibilityChanged = { showAllTracks = it }
-                )
+                showAllTracks = showAllTracks,
+                onAllTracksVisibilityChanged = {
+                    showAllTracks = it
+                },
+                accessToken = accessToken,
+                instanceUrl = instanceUrl
+            )
                 MainTab.SEARCH -> SearchScreen()
                 MainTab.LIBRARY -> LibraryScreen()
             }
@@ -393,7 +413,8 @@ private fun MainTopBar(
     fadeProgress: Float,
     avatarUrl: String? = null,
     showAllTracks: Boolean = false,
-    onProfileClick: () -> Unit
+    onProfileClick: () -> Unit,
+    onBackClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -437,20 +458,34 @@ private fun MainTopBar(
                 .statusBarsPadding()
                 .height(64.dp)
         ) {
-            if (!showAllTracks) {
+            if (showAllTracks) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Назад",
+                            tint = colors.primary
+                        )
+                    }
+
+                    Text(
+                        text = "Все треки",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primary
+                    )
+                }
+            } else {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onBackground,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                Text(
-                    text = "Все треки",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.primary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -1655,14 +1690,13 @@ private fun Modifier.clickableNoAction(
 )
 @Composable
 private fun HomeScreen(
+    showAllTracks: Boolean,
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
     accessToken: String?,
     instanceUrl: String?
 ) {
     val context = LocalContext.current
-    var showAllTracks by remember {
-        mutableStateOf(false)
-    }
+
     var allTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
@@ -1863,7 +1897,7 @@ private fun HomeScreen(
                 hasMore = hasMoreAllTracks,
                 error = allTracksError,
                 onBack = {
-                    showAllTracks = false
+                    onAllTracksVisibilityChanged(false)
                 },
                 onLoadMore = {
                     coroutineScope.launch {
@@ -1908,7 +1942,7 @@ private fun HomeScreen(
                             ).show()
                         },
                         onOpenAll = {
-                            showAllTracks = true
+                            onAllTracksVisibilityChanged(true)
                         },
                         onTrackClick = {
                             Toast.makeText(
@@ -2046,9 +2080,9 @@ private fun AllTracksScreen(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 6.dp,
+            start = 16.dp,
             top = 8.dp,
-            end = 6.dp,
+            end = 16.dp,
             bottom = 24.dp
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
