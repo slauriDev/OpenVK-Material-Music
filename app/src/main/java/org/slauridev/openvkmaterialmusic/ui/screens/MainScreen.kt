@@ -392,7 +392,7 @@ private fun MainTopBar(
     title: String,
     fadeProgress: Float,
     avatarUrl: String? = null,
-    showAllTracks = Boolean = false,
+    showAllTracks: Boolean = false,
     onProfileClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
