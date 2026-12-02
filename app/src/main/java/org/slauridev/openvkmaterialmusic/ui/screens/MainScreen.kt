@@ -117,6 +117,15 @@ import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
 
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
+import android.content.ComponentName
+
+import androidx.core.content.ContextCompat
+
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+
+import org.slauridev.openvkmaterialmusic.player.PlaybackService
+import org.slauridev.openvkmaterialmusic.player.playTracks
 
 private enum class MainTab(
     val title: String,
@@ -153,6 +162,47 @@ fun MainScreen(
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+
+    var mediaController by remember {
+        mutableStateOf<MediaController?>(null)
+    }
+    
+    val controllerFuture = remember(context) {
+        val sessionToken = SessionToken(
+            context,
+            ComponentName(
+                context,
+                PlaybackService::class.java
+            )
+        )
+    
+        MediaController.Builder(context, sessionToken)
+            .buildAsync()
+    }
+    
+    DisposableEffect(controllerFuture) {
+        var disposed = false
+    
+        controllerFuture.addListener(
+            {
+                if (!disposed) {
+                    mediaController = try {
+                        controllerFuture.get()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        null
+                    }
+                }
+            },
+            ContextCompat.getMainExecutor(context)
+        )
+    
+        onDispose {
+            disposed = true
+            MediaController.releaseFuture(controllerFuture)
+            mediaController = null
+        }
+    }
 
     val fadeDistance = 160.dp
     val fadeDistancePx = with(androidx.compose.ui.platform.LocalDensity.current) {
@@ -374,13 +424,14 @@ fun MainScreen(
         ) {
             when (currentTab) {
                 MainTab.HOME -> HomeScreen(
-                showAllTracks = showAllTracks,
-                onAllTracksVisibilityChanged = {
-                    showAllTracks = it
-                },
-                accessToken = accessToken,
-                instanceUrl = instanceUrl
-            )
+                    showAllTracks = showAllTracks,
+                    onAllTracksVisibilityChanged = {
+                        showAllTracks = it
+                    },
+                    mediaController = mediaController,
+                    accessToken = accessToken,
+                    instanceUrl = instanceUrl
+                )
                 MainTab.SEARCH -> SearchScreen()
                 MainTab.LIBRARY -> LibraryScreen()
             }
@@ -1695,7 +1746,8 @@ private fun HomeScreen(
     showAllTracks: Boolean,
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
     accessToken: String?,
-    instanceUrl: String?
+    instanceUrl: String?,
+    mediaController: MediaController?
 ) {
     val context = LocalContext.current
 
@@ -1906,12 +1958,22 @@ private fun HomeScreen(
                         loadAllTracks()
                     }
                 },
-                onTrackClick = {
-                    Toast.makeText(
-                        context,
-                        "Плеер ещё в разработке",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                onTrackClick = { selectedTrack ->
+                    val controller = mediaController
+                
+                    if (controller == null) {
+                        Toast.makeText(
+                            context,
+                            "Плеер ещё подключается",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (!controller.playTracks(allTracks, selectedTrack)) {
+                        Toast.makeText(
+                            context,
+                            "Нет доступных аудиоссылок",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 },
                 onTrackMenu = {
                     Toast.makeText(
@@ -1937,21 +1999,57 @@ private fun HomeScreen(
                         tracks = tracks,
                         isLoading = isLoading,
                         onShuffle = {
-                            Toast.makeText(
-                                context,
-                                "Перемешивание появится вместе с плеером",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            val shuffledTracks = tracks.shuffled()
+                            val controller = mediaController
+                        
+                            when {
+                                shuffledTracks.isEmpty() -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Нет треков для воспроизведения",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                        
+                                controller == null -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Плеер ещё подключается",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                        
+                                !controller.playTracks(
+                                    shuffledTracks,
+                                    shuffledTracks.first()
+                                ) -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Нет доступных аудиоссылок",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
                         },
                         onOpenAll = {
                             onAllTracksVisibilityChanged(true)
                         },
-                        onTrackClick = {
-                            Toast.makeText(
-                                context,
-                                "Плеер ещё в разработке",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                        onTrackClick = { selectedTrack ->
+                            val controller = mediaController
+                        
+                            if (controller == null) {
+                                Toast.makeText(
+                                    context,
+                                    "Плеер ещё подключается",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else if (!controller.playTracks(tracks, selectedTrack)) {
+                                Toast.makeText(
+                                    context,
+                                    "Нет доступных аудиоссылок",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         },
                         onTrackMenu = {
                             Toast.makeText(
