@@ -1991,6 +1991,158 @@ private fun HomeScreen(
 }
 
 @Composable
+private fun AllTracksScreen(
+    tracks: List<OpenVkAudio>,
+    isLoading: Boolean,
+    hasMore: Boolean,
+    error: String?,
+    onBack: () -> Unit,
+    onLoadMore: () -> Unit,
+    onTrackClick: (OpenVkAudio) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit
+) {
+    val listState = rememberLazyListState()
+
+    val shouldLoadMore by remember(
+        tracks.size,
+        hasMore,
+        isLoading
+    ) {
+        derivedStateOf {
+            val lastVisibleIndex =
+                listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+
+            tracks.isNotEmpty() &&
+                hasMore &&
+                !isLoading &&
+                lastVisibleIndex >= tracks.size - 3
+        }
+    }
+
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) {
+            onLoadMore()
+        }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = 8.dp,
+            bottom = 24.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Назад"
+                    )
+                }
+
+                Column {
+                    Text(
+                        text = "Все треки",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Text(
+                        text = "${tracks.size} треков",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        if (tracks.isEmpty() && isLoading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (tracks.isEmpty() && !isLoading) {
+            item {
+                Text(
+                    text = error ?: "Треков пока нет",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        items(
+            items = tracks,
+            key = { "${it.ownerId}_${it.id}" }
+        ) { track ->
+            RecentTrackItem(
+                track = track,
+                onClick = { onTrackClick(track) },
+                onMenu = { onTrackMenu(track) }
+            )
+        }
+
+        if (isLoading && tracks.isNotEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (!hasMore && tracks.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Все треки загружены",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        if (error != null && tracks.isNotEmpty()) {
+            item {
+                Text(
+                    text = error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun HomeSectionHeader(
     title: String,
     onOpenAll: () -> Unit,
