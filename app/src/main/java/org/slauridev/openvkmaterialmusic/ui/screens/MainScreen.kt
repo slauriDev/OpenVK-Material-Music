@@ -64,6 +64,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
 
 import androidx.compose.material3.*
+import androidx.compose.material3.DockedSearchBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -2041,6 +2043,7 @@ private fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AllTracksScreen(
     tracks: List<OpenVkAudio>,
@@ -2054,16 +2057,28 @@ private fun AllTracksScreen(
 ) {
     val listState = rememberLazyListState()
 
+    var searchQuery by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val filteredTracks = tracks.filter { track ->
+        searchQuery.isBlank() ||
+            track.title.contains(searchQuery, ignoreCase = true) ||
+            track.artist.contains(searchQuery, ignoreCase = true)
+    }
+
     val shouldLoadMore by remember(
         tracks.size,
         hasMore,
-        isLoading
+        isLoading,
+        searchQuery
     ) {
         derivedStateOf {
             val lastVisibleIndex =
                 listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
 
-            tracks.isNotEmpty() &&
+            searchQuery.isBlank() &&
+                tracks.isNotEmpty() &&
                 hasMore &&
                 !isLoading &&
                 lastVisibleIndex >= tracks.size - 3
@@ -2088,31 +2103,31 @@ private fun AllTracksScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 6.dp, vertical = 8.dp)
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Назад"
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = "Все треки",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "${tracks.size} треков",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                DockedSearchBar(
+                    query = searchQuery,
+                    onQueryChange = {
+                        searchQuery = it
+                    },
+                    onSearch = {},
+                    active = false,
+                    onActiveChange = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text("Искать из ${tracks.size} треков")
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Поиск"
+                        )
+                    },
+                    content = {}
+                )
             }
         }
 
@@ -2126,6 +2141,22 @@ private fun AllTracksScreen(
                 ) {
                     CircularProgressIndicator()
                 }
+            }
+        }
+
+        if (
+            tracks.isNotEmpty() &&
+            filteredTracks.isEmpty()
+        ) {
+            item {
+                Text(
+                    text = "Ничего не найдено",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -2143,7 +2174,7 @@ private fun AllTracksScreen(
         }
 
         items(
-            items = tracks,
+            items = filteredTracks,
             key = { "${it.ownerId}_${it.id}" }
         ) { track ->
             RecentTrackItem(
