@@ -130,6 +130,9 @@ fun MainScreen(
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
 ) {
+    var showAllTracks by remember {
+        mutableStateOf(false)
+    }
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
@@ -306,6 +309,7 @@ fun MainScreen(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
+                showAllTracks = showAllTracks,
                 onProfileClick = {
                     showProfileSheet = true
                 }
@@ -352,7 +356,8 @@ fun MainScreen(
             when (currentTab) {
                 MainTab.HOME -> HomeScreen(
                     accessToken = accessToken,
-                    instanceUrl = instanceUrl
+                    instanceUrl = instanceUrl,
+                    onAllTracksVisibilityChanged = { showAllTracks = it }
                 )
                 MainTab.SEARCH -> SearchScreen()
                 MainTab.LIBRARY -> LibraryScreen()
@@ -387,6 +392,7 @@ private fun MainTopBar(
     title: String,
     fadeProgress: Float,
     avatarUrl: String? = null,
+    showAllTracks = Boolean = false,
     onProfileClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -414,7 +420,7 @@ private fun MainTopBar(
                         )
                     )
                 )
-        )
+            )
 
         // Затемнение только области системной строки состояния при прокрутке
         Box(
@@ -431,13 +437,23 @@ private fun MainTopBar(
                 .statusBarsPadding()
                 .height(64.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onBackground,
-                modifier = Modifier.align(Alignment.Center)
-            )
+            if (!showAllTracks) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                Text(
+                    text = "Все треки",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
 
             IconButton(
                 onClick = onProfileClick,
@@ -1639,6 +1655,7 @@ private fun Modifier.clickableNoAction(
 )
 @Composable
 private fun HomeScreen(
+    onAllTracksVisibilityChanged: (Boolean) -> Unit,
     accessToken: String?,
     instanceUrl: String?
 ) {
@@ -2029,7 +2046,9 @@ private fun AllTracksScreen(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
+            start = 6.dp,
             top = 8.dp,
+            end = 6.dp,
             bottom = 24.dp
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2221,7 +2240,7 @@ private fun RecentTracksSection(
                 CircularProgressIndicator()
             }
         } else if (tracks.isNotEmpty()) {
-            val groups = tracks.take(9).chunked(3)
+            val groups = tracks.take(15).chunked(3)
 
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
@@ -2288,7 +2307,7 @@ private fun RecentTrackItem(
                     text = track.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f, fill = false)
                 )
             
                 if (track.isExplicit) {
@@ -2315,13 +2334,13 @@ private fun RecentTrackItem(
 
         IconButton(
             onClick = onMenu,
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(36.dp)
         ) {
             Icon(
                 Icons.Default.MoreHoriz,
                 contentDescription = "Меню трека",
                 tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
     }
