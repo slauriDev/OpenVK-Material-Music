@@ -207,7 +207,8 @@ class OpenVkApiClient(
 
     suspend fun getRecentAudio(
         accessToken: String,
-        count: Int = 9
+        count: Int = 20,
+        offset: Int = 0
     ): Result<List<OpenVkAudio>> = withContext(Dispatchers.IO) {
         try {
             val url = baseUrl.toHttpUrl()
@@ -216,6 +217,7 @@ class OpenVkApiClient(
                 .addPathSegment("audio.get")
                 .addQueryParameter("count", count.toString())
                 .addQueryParameter("access_token", accessToken)
+                .addQueryParameter("offset", offset.toString())
                 .build()
     
             val request = Request.Builder()
