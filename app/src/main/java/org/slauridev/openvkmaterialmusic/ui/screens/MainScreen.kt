@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -1642,6 +1643,29 @@ private fun HomeScreen(
     instanceUrl: String?
 ) {
     val context = LocalContext.current
+    var showAllTracks by remember {
+        mutableStateOf(false)
+    }
+    var allTracks by remember {
+        mutableStateOf<List<OpenVkAudio>>(emptyList())
+    }
+    
+    var allTracksOffset by remember {
+        mutableStateOf(0)
+    }
+    
+    var isLoadingAllTracks by remember {
+        mutableStateOf(false)
+    }
+    
+    var hasMoreAllTracks by remember {
+        mutableStateOf(true)
+    }
+    
+    var allTracksError by remember {
+        mutableStateOf<String?>(null)
+    }
+    
     val coroutineScope = rememberCoroutineScope()
     val refreshState = rememberPullToRefreshState()
 
@@ -1681,7 +1705,7 @@ private fun HomeScreen(
 
             val audioResult = api.getRecentAudio(
                 accessToken = accessToken,
-                count = 9
+                count = 20
             )
 
             audioResult.onSuccess {
@@ -1707,6 +1731,64 @@ private fun HomeScreen(
         }
     }
 
+    suspend fun loadAllTracks(reset: Boolean = false) {
+        if (
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank() ||
+            isLoadingAllTracks
+        ) {
+            return
+        }
+    
+        if (!reset && !hasMoreAllTracks) return
+    
+        if (reset) {
+        allTracks = emptyList()
+            allTracksOffset = 0
+            hasMoreAllTracks = true
+            allTracksError = null
+        }
+    
+        val requestOffset = if (reset) 0 else allTracksOffset
+    
+        isLoadingAllTracks = true
+    
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+    
+            val result = api.getRecentAudio(
+                accessToken = accessToken,
+                count = 20,
+                offset = requestOffset
+            )
+
+            result.onSuccess { page ->
+                val combined = (if (reset) emptyList() else allTracks) + page
+    
+                val unique = combined.distinctBy {
+                    it.ownerId to it.id
+                }
+    
+                allTracks = if (unique.any { it.date != null }) {
+                    unique.sortedByDescending {
+                        it.date ?: Long.MIN_VALUE
+                    }
+                } else {
+                    unique
+                }
+    
+                allTracksOffset = requestOffset + page.size
+                hasMoreAllTracks = page.size == 20
+                allTracksError = null
+            }.onFailure {
+                allTracksError = it.message
+                hasMoreAllTracks = false
+            }
+        } finally {
+            isLoadingAllTracks = false
+        }
+    }
+    
     LaunchedEffect(accessToken, instanceUrl) {
         tracks = emptyList()
         albums = emptyList()
@@ -1715,6 +1797,12 @@ private fun HomeScreen(
         refreshHome()
     }
 
+    LaunchedEffect(showAllTracks, accessToken, instanceUrl) {
+        if (showAllTracks) {
+            loadAllTracks(reset = true)
+        }
+    }
+    
     val artists = remember(tracks) {
         tracks
             .filter { it.artist.isNotBlank() }
@@ -1727,12 +1815,16 @@ private fun HomeScreen(
         state = refreshState,
         isRefreshing = isRefreshing,
         onRefresh = {
-            if (!isLoading && !isRefreshing) {
+            if (!isLoading && !isLoadingAllTracks && !isRefreshing) {
                 isRefreshing = true
 
                 coroutineScope.launch {
                     try {
-                        refreshHome()
+                        if (showAllTracks) {
+                            loadAllTracks(reset = true)
+                        } else {
+                            refreshHome()
+                        }
                     } finally {
                         isRefreshing = false
                     }
@@ -1747,123 +1839,150 @@ private fun HomeScreen(
             )
         }
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = 12.dp,
-                bottom = 24.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(32.dp)
-        ) {
-
-            // Недавно добавленные
-            item {
-                RecentTracksSection(
-                    tracks = tracks,
-                    isLoading = isLoading,
-                    onShuffle = {
-                        Toast.makeText(
-                            context,
-                            "Перемешивание появится вместе с плеером",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onOpenAll = {
-                        Toast.makeText(
-                            context,
-                            "Полный список добавим позже",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onTrackClick = {
-                        Toast.makeText(
-                            context,
-                            "Плеер ещё в разработке",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onTrackMenu = {
-                        Toast.makeText(
-                            context,
-                            "Меню трека",
-                            Toast.LENGTH_SHORT
-                        ).show()
+        if (showAllTracks) {
+            AllTracksScreen(
+                tracks = allTracks,
+                isLoading = isLoadingAllTracks,
+                hasMore = hasMoreAllTracks,
+                error = allTracksError,
+                onBack = {
+                    showAllTracks = false
+                },
+                onLoadMore = {
+                    coroutineScope.launch {
+                        loadAllTracks()
                     }
-                )
-            }
-
-            // Альбомы
-            item {
-                AlbumsSection(
-                    albums = albums,
-                    onOpenAll = {
-                        Toast.makeText(
-                            context,
-                            "Все альбомы",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onAlbumClick = {
-                        Toast.makeText(
-                            context,
-                            it.title,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                )
-            }
-
-            // Исполнители
-            item {
-                ArtistsSection(
-                    artists = artists,
-                    onOpenAll = {
-                        Toast.makeText(
-                            context,
-                            "Все исполнители",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onArtistClick = {
-                        Toast.makeText(
-                            context,
-                            it.artist,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                )
-            }
-
-            // Подкасты пока не выводим:
-            // источник данных API ещё не определён.
-
-            if (
-                !isLoading &&
-                tracks.isEmpty() &&
-                albums.isEmpty()
+                },
+                onTrackClick = {
+                    Toast.makeText(
+                        context,
+                        "Плеер ещё в разработке",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onTrackMenu = {
+                    Toast.makeText(
+                        context,
+                        "Меню трека",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = 12.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(32.dp)
             ) {
+    
+                // Недавно добавленные
                 item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            Icons.Default.MusicNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            text = loadError
-                                ?: "Здесь пока ничего нет",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
+                    RecentTracksSection(
+                        tracks = tracks,
+                        isLoading = isLoading,
+                        onShuffle = {
+                            Toast.makeText(
+                                context,
+                                "Перемешивание появится вместе с плеером",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onOpenAll = {
+                            showAllTracks = true
+                        },
+                        onTrackClick = {
+                            Toast.makeText(
+                                context,
+                                "Плеер ещё в разработке",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onTrackMenu = {
+                            Toast.makeText(
+                                context,
+                                "Меню трека",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                }
+    
+                // Альбомы
+                item {
+                    AlbumsSection(
+                        albums = albums,
+                        onOpenAll = {
+                            Toast.makeText(
+                                context,
+                                "Все альбомы",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onAlbumClick = {
+                            Toast.makeText(
+                                context,
+                                it.title,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                }
+    
+                // Исполнители
+                item {
+                    ArtistsSection(
+                        artists = artists,
+                        onOpenAll = {
+                            Toast.makeText(
+                                context,
+                                "Все исполнители",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onArtistClick = {
+                            Toast.makeText(
+                                context,
+                                it.artist,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                }
+    
+                // Подкасты пока не выводим:
+                // источник данных API ещё не определён.
+    
+                if (
+                    !isLoading &&
+                    tracks.isEmpty() &&
+                    albums.isEmpty()
+                ) {
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Default.MusicNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+    
+                            Spacer(Modifier.height(12.dp))
+    
+                            Text(
+                                text = loadError
+                                    ?: "Здесь пока ничего нет",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
