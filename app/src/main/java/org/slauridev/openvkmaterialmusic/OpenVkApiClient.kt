@@ -23,6 +23,7 @@ data class OpenVkAudio(
     val artist: String,
     val title: String,
     val duration: Int,
+    val date: Long? = null,
     val url: String?,
     val albumTitle: String?,
     val albumId: Long?,
@@ -266,6 +267,8 @@ class OpenVkApiClient(
                                 artist = item.optString("artist"),
                                 title = item.optString("title"),
                                 duration = item.optInt("duration"),
+                                date = item.optLong("date")
+                                    .takeIf { it > 0L },
                                 url = item.optString("url")
                                     .takeIf { it.isNotBlank() && it != "null" },
                                 albumTitle = album?.optString("title")
