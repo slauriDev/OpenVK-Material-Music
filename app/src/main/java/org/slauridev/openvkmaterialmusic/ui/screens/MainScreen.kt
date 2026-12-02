@@ -127,6 +127,21 @@ import androidx.media3.session.SessionToken
 import org.slauridev.openvkmaterialmusic.player.PlaybackService
 import org.slauridev.openvkmaterialmusic.player.playTracks
 
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+
+import androidx.media3.common.Player
+
+import kotlinx.coroutines.delay
+
 private enum class MainTab(
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
@@ -385,33 +400,46 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = colors.background.copy(alpha = 0.72f),
-                contentColor = colors.onSurface,
-                tonalElevation = 0.dp
-            ) {
-                MainTab.entries.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = {
-                            selectedTab = index
-                            scrollOffset = 0f
-                        },
-                        icon = {
-                            Icon(tab.icon, contentDescription = tab.title)
-                        },
-                        label = {
-                            Text(tab.title)
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = colors.primary.copy(alpha = 0.18f),
-                            selectedIconColor = colors.primary,
-                            selectedTextColor = colors.primary,
-                            unselectedIconColor = colors.onSurfaceVariant,
-                            unselectedTextColor = colors.onSurfaceVariant
-                        ),
-                        alwaysShowLabel = true
-                    )
+            Column {
+                MiniPlayer(
+                    controller = mediaController,
+                    onOpenFullPlayer = {
+                        Toast.makeText(
+                            context,
+                            "Полноэкранный плеер пока в разработке",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+        
+                NavigationBar(
+                    containerColor = colors.background.copy(alpha = 0.72f),
+                    contentColor = colors.onSurface,
+                    tonalElevation = 0.dp
+                ) {
+                    MainTab.entries.forEachIndexed { index, tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = {
+                                selectedTab = index
+                                scrollOffset = 0f
+                            },
+                            icon = {
+                                Icon(tab.icon, contentDescription = tab.title)
+                            },
+                            label = {
+                                Text(tab.title)
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = colors.primary.copy(alpha = 0.18f),
+                                selectedIconColor = colors.primary,
+                                selectedTextColor = colors.primary,
+                                unselectedIconColor = colors.onSurfaceVariant,
+                                unselectedTextColor = colors.onSurfaceVariant
+                            ),
+                            alwaysShowLabel = true
+                        )
+                    }
                 }
             }
         }
@@ -2136,6 +2164,241 @@ private fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MiniPlayer(
+    controller: MediaController?,
+    onOpenFullPlayer: () -> Unit
+) {
+    if (controller == null) return
+
+    var currentMediaItem by remember(controller) {
+        mutableStateOf(controller.currentMediaItem)
+    }
+
+    var isPlaying by remember(controller) {
+        mutableStateOf(controller.isPlaying)
+    }
+
+    var currentPosition by remember(controller) {
+        mutableLongStateOf(controller.currentPosition.coerceAtLeast(0L))
+    }
+
+    var duration by remember(controller) {
+        mutableLongStateOf(controller.duration.coerceAtLeast(0L))
+    }
+
+    DisposableEffect(controller) {
+        val listener = object : Player.Listener {
+            override fun onEvents(
+                player: Player,
+                events: Player.Events
+            ) {
+                currentMediaItem = player.currentMediaItem
+                isPlaying = player.isPlaying
+
+                currentPosition =
+                    player.currentPosition.coerceAtLeast(0L)
+
+                duration = player.duration
+                    .takeIf { it > 0L }
+                    ?: 0L
+            }
+        }
+
+        controller.addListener(listener)
+
+        onDispose {
+            controller.removeListener(listener)
+        }
+    }
+
+    LaunchedEffect(controller, isPlaying, currentMediaItem) {
+        while (isPlaying && currentMediaItem != null) {
+            currentPosition =
+                controller.currentPosition.coerceAtLeast(0L)
+
+            duration = controller.duration
+                .takeIf { it > 0L }
+                ?: 0L
+
+            delay(400)
+        }
+    }
+
+    val mediaItem = currentMediaItem ?: return
+    val metadata = mediaItem.mediaMetadata
+
+    val title = metadata.title
+        ?.toString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "Неизвестный трек"
+
+    val artist = metadata.artist
+        ?.toString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "Неизвестный исполнитель"
+
+    val progress = if (duration > 0L) {
+        (currentPosition.toFloat() / duration.toFloat())
+            .coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 400),
+        label = "mini_player_progress"
+    )
+
+    val colors = MaterialTheme.colorScheme
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    val indicatorStroke = remember(density) {
+        with(density) {
+            Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+    }
+
+    Surface(
+        onClick = onOpenFullPlayer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+        tonalElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TrackCover(
+                imageUrl = metadata.artworkUri?.toString(),
+                size = 56.dp,
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(Modifier.height(3.dp))
+
+                Text(
+                    text = artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onPrimaryContainer.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    controller.seekToPreviousMediaItem()
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.SkipPrevious,
+                    contentDescription = "Предыдущий трек"
+                )
+            }
+
+            Box(
+                modifier = Modifier.size(56.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularWavyProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.size(56.dp),
+                    color = colors.onPrimaryContainer,
+                    trackColor = colors.onPrimaryContainer.copy(
+                        alpha = 0.20f
+                    ),
+                    stroke = indicatorStroke,
+                    trackStroke = indicatorStroke,
+                    amplitude = {
+                        if (isPlaying) 0.65f else 0f
+                    },
+                    wavelength = 8.dp,
+                    waveSpeed = 12.dp
+                )
+
+                IconButton(
+                    onClick = {
+                        if (controller.isPlaying) {
+                            controller.pause()
+                        } else {
+                            controller.play()
+                        }
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) {
+                            Icons.Default.Pause
+                        } else {
+                            Icons.Default.PlayArrow
+                        },
+                        contentDescription = if (isPlaying) {
+                            "Пауза"
+                        } else {
+                            "Воспроизвести"
+                        },
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = {
+                    controller.seekToNextMediaItem()
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.SkipNext,
+                    contentDescription = "Следующий трек"
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    controller.stop()
+                    controller.clearMediaItems()
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Закрыть плеер"
+                )
             }
         }
     }
