@@ -3284,21 +3284,13 @@ private fun FullScreenPlayer(
                             .height(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // A clear seek line remains visible beneath the animated wave.
+                        // Background track beneath the animated wave.
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(4.dp)
+                                .height(5.dp)
                                 .clip(CircleShape)
                                 .background(colors.surfaceVariant)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
-                                .height(4.dp)
-                                .align(Alignment.CenterStart)
-                                .clip(CircleShape)
-                                .background(colors.primary)
                         )
 
                         LinearWavyProgressIndicator(
