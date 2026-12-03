@@ -3019,6 +3019,7 @@ private fun LibraryScreen() {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FullScreenPlayer(
     controller: MediaController,
@@ -3609,6 +3610,8 @@ private fun FullScreenPlayer(
             }
         }
     }
+}
+
 private fun formatPlayerTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L)
     val minutes = totalSeconds / 60L
