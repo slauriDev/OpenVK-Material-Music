@@ -3090,6 +3090,99 @@ private fun FullScreenPlayer(
         ?.takeIf { it.isNotBlank() }
         ?: "Неизвестный исполнитель"
     val colors = MaterialTheme.colorScheme
+
+    val previousInteraction = remember { MutableInteractionSource() }
+    val playInteraction = remember { MutableInteractionSource() }
+    val nextInteraction = remember { MutableInteractionSource() }
+
+    val previousPressed by previousInteraction.collectIsPressedAsState()
+    val playPressed by playInteraction.collectIsPressedAsState()
+    val nextPressed by nextInteraction.collectIsPressedAsState()
+
+    var previousExpanded by remember { mutableStateOf(false) }
+    var playExpanded by remember { mutableStateOf(false) }
+    var nextExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(previousPressed) {
+        if (previousPressed) {
+            delay(50)
+            previousExpanded = true
+        } else {
+            previousExpanded = false
+        }
+    }
+
+    LaunchedEffect(playPressed) {
+        if (playPressed) {
+            delay(50)
+            playExpanded = true
+        } else {
+            playExpanded = false
+        }
+    }
+
+    LaunchedEffect(nextPressed) {
+        if (nextPressed) {
+            delay(50)
+            nextExpanded = true
+        } else {
+            nextExpanded = false
+        }
+    }
+
+    val morphSpec = tween<Dp>(
+        durationMillis = 380,
+        easing = FastOutSlowInEasing
+    )
+
+    val previousWidth by animateDpAsState(
+        targetValue = when {
+            previousExpanded -> 72.dp
+            playExpanded -> 48.dp
+            else -> 56.dp
+        },
+        animationSpec = morphSpec,
+        label = "previous_width"
+    )
+
+    val playWidth by animateDpAsState(
+        targetValue = when {
+            playExpanded -> 92.dp
+            previousExpanded || nextExpanded -> 60.dp
+            else -> 76.dp
+        },
+        animationSpec = morphSpec,
+        label = "play_width"
+    )
+
+    val nextWidth by animateDpAsState(
+        targetValue = when {
+            nextExpanded -> 72.dp
+            playExpanded -> 48.dp
+            else -> 56.dp
+        },
+        animationSpec = morphSpec,
+        label = "next_width"
+    )
+
+    val previousCorner by animateDpAsState(
+        targetValue = if (previousExpanded) 18.dp else 28.dp,
+        animationSpec = morphSpec,
+        label = "previous_corner"
+    )
+
+    val nextCorner by animateDpAsState(
+        targetValue = if (nextExpanded) 18.dp else 28.dp,
+        animationSpec = morphSpec,
+        label = "next_corner"
+    )
+
+    val playCorner by animateDpAsState(
+        targetValue = if (playExpanded || isPlaying) 22.dp else 38.dp,
+        animationSpec = morphSpec,
+        label = "play_corner"
+    )
+
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -3230,8 +3323,10 @@ private fun FullScreenPlayer(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
-                                    .background(colors.primary, CircleShape)
+                                    .width(3.dp)
+                                    .height(16.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(colors.primary)
                             )
                         }
 
@@ -3285,6 +3380,7 @@ private fun FullScreenPlayer(
                 }
             }
 
+            
             item {
                 Row(
                     modifier = Modifier
@@ -3293,68 +3389,112 @@ private fun FullScreenPlayer(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Shuffle: icon-only, with a tonal background only while enabled.
                     Surface(
                         onClick = {
                             controller.shuffleModeEnabled = !controller.shuffleModeEnabled
                             shuffleEnabled = controller.shuffleModeEnabled
                         },
                         modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        color = if (shuffleEnabled) colors.secondaryContainer else Color.Transparent,
-                        contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (shuffleEnabled) {
+                            colors.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        },
+                        contentColor = if (shuffleEnabled) {
+                            colors.onSecondaryContainer
+                        } else {
+                            colors.onSurfaceVariant
+                        }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Shuffle,
-                                contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание",
+                                contentDescription = if (shuffleEnabled) {
+                                    "Выключить перемешивание"
+                                } else {
+                                    "Включить перемешивание"
+                                },
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
 
-                    IconButton(
-                        onClick = { controller.seekToPreviousMediaItem() },
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.SkipPrevious,
-                            contentDescription = "Предыдущий трек",
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-
-                    FilledIconButton(
+                    Surface(
                         onClick = {
-                            if (controller.isPlaying) controller.pause()
-                            else controller.play()
+                            controller.seekToPreviousMediaItem()
                         },
-                        modifier = Modifier.size(76.dp),
-                        shape = CircleShape
+                        interactionSource = previousInteraction,
+                        modifier = Modifier
+                            .width(previousWidth)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(previousCorner),
+                        color = colors.onSurfaceVariant,
+                        contentColor = colors.surface
                     ) {
-                        Icon(
-                            imageVector = if (isPlaying) {
-                                Icons.Default.Pause
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.SkipPrevious,
+                                contentDescription = "Предыдущий трек",
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            if (controller.isPlaying) {
+                                controller.pause()
                             } else {
-                                Icons.Default.PlayArrow
-                            },
-                            contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
-                            modifier = Modifier.size(38.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { controller.seekToNextMediaItem() },
-                        modifier = Modifier.size(56.dp)
+                                controller.play()
+                            }
+                        },
+                        interactionSource = playInteraction,
+                        modifier = Modifier
+                            .width(playWidth)
+                            .height(76.dp),
+                        shape = RoundedCornerShape(playCorner),
+                        color = colors.primary,
+                        contentColor = colors.onPrimary
                     ) {
-                        Icon(
-                            Icons.Default.SkipNext,
-                            contentDescription = "Следующий трек",
-                            modifier = Modifier.size(34.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isPlaying) {
+                                    Icons.Default.Pause
+                                } else {
+                                    Icons.Default.PlayArrow
+                                },
+                                contentDescription = if (isPlaying) {
+                                    "Пауза"
+                                } else {
+                                    "Воспроизвести"
+                                },
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
                     }
 
-                    // Repeat cycles off -> all -> one -> off. The small badge marks repeat-one.
+                    Surface(
+                        onClick = {
+                            controller.seekToNextMediaItem()
+                        },
+                        interactionSource = nextInteraction,
+                        modifier = Modifier
+                            .width(nextWidth)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(nextCorner),
+                        color = colors.onSurfaceVariant,
+                        contentColor = colors.surface
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.SkipNext,
+                                contentDescription = "Следующий трек",
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+
                     Surface(
                         onClick = {
                             val nextMode = when (controller.repeatMode) {
@@ -3366,34 +3506,46 @@ private fun FullScreenPlayer(
                             repeatMode = nextMode
                         },
                         modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        color = if (repeatMode != Player.REPEAT_MODE_OFF) colors.secondaryContainer else Color.Transparent,
-                        contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) colors.onSecondaryContainer else colors.onSurfaceVariant
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (repeatMode != Player.REPEAT_MODE_OFF) {
+                            colors.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        },
+                        contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) {
+                            colors.onSecondaryContainer
+                        } else {
+                            colors.onSurfaceVariant
+                        }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Repeat,
-                                contentDescription = when (repeatMode) {
-                                    Player.REPEAT_MODE_ALL -> "Повтор всего"
-                                    Player.REPEAT_MODE_ONE -> "Повтор одного трека"
-                                    else -> "Включить повтор"
-                                },
-                                modifier = Modifier.size(24.dp)
-                            )
-                            if (repeatMode == Player.REPEAT_MODE_ONE) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(15.dp)
-                                        .background(colors.primary, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "1",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.onPrimary,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                            Box(modifier = Modifier.size(24.dp)) {
+                                Icon(
+                                    Icons.Default.Repeat,
+                                    contentDescription = when (repeatMode) {
+                                        Player.REPEAT_MODE_ALL -> "Повтор всего"
+                                        Player.REPEAT_MODE_ONE -> "Повтор одного трека"
+                                        else -> "Включить повтор"
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+
+                                if (repeatMode == Player.REPEAT_MODE_ONE) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 4.dp, y = (-4).dp)
+                                            .size(15.dp)
+                                            .background(colors.primary, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            "1",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onPrimary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
