@@ -2264,7 +2264,7 @@ private fun MiniPlayer(
     val indicatorStroke = remember(density) {
         with(density) {
             Stroke(
-                width = 2.dp.toPx(),
+                width = 3.5.dp.toPx(),
                 cap = StrokeCap.Round
             )
         }
@@ -2276,20 +2276,22 @@ private fun MiniPlayer(
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp),
         shape = RoundedCornerShape(28.dp),
-        color = colors.primaryContainer,
+        color = Color.Transparent,
+        contentColor = colors.onSurface,
+        tonalElevation = 0.dp,
         contentColor = colors.onPrimaryContainer,
         tonalElevation = 2.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp)
+                .height(72.dp)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TrackCover(
                 imageUrl = metadata.artworkUri?.toString(),
-                size = 56.dp,
+                size = 48.dp,
                 shape = RoundedCornerShape(16.dp)
             )
 
@@ -2322,7 +2324,7 @@ private fun MiniPlayer(
                 onClick = {
                     controller.seekToPreviousMediaItem()
                 },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(36.dp)
             ) {
                 Icon(
                     Icons.Default.SkipPrevious,
@@ -2331,12 +2333,12 @@ private fun MiniPlayer(
             }
 
             Box(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(50.dp),
                 contentAlignment = Alignment.Center
             ) {
                 CircularWavyProgressIndicator(
                     progress = { animatedProgress },
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(50.dp),
                     color = colors.onPrimaryContainer,
                     trackColor = colors.onPrimaryContainer.copy(
                         alpha = 0.20f
@@ -2358,7 +2360,7 @@ private fun MiniPlayer(
                             controller.play()
                         }
                     },
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         imageVector = if (isPlaying) {
@@ -2380,7 +2382,7 @@ private fun MiniPlayer(
                 onClick = {
                     controller.seekToNextMediaItem()
                 },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(36.dp)
             ) {
                 Icon(
                     Icons.Default.SkipNext,
@@ -2393,7 +2395,7 @@ private fun MiniPlayer(
                     controller.stop()
                     controller.clearMediaItems()
                 },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(36.dp)
             ) {
                 Icon(
                     Icons.Default.Close,
@@ -2401,7 +2403,7 @@ private fun MiniPlayer(
                 )
             }
         }
-    }
+    
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
