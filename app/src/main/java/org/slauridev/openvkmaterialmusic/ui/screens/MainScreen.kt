@@ -162,8 +162,15 @@ fun MainScreen(
     var showAllTracks by rememberSaveable {
         mutableStateOf(false)
     }
+    var showFullPlayer by rememberSaveable {
+        mutableStateOf(false)
+    }
 
-    BackHandler(enabled = showAllTracks) {
+    BackHandler(enabled = showFullPlayer) {
+        showFullPlayer = false
+    }
+
+    BackHandler(enabled = showAllTracks && !showFullPlayer) {
         showAllTracks = false
     }
 
@@ -407,11 +414,7 @@ fun MainScreen(
                     MiniPlayer(
                         controller = mediaController,
                         onOpenFullPlayer = {
-                            Toast.makeText(
-                                context,
-                                "Полноэкранный плеер пока в разработке",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showFullPlayer = true
                         }
                     )
             
@@ -470,6 +473,17 @@ fun MainScreen(
                     }
                 }
             
+                if (showFullPlayer) {
+                    mediaController?.let { controller ->
+                        FullScreenPlayer(
+                            controller = controller,
+                            onClose = {
+                                showFullPlayer = false
+                            }
+                        )
+                    }
+                }
+
                 if (showProfileSheet) {
                     ProfileBottomSheet(
                         userProfile = userProfile,
@@ -2998,4 +3012,385 @@ private fun LibraryScreen() {
         Text("Медиатека", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(1000.dp))
     }
+}
+
+
+@Composable
+private fun FullScreenPlayer(
+    controller: MediaController,
+    onClose: () -> Unit
+) {
+    var currentMediaItem by remember(controller) {
+        mutableStateOf(controller.currentMediaItem)
+    }
+    var isPlaying by remember(controller) {
+        mutableStateOf(controller.isPlaying)
+    }
+    var currentPosition by remember(controller) {
+        mutableLongStateOf(controller.currentPosition.coerceAtLeast(0L))
+    }
+    var duration by remember(controller) {
+        mutableLongStateOf(controller.duration.takeIf { it > 0L } ?: 0L)
+    }
+    var shuffleEnabled by remember(controller) {
+        mutableStateOf(controller.shuffleModeEnabled)
+    }
+    var repeatMode by remember(controller) {
+        mutableIntStateOf(controller.repeatMode)
+    }
+
+    DisposableEffect(controller) {
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                currentMediaItem = player.currentMediaItem
+                isPlaying = player.isPlaying
+                currentPosition = player.currentPosition.coerceAtLeast(0L)
+                duration = player.duration.takeIf { it > 0L } ?: 0L
+                shuffleEnabled = player.shuffleModeEnabled
+                repeatMode = player.repeatMode
+            }
+        }
+
+        controller.addListener(listener)
+        onDispose {
+            controller.removeListener(listener)
+        }
+    }
+
+    LaunchedEffect(controller, isPlaying, currentMediaItem) {
+        while (currentMediaItem != null) {
+            currentPosition = controller.currentPosition.coerceAtLeast(0L)
+            duration = controller.duration.takeIf { it > 0L } ?: 0L
+            isPlaying = controller.isPlaying
+            delay(350)
+        }
+    }
+
+    val mediaItem = currentMediaItem ?: return
+    val metadata = mediaItem.mediaMetadata
+    val title = metadata.title?.toString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "Неизвестный трек"
+    val artist = metadata.artist?.toString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "Неизвестный исполнитель"
+    val colors = MaterialTheme.colorScheme
+    val progress = if (duration > 0L) {
+        (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    androidx.activity.compose.BackHandler(onBack = onClose)
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = colors.background,
+        contentColor = colors.onBackground
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+            contentPadding = PaddingValues(
+                horizontal = 24.dp,
+                vertical = 12.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Закрыть плеер"
+                        )
+                    }
+                    Text(
+                        text = "СЕЙЧАС ИГРАЕТ",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.size(48.dp))
+                }
+            }
+
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TrackCover(
+                        imageUrl = metadata.artworkUri?.toString(),
+                        size = 280.dp,
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = artist,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Slider(
+                        value = if (duration > 0L) {
+                            currentPosition.coerceIn(0L, duration).toFloat()
+                        } else {
+                            0f
+                        },
+                        onValueChange = { currentPosition = it.toLong() },
+                        onValueChangeFinished = {
+                            controller.seekTo(currentPosition.coerceIn(0L, duration))
+                        },
+                        valueRange = 0f..duration.coerceAtLeast(1L).toFloat()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            formatPlayerTime(currentPosition),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                        Text(
+                            formatPlayerTime(duration),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { controller.seekToPreviousMediaItem() },
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.SkipPrevious,
+                            contentDescription = "Предыдущий трек",
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+
+                    FilledIconButton(
+                        onClick = {
+                            if (controller.isPlaying) controller.pause()
+                            else controller.play()
+                        },
+                        modifier = Modifier.size(76.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) {
+                                Icons.Default.Pause
+                            } else {
+                                Icons.Default.PlayArrow
+                            },
+                            contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
+                            modifier = Modifier.size(38.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { controller.seekToNextMediaItem() },
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.SkipNext,
+                            contentDescription = "Следующий трек",
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = {
+                            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                            shuffleEnabled = controller.shuffleModeEnabled
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Shuffle,
+                            contentDescription = null,
+                            tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Перемешивание",
+                            color = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant
+                        )
+                    }
+
+                    TextButton(
+                        onClick = {
+                            val nextMode = when (controller.repeatMode) {
+                                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                else -> Player.REPEAT_MODE_OFF
+                            }
+                            controller.repeatMode = nextMode
+                            repeatMode = nextMode
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Repeat,
+                            contentDescription = null,
+                            tint = if (repeatMode != Player.REPEAT_MODE_OFF) {
+                                colors.primary
+                            } else {
+                                colors.onSurfaceVariant
+                            }
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            when (repeatMode) {
+                                Player.REPEAT_MODE_ALL -> "Повтор: всё"
+                                Player.REPEAT_MODE_ONE -> "Повтор: трек"
+                                else -> "Повтор: выкл."
+                            },
+                            color = if (repeatMode != Player.REPEAT_MODE_OFF) {
+                                colors.primary
+                            } else {
+                                colors.onSurfaceVariant
+                            }
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Очередь",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        controller.mediaItemCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+
+            items(controller.mediaItemCount) { index ->
+                val queueItem = controller.getMediaItemAt(index)
+                val queueMetadata = queueItem.mediaMetadata
+                val queueTitle = queueMetadata.title?.toString()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Неизвестный трек"
+                val queueArtist = queueMetadata.artist?.toString()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Неизвестный исполнитель"
+                val isCurrent = index == controller.currentMediaItemIndex
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isCurrent) colors.primaryContainer
+                            else Color.Transparent
+                        )
+                        .clickable {
+                            controller.seekTo(index, 0L)
+                            controller.play()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TrackCover(
+                        imageUrl = queueMetadata.artworkUri?.toString(),
+                        size = 48.dp,
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            queueTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isCurrent) colors.onPrimaryContainer else colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            queueArtist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isCurrent) {
+                                colors.onPrimaryContainer.copy(alpha = 0.75f)
+                            } else {
+                                colors.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isCurrent) {
+                        Icon(
+                            Icons.Default.PlayArrow,
+                            contentDescription = "Сейчас играет",
+                            tint = colors.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatPlayerTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "%d:%02d".format(minutes, seconds)
 }
