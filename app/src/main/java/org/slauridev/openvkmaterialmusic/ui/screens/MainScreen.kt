@@ -3137,7 +3137,7 @@ private fun FullScreenPlayer(
 
     val previousWidth by animateDpAsState(
         targetValue = when {
-            previousExpanded -> 72.dp
+            previousExpanded -> 64.dp
             playExpanded -> 48.dp
             else -> 56.dp
         },
@@ -3148,7 +3148,7 @@ private fun FullScreenPlayer(
     val playWidth by animateDpAsState(
     targetValue = when {
         playExpanded -> 96.dp
-        previousExpanded || nextExpanded -> 48.dp
+        previousExpanded || nextExpanded -> 56.dp
         else -> 80.dp
     },
     animationSpec = morphSpec,
@@ -3157,7 +3157,7 @@ private fun FullScreenPlayer(
 
     val nextWidth by animateDpAsState(
         targetValue = when {
-            nextExpanded -> 72.dp
+            nextExpanded -> 64.dp
             playExpanded -> 48.dp
             else -> 56.dp
         },
@@ -3310,7 +3310,8 @@ private fun FullScreenPlayer(
                             modifier = Modifier
                                 .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
                                 .height(48.dp)
-                                .align(Alignment.CenterStart),
+                                .align(Alignment.CenterStart)
+                                .offset(x = 2.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
                             Box(
@@ -3378,7 +3379,10 @@ private fun FullScreenPlayer(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            8.dp,
+                            Alignment.CenterHorizontally
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
