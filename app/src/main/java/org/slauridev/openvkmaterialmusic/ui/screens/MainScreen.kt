@@ -3222,6 +3222,7 @@ private fun FullScreenPlayer(
                                 isSeeking = false
                             },
                             valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+                            enabled = duration > 0L,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
