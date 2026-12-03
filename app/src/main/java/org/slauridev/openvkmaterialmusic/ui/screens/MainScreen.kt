@@ -2270,9 +2270,7 @@ private fun MiniPlayer(
         shape = RoundedCornerShape(28.dp),
         color = Color.Transparent,
         contentColor = colors.onSurface,
-        tonalElevation = 0.dp,
-        contentColor = colors.onPrimaryContainer,
-        tonalElevation = 2.dp
+        tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -2306,7 +2304,7 @@ private fun MiniPlayer(
                 Text(
                     text = artist,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onPrimaryContainer.copy(alpha = 0.75f),
+                    color = colors.onSurface.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -2331,8 +2329,8 @@ private fun MiniPlayer(
                 CircularWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier.size(50.dp),
-                    color = colors.onPrimaryContainer,
-                    trackColor = colors.onPrimaryContainer.copy(
+                    color = colors.onSurface,
+                    trackColor = colors.onSurface.copy(
                         alpha = 0.20f
                     ),
                     stroke = indicatorStroke,
@@ -2395,7 +2393,7 @@ private fun MiniPlayer(
                 )
             }
         }
-    
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
