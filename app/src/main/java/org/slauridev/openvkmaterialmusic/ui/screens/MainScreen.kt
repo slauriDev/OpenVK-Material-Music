@@ -3039,16 +3039,29 @@ private fun FullScreenPlayer(
     var repeatMode by remember(controller) {
         mutableIntStateOf(controller.repeatMode)
     }
+    var queueCount by remember(controller) {
+        mutableIntStateOf(controller.mediaItemCount)
+    }
+    var currentIndex by remember(controller) {
+        mutableIntStateOf(controller.currentMediaItemIndex)
+    }
+    var isSeeking by remember {
+        mutableStateOf(false)
+    }
 
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 currentMediaItem = player.currentMediaItem
                 isPlaying = player.isPlaying
-                currentPosition = player.currentPosition.coerceAtLeast(0L)
+                if (!isSeeking) {
+                    currentPosition = player.currentPosition.coerceAtLeast(0L)
+                }
                 duration = player.duration.takeIf { it > 0L } ?: 0L
                 shuffleEnabled = player.shuffleModeEnabled
                 repeatMode = player.repeatMode
+                queueCount = player.mediaItemCount
+                currentIndex = player.currentMediaItemIndex
             }
         }
 
@@ -3058,12 +3071,13 @@ private fun FullScreenPlayer(
         }
     }
 
-    LaunchedEffect(controller, isPlaying, currentMediaItem) {
+    LaunchedEffect(controller, currentMediaItem) {
         while (currentMediaItem != null) {
-            currentPosition = controller.currentPosition.coerceAtLeast(0L)
-            duration = controller.duration.takeIf { it > 0L } ?: 0L
-            isPlaying = controller.isPlaying
-            delay(350)
+            if (!isSeeking) {
+                currentPosition = controller.currentPosition.coerceAtLeast(0L)
+                duration = controller.duration.takeIf { it > 0L } ?: 0L
+            }
+            delay(if (isPlaying) 300L else 900L)
         }
     }
 
@@ -3081,29 +3095,34 @@ private fun FullScreenPlayer(
     } else {
         0f
     }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 300),
+        label = "full_player_wavy_progress"
+    )
 
     androidx.activity.compose.BackHandler(onBack = onClose)
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background,
-        contentColor = colors.onBackground
+        color = colors.surface,
+        contentColor = colors.onSurface
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             contentPadding = PaddingValues(
-                horizontal = 24.dp,
-                vertical = 12.dp
+                horizontal = 20.dp,
+                vertical = 8.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onClose) {
@@ -3113,10 +3132,9 @@ private fun FullScreenPlayer(
                         )
                     }
                     Text(
-                        text = "СЕЙЧАС ИГРАЕТ",
+                        text = "Сейчас играет",
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.size(48.dp))
@@ -3124,29 +3142,31 @@ private fun FullScreenPlayer(
             }
 
             item {
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     TrackCover(
                         imageUrl = metadata.artworkUri?.toString(),
-                        size = 280.dp,
-                        shape = RoundedCornerShape(24.dp)
+                        size = minOf(maxWidth, 400.dp),
+                        shape = RoundedCornerShape(32.dp)
                     )
                 }
             }
 
             item {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -3161,31 +3181,72 @@ private fun FullScreenPlayer(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Slider(
-                        value = if (duration > 0L) {
-                            currentPosition.coerceIn(0L, duration).toFloat()
-                        } else {
-                            0f
-                        },
-                        onValueChange = { currentPosition = it.toLong() },
-                        onValueChangeFinished = {
-                            controller.seekTo(currentPosition.coerceIn(0L, duration))
-                        },
-                        valueRange = 0f..duration.coerceAtLeast(1L).toFloat()
-                    )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LinearWavyProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.primary,
+                            trackColor = colors.surfaceVariant,
+                            amplitude = {
+                                if (isPlaying) 0.62f else 0.18f
+                            },
+                            wavelength = 14.dp,
+                            waveSpeed = if (isPlaying) 16.dp else 0.dp
+                        )
+
+                        // The native Slider keeps seeking and accessibility semantics,
+                        // while the Material 3 wavy indicator provides its visual track.
+                        Slider(
+                            value = if (duration > 0L) {
+                                currentPosition.coerceIn(0L, duration).toFloat()
+                            } else {
+                                0f
+                            },
+                            onValueChange = {
+                                isSeeking = true
+                                currentPosition = it.toLong()
+                            },
+                            onValueChangeFinished = {
+                                controller.seekTo(
+                                    currentPosition.coerceIn(0L, duration)
+                                )
+                                isSeeking = false
+                            },
+                            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.Transparent,
+                                activeTrackColor = Color.Transparent,
+                                inactiveTrackColor = Color.Transparent,
+                                activeTickColor = Color.Transparent,
+                                inactiveTickColor = Color.Transparent
+                            )
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
                             formatPlayerTime(currentPosition),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant
                         )
                         Text(
                             formatPlayerTime(duration),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant
                         )
                     }
@@ -3196,27 +3257,30 @@ private fun FullScreenPlayer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { controller.seekToPreviousMediaItem() },
-                        modifier = Modifier.size(56.dp)
+                        modifier = Modifier.size(64.dp)
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
                             contentDescription = "Предыдущий трек",
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
+
+                    Spacer(Modifier.width(20.dp))
 
                     FilledIconButton(
                         onClick = {
                             if (controller.isPlaying) controller.pause()
                             else controller.play()
                         },
-                        modifier = Modifier.size(76.dp)
+                        modifier = Modifier.size(76.dp),
+                        shape = CircleShape
                     ) {
                         Icon(
                             imageVector = if (isPlaying) {
@@ -3229,14 +3293,16 @@ private fun FullScreenPlayer(
                         )
                     }
 
+                    Spacer(Modifier.width(20.dp))
+
                     IconButton(
                         onClick = { controller.seekToNextMediaItem() },
-                        modifier = Modifier.size(56.dp)
+                        modifier = Modifier.size(64.dp)
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
                             contentDescription = "Следующий трек",
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                 }
@@ -3245,28 +3311,26 @@ private fun FullScreenPlayer(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
+                    FilterChip(
+                        selected = shuffleEnabled,
                         onClick = {
                             controller.shuffleModeEnabled = !controller.shuffleModeEnabled
                             shuffleEnabled = controller.shuffleModeEnabled
+                        },
+                        label = { Text("Перемешать") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Shuffle,
+                                contentDescription = null
+                            )
                         }
-                    ) {
-                        Icon(
-                            Icons.Default.Shuffle,
-                            contentDescription = null,
-                            tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            "Перемешивание",
-                            color = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant
-                        )
-                    }
+                    )
 
-                    TextButton(
+                    FilterChip(
+                        selected = repeatMode != Player.REPEAT_MODE_OFF,
                         onClick = {
                             val nextMode = when (controller.repeatMode) {
                                 Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -3275,31 +3339,23 @@ private fun FullScreenPlayer(
                             }
                             controller.repeatMode = nextMode
                             repeatMode = nextMode
+                        },
+                        label = {
+                            Text(
+                                when (repeatMode) {
+                                    Player.REPEAT_MODE_ALL -> "Повтор всего"
+                                    Player.REPEAT_MODE_ONE -> "Повтор трека"
+                                    else -> "Повтор"
+                                }
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Repeat,
+                                contentDescription = null
+                            )
                         }
-                    ) {
-                        Icon(
-                            Icons.Default.Repeat,
-                            contentDescription = null,
-                            tint = if (repeatMode != Player.REPEAT_MODE_OFF) {
-                                colors.primary
-                            } else {
-                                colors.onSurfaceVariant
-                            }
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            when (repeatMode) {
-                                Player.REPEAT_MODE_ALL -> "Повтор: всё"
-                                Player.REPEAT_MODE_ONE -> "Повтор: трек"
-                                else -> "Повтор: выкл."
-                            },
-                            color = if (repeatMode != Player.REPEAT_MODE_OFF) {
-                                colors.primary
-                            } else {
-                                colors.onSurfaceVariant
-                            }
-                        )
-                    }
+                    )
                 }
             }
 
@@ -3307,23 +3363,23 @@ private fun FullScreenPlayer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 2.dp),
+                        .padding(top = 4.dp, bottom = 0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Очередь",
+                        "Очередь воспроизведения",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        controller.mediaItemCount.toString(),
-                        style = MaterialTheme.typography.labelMedium,
+                        queueCount.toString(),
+                        style = MaterialTheme.typography.labelLarge,
                         color = colors.onSurfaceVariant
                     )
                 }
             }
 
-            items(controller.mediaItemCount) { index ->
+            items(queueCount) { index ->
                 val queueItem = controller.getMediaItemAt(index)
                 val queueMetadata = queueItem.mediaMetadata
                 val queueTitle = queueMetadata.title?.toString()
@@ -3332,56 +3388,70 @@ private fun FullScreenPlayer(
                 val queueArtist = queueMetadata.artist?.toString()
                     ?.takeIf { it.isNotBlank() }
                     ?: "Неизвестный исполнитель"
-                val isCurrent = index == controller.currentMediaItemIndex
+                val isCurrent = index == currentIndex
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (isCurrent) colors.primaryContainer
-                            else Color.Transparent
-                        )
-                        .clickable {
-                            controller.seekTo(index, 0L)
-                            controller.play()
-                        }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TrackCover(
-                        imageUrl = queueMetadata.artworkUri?.toString(),
-                        size = 48.dp,
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            queueTitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isCurrent) colors.onPrimaryContainer else colors.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            queueArtist,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isCurrent) {
-                                colors.onPrimaryContainer.copy(alpha = 0.75f)
-                            } else {
-                                colors.onSurfaceVariant
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                Surface(
+                    onClick = {
+                        controller.seekTo(index, 0L)
+                        controller.play()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = if (isCurrent) {
+                        colors.secondaryContainer
+                    } else {
+                        colors.surfaceContainerLow
+                    },
+                    contentColor = if (isCurrent) {
+                        colors.onSecondaryContainer
+                    } else {
+                        colors.onSurface
                     }
-                    if (isCurrent) {
-                        Icon(
-                            Icons.Default.PlayArrow,
-                            contentDescription = "Сейчас играет",
-                            tint = colors.onPrimaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 10.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TrackCover(
+                            imageUrl = queueMetadata.artworkUri?.toString(),
+                            size = 52.dp,
+                            shape = RoundedCornerShape(14.dp)
                         )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                queueTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (isCurrent) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Medium
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                queueArtist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isCurrent) {
+                                    colors.onSecondaryContainer.copy(alpha = 0.78f)
+                                } else {
+                                    colors.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (isCurrent) {
+                            Icon(
+                                Icons.Default.PlayArrow,
+                                contentDescription = "Сейчас играет",
+                                tint = colors.onSecondaryContainer
+                            )
+                        }
                     }
                 }
             }
