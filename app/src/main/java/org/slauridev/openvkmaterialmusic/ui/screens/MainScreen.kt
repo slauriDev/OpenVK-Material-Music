@@ -58,6 +58,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 
@@ -3048,6 +3051,9 @@ private fun FullScreenPlayer(
     var isSeeking by remember {
         mutableStateOf(false)
     }
+    var showQueueSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
@@ -3090,6 +3096,10 @@ private fun FullScreenPlayer(
         ?.takeIf { it.isNotBlank() }
         ?: "Неизвестный исполнитель"
     val colors = MaterialTheme.colorScheme
+    val waveStroke = Stroke(
+        width = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() },
+        cap = StrokeCap.Round
+    )
 
     val previousInteraction = remember { MutableInteractionSource() }
     val playInteraction = remember { MutableInteractionSource() }
@@ -3136,53 +3146,33 @@ private fun FullScreenPlayer(
     )
 
     val previousWidth by animateDpAsState(
-        targetValue = when {
-            previousExpanded -> 64.dp
-            playExpanded -> 48.dp
-            else -> 56.dp
-        },
-        animationSpec = morphSpec,
-        label = "previous_width"
+        targetValue = when { previousExpanded -> 64.dp; playExpanded -> 48.dp; else -> 56.dp },
+        animationSpec = morphSpec, label = "previous_width"
     )
-
     val playWidth by animateDpAsState(
-    targetValue = when {
-        playExpanded -> 96.dp
-        previousExpanded || nextExpanded -> 56.dp
-        else -> 80.dp
-    },
-    animationSpec = morphSpec,
-    label = "play_width"
-)
-
-    val nextWidth by animateDpAsState(
-        targetValue = when {
-            nextExpanded -> 64.dp
-            playExpanded -> 48.dp
-            else -> 56.dp
-        },
-        animationSpec = morphSpec,
-        label = "next_width"
+        targetValue = when { playExpanded -> 96.dp; previousExpanded || nextExpanded -> 64.dp; else -> 80.dp },
+        animationSpec = morphSpec, label = "play_width"
     )
-
+    val nextWidth by animateDpAsState(
+        targetValue = when { nextExpanded -> 64.dp; playExpanded -> 48.dp; else -> 56.dp },
+        animationSpec = morphSpec, label = "next_width"
+    )
     val previousCorner by animateDpAsState(
         targetValue = if (previousExpanded) 18.dp else 28.dp,
-        animationSpec = morphSpec,
-        label = "previous_corner"
+        animationSpec = morphSpec, label = "previous_corner"
     )
-
     val nextCorner by animateDpAsState(
         targetValue = if (nextExpanded) 18.dp else 28.dp,
-        animationSpec = morphSpec,
-        label = "next_corner"
+        animationSpec = morphSpec, label = "next_corner"
     )
-
     val playCorner by animateDpAsState(
-        targetValue = if (playExpanded || isPlaying) 22.dp else 38.dp,
-        animationSpec = morphSpec,
-        label = "play_corner"
+        targetValue = when { playExpanded -> 22.dp; isPlaying -> 24.dp; else -> 40.dp },
+        animationSpec = morphSpec, label = "play_corner"
     )
-
+    val playHeight by animateDpAsState(
+        targetValue = if (playExpanded) 84.dp else 80.dp,
+        animationSpec = morphSpec, label = "play_height"
+    )
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -3194,6 +3184,30 @@ private fun FullScreenPlayer(
         label = "full_player_wavy_progress"
     )
 
+    val upcomingIndices = remember(queueCount, currentIndex, shuffleEnabled, repeatMode) {
+        if (queueCount <= 1 || currentIndex !in 0 until queueCount || repeatMode == Player.REPEAT_MODE_ONE) {
+            emptyList()
+        } else {
+            val timeline = controller.currentTimeline
+            val visited = mutableSetOf(currentIndex)
+            val result = mutableListOf<Int>()
+            var nextIndex = timeline.getNextWindowIndex(
+                currentIndex,
+                Player.REPEAT_MODE_OFF,
+                shuffleEnabled
+            )
+            while (nextIndex >= 0 && nextIndex < queueCount && visited.add(nextIndex) && result.size < queueCount - 1) {
+                result.add(nextIndex)
+                nextIndex = timeline.getNextWindowIndex(
+                    nextIndex,
+                    Player.REPEAT_MODE_OFF,
+                    shuffleEnabled
+                )
+            }
+            result
+        }
+    }
+
     androidx.activity.compose.BackHandler(onBack = onClose)
 
     Surface(
@@ -3201,16 +3215,12 @@ private fun FullScreenPlayer(
         color = colors.surface,
         contentColor = colors.onSurface
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-            contentPadding = PaddingValues(
-                horizontal = 20.dp,
-                vertical = 8.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
             item {
                 Row(
                     modifier = Modifier
@@ -3278,73 +3288,63 @@ private fun FullScreenPlayer(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Background track beneath the animated wave.
+                        // Only the unplayed part keeps the muted track.
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(5.dp)
+                                .width(maxWidth * (1f - animatedProgress.coerceIn(0f, 1f)))
+                                .height(6.dp)
+                                .align(Alignment.CenterEnd)
                                 .clip(CircleShape)
                                 .background(colors.surfaceVariant)
                         )
 
                         LinearWavyProgressIndicator(
                             progress = { animatedProgress },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().height(16.dp),
                             color = colors.primary,
                             trackColor = Color.Transparent,
-                            amplitude = {
-                                if (isPlaying) 1.0f else 0.0f
-                            },
+                            stroke = waveStroke,
+                            trackStroke = waveStroke,
+                            gapSize = 0.dp,
+                            amplitude = { if (isPlaying) 0.9f else 0f },
                             wavelength = 20.dp,
                             waveSpeed = if (isPlaying) 20.dp else 0.dp
                         )
 
-                        // The end marker makes the exact playback position easy to read.
+                        // Exact endpoint marker; no extra horizontal offset.
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
-                                .height(48.dp)
-                                .align(Alignment.CenterStart)
-                                .offset(x = 2.dp),
+                                .width(maxWidth * animatedProgress.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .align(Alignment.CenterStart),
                             contentAlignment = Alignment.CenterEnd
                         ) {
                             Box(
                                 modifier = Modifier
                                     .width(3.dp)
-                                    .height(16.dp)
+                                    .height(18.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(colors.primary)
                             )
                         }
 
-                        // Transparent Slider preserves drag/tap seeking and accessibility.
                         Slider(
-                            value = if (duration > 0L) {
-                                currentPosition.coerceIn(0L, duration).toFloat()
-                            } else {
-                                0f
-                            },
+                            value = if (duration > 0L) currentPosition.coerceIn(0L, duration).toFloat() else 0f,
                             onValueChange = {
                                 isSeeking = true
                                 currentPosition = it.toLong()
                             },
                             onValueChangeFinished = {
-                                controller.seekTo(
-                                    currentPosition.coerceIn(0L, duration)
-                                )
+                                controller.seekTo(currentPosition.coerceIn(0L, duration))
                                 isSeeking = false
                             },
                             valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
                             enabled = duration > 0L,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
                             colors = SliderDefaults.colors(
                                 thumbColor = Color.Transparent,
                                 activeTrackColor = Color.Transparent,
@@ -3354,7 +3354,6 @@ private fun FullScreenPlayer(
                             )
                         )
                     }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -3372,175 +3371,109 @@ private fun FullScreenPlayer(
                     }
                 }
             }
-
-            
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            8.dp,
-                            Alignment.CenterHorizontally
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = {
-                            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
-                            shuffleEnabled = controller.shuffleModeEnabled
-                        },
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (shuffleEnabled) {
-                            colors.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        contentColor = if (shuffleEnabled) {
-                            colors.onSecondaryContainer
-                        } else {
-                            colors.onSurfaceVariant
-                        }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Shuffle,
-                                contentDescription = if (shuffleEnabled) {
-                                    "Выключить перемешивание"
-                                } else {
-                                    "Включить перемешивание"
-                                },
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = {
-                            controller.seekToPreviousMediaItem()
-                        },
-                        interactionSource = previousInteraction,
-                        modifier = Modifier
-                            .width(previousWidth)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(previousCorner),
-                        color = colors.secondaryContainer,
-                        contentColor = colors.primary
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.SkipPrevious,
-                                contentDescription = "Предыдущий трек",
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = {
-                            if (controller.isPlaying) {
-                                controller.pause()
-                            } else {
-                                controller.play()
+                        // Fixed edge controls; only the center group changes width.
+                        Surface(
+                            onClick = {
+                                controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                                shuffleEnabled = controller.shuffleModeEnabled
+                            },
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (shuffleEnabled) colors.secondaryContainer else Color.Transparent,
+                            contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Shuffle, contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание", modifier = Modifier.size(24.dp))
                             }
-                        },
-                        interactionSource = playInteraction,
-                        modifier = Modifier
-                            .width(playWidth)
-                            .height(84.dp),
-                        shape = RoundedCornerShape(playCorner),
-                        color = colors.primary,
-                        contentColor = colors.onPrimary
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isPlaying) {
-                                    Icons.Default.Pause
-                                } else {
-                                    Icons.Default.PlayArrow
-                                },
-                                contentDescription = if (isPlaying) {
-                                    "Пауза"
-                                } else {
-                                    "Воспроизвести"
-                                },
-                                modifier = Modifier.size(38.dp)
-                            )
                         }
-                    }
-
-                    Surface(
-                        onClick = {
-                            controller.seekToNextMediaItem()
-                        },
-                        interactionSource = nextInteraction,
-                        modifier = Modifier
-                            .width(nextWidth)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(nextCorner),
-                        color = colors.secondaryContainer,
-                        contentColor = colors.primary
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.SkipNext,
-                                contentDescription = "Следующий трек",
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = {
-                            val nextMode = when (controller.repeatMode) {
-                                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                                else -> Player.REPEAT_MODE_OFF
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier.weight(1f).height(96.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    onClick = { controller.seekToPreviousMediaItem() },
+                                    interactionSource = previousInteraction,
+                                    modifier = Modifier.width(previousWidth).height(56.dp),
+                                    shape = RoundedCornerShape(previousCorner),
+                                    color = colors.secondaryContainer,
+                                    contentColor = colors.primary
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Предыдущий трек", modifier = Modifier.size(34.dp))
+                                    }
+                                }
+                                Surface(
+                                    onClick = { if (controller.isPlaying) controller.pause() else controller.play() },
+                                    interactionSource = playInteraction,
+                                    modifier = Modifier.width(playWidth).height(playHeight),
+                                    shape = RoundedCornerShape(playCorner),
+                                    color = colors.primary,
+                                    contentColor = colors.onPrimary
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                            contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
+                                            modifier = Modifier.size(38.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    onClick = { controller.seekToNextMediaItem() },
+                                    interactionSource = nextInteraction,
+                                    modifier = Modifier.width(nextWidth).height(56.dp),
+                                    shape = RoundedCornerShape(nextCorner),
+                                    color = colors.secondaryContainer,
+                                    contentColor = colors.primary
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = "Следующий трек", modifier = Modifier.size(34.dp))
+                                    }
+                                }
                             }
-                            controller.repeatMode = nextMode
-                            repeatMode = nextMode
-                        },
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (repeatMode != Player.REPEAT_MODE_OFF) {
-                            colors.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) {
-                            colors.onSecondaryContainer
-                        } else {
-                            colors.onSurfaceVariant
                         }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Box(modifier = Modifier.size(24.dp)) {
-                                Icon(
-                                    Icons.Default.Repeat,
-                                    contentDescription = when (repeatMode) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            onClick = {
+                                val nextMode = when (controller.repeatMode) {
+                                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                    else -> Player.REPEAT_MODE_OFF
+                                }
+                                controller.repeatMode = nextMode
+                                repeatMode = nextMode
+                            },
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (repeatMode != Player.REPEAT_MODE_OFF) colors.secondaryContainer else Color.Transparent,
+                            contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) colors.onSecondaryContainer else colors.onSurfaceVariant
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier.size(24.dp)) {
+                                    Icon(Icons.Default.Repeat, contentDescription = when (repeatMode) {
                                         Player.REPEAT_MODE_ALL -> "Повтор всего"
                                         Player.REPEAT_MODE_ONE -> "Повтор одного трека"
                                         else -> "Включить повтор"
-                                    },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-
-                                if (repeatMode == Player.REPEAT_MODE_ONE) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .offset(x = 4.dp, y = (-4).dp)
-                                            .size(15.dp)
-                                            .background(colors.primary, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            "1",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.onPrimary,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                    }, modifier = Modifier.fillMaxSize())
+                                    if (repeatMode == Player.REPEAT_MODE_ONE) {
+                                        Box(
+                                            modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
+                                                .size(15.dp).background(colors.primary, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("1", style = MaterialTheme.typography.labelSmall, color = colors.onPrimary, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }
@@ -3548,110 +3481,150 @@ private fun FullScreenPlayer(
                     }
                 }
             }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 0.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            // Floating controls remain anchored to the bottom edge.
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    shadowElevation = 6.dp
                 ) {
-                    Text(
-                        "Очередь воспроизведения",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        queueCount.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurfaceVariant
-                    )
+                    Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Эффекты", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Subtitles, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Текст", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+                val queueButtonCorner by animateDpAsState(
+                    targetValue = if (showQueueSheet) 50.dp else 22.dp,
+                    animationSpec = tween(280, easing = FastOutSlowInEasing),
+                    label = "queue_button_corner"
+                )
+                Surface(
+                    onClick = { showQueueSheet = true },
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(queueButtonCorner),
+                    color = if (showQueueSheet) colors.primary else colors.surfaceContainerHigh,
+                    contentColor = if (showQueueSheet) colors.onPrimary else colors.onSurface,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Далее", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
-
-            items(queueCount) { index ->
-                val queueItem = controller.getMediaItemAt(index)
-                val queueMetadata = queueItem.mediaMetadata
-                val queueTitle = queueMetadata.title?.toString()
-                    ?.takeIf { it.isNotBlank() }
-                    ?: "Неизвестный трек"
-                val queueArtist = queueMetadata.artist?.toString()
-                    ?.takeIf { it.isNotBlank() }
-                    ?: "Неизвестный исполнитель"
-                val isCurrent = index == currentIndex
-
-                Surface(
-                    onClick = {
-                        controller.seekTo(index, 0L)
-                        controller.play()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = if (isCurrent) {
-                        colors.secondaryContainer
-                    } else {
-                        colors.surfaceContainerLow
-                    },
-                    contentColor = if (isCurrent) {
-                        colors.onSecondaryContainer
-                    } else {
-                        colors.onSurface
-                    }
+            if (showQueueSheet) {
+                ModalBottomSheet(
+                    onDismissRequest = { showQueueSheet = false },
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 10.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TrackCover(
-                            imageUrl = queueMetadata.artworkUri?.toString(),
-                            size = 52.dp,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                queueTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (isCurrent) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Medium
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Далее", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                                Text(formatTrackCount(upcomingIndices.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            }
+                            val shuffleCorner by animateDpAsState(
+                                targetValue = if (shuffleEnabled) 18.dp else 50.dp,
+                                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                label = "queue_shuffle_corner"
                             )
-                            Text(
-                                queueArtist,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (isCurrent) {
-                                    colors.onSecondaryContainer.copy(alpha = 0.78f)
-                                } else {
-                                    colors.onSurfaceVariant
+                            Surface(
+                                onClick = {
+                                    controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                                    shuffleEnabled = controller.shuffleModeEnabled
                                 },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                                shape = RoundedCornerShape(shuffleCorner),
+                                color = if (shuffleEnabled) colors.surface else Color.Transparent,
+                                contentColor = colors.onSurfaceVariant,
+                                border = BorderStroke(1.dp, colors.outlineVariant)
+                            ) {
+                                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    Text("Перемешать", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
                         }
-                        if (isCurrent) {
-                            Icon(
-                                Icons.Default.PlayArrow,
-                                contentDescription = "Сейчас играет",
-                                tint = colors.onSecondaryContainer
-                            )
+                        Spacer(Modifier.height(16.dp))
+                        if (upcomingIndices.isEmpty()) {
+                            Text("Нет следующих треков", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                                style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                contentPadding = PaddingValues(bottom = 20.dp)
+                            ) {
+                                items(upcomingIndices, key = { it }) { index ->
+                                    val queueItem = controller.getMediaItemAt(index)
+                                    val queueMetadata = queueItem.mediaMetadata
+                                    val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный трек"
+                                    val queueArtist = queueMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный исполнитель"
+                                    Surface(
+                                        onClick = {
+                                            controller.seekTo(index, 0L)
+                                            controller.play()
+                                            showQueueSheet = false
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = MaterialTheme.shapes.large,
+                                        color = colors.surfaceContainer
+                                    ) {
+                                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            TrackCover(imageUrl = queueMetadata.artworkUri?.toString(), size = 52.dp, shape = RoundedCornerShape(14.dp))
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(queueTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(queueArtist, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-}
-
 private fun formatPlayerTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L)
     val minutes = totalSeconds / 60L
     val seconds = totalSeconds % 60L
     return "%d:%02d".format(minutes, seconds)
+}
+
+
+private fun formatTrackCount(count: Int): String {
+    val mod100 = count % 100
+    val mod10 = count % 10
+    val word = when {
+        mod100 in 11..14 -> "треков"
+        mod10 == 1 -> "трек"
+        mod10 in 2..4 -> "трека"
+        else -> "треков"
+    }
+    return count.toString() + " " + word
 }
