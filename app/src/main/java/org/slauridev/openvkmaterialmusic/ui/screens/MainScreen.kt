@@ -3301,7 +3301,7 @@ private fun FullScreenPlayer(
                             amplitude = {
                                 if (isPlaying) 1.0f else 0.0f
                             },
-                            wavelength = 14.dp,
+                            wavelength = 20.dp,
                             waveSpeed = if (isPlaying) 16.dp else 0.dp
                         )
 
