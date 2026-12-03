@@ -3191,11 +3191,28 @@ private fun FullScreenPlayer(
                             .height(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // A clear seek line remains visible beneath the animated wave.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceVariant)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                                .height(4.dp)
+                                .align(Alignment.CenterStart)
+                                .clip(CircleShape)
+                                .background(colors.primary)
+                        )
+
                         LinearWavyProgressIndicator(
                             progress = { animatedProgress },
                             modifier = Modifier.fillMaxWidth(),
                             color = colors.primary,
-                            trackColor = colors.surfaceVariant,
+                            trackColor = Color.Transparent,
                             amplitude = {
                                 if (isPlaying) 0.62f else 0.18f
                             },
@@ -3203,8 +3220,22 @@ private fun FullScreenPlayer(
                             waveSpeed = if (isPlaying) 16.dp else 0.dp
                         )
 
-                        // The native Slider keeps seeking and accessibility semantics,
-                        // while the Material 3 wavy indicator provides its visual track.
+                        // The end marker makes the exact playback position easy to read.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                                .height(48.dp)
+                                .align(Alignment.CenterStart),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .background(colors.primary, CircleShape)
+                            )
+                        }
+
+                        // Transparent Slider preserves drag/tap seeking and accessibility.
                         Slider(
                             value = if (duration > 0L) {
                                 currentPosition.coerceIn(0L, duration).toFloat()
@@ -3259,12 +3290,32 @@ private fun FullScreenPlayer(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Shuffle: icon-only, with a tonal background only while enabled.
+                    Surface(
+                        onClick = {
+                            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                            shuffleEnabled = controller.shuffleModeEnabled
+                        },
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        color = if (shuffleEnabled) colors.secondaryContainer else Color.Transparent,
+                        contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Shuffle,
+                                contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
                     IconButton(
                         onClick = { controller.seekToPreviousMediaItem() },
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
@@ -3272,8 +3323,6 @@ private fun FullScreenPlayer(
                             modifier = Modifier.size(34.dp)
                         )
                     }
-
-                    Spacer(Modifier.width(20.dp))
 
                     FilledIconButton(
                         onClick = {
@@ -3294,11 +3343,9 @@ private fun FullScreenPlayer(
                         )
                     }
 
-                    Spacer(Modifier.width(20.dp))
-
                     IconButton(
                         onClick = { controller.seekToNextMediaItem() },
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
@@ -3306,32 +3353,9 @@ private fun FullScreenPlayer(
                             modifier = Modifier.size(34.dp)
                         )
                     }
-                }
-            }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterChip(
-                        selected = shuffleEnabled,
-                        onClick = {
-                            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
-                            shuffleEnabled = controller.shuffleModeEnabled
-                        },
-                        label = { Text("Перемешать") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Shuffle,
-                                contentDescription = null
-                            )
-                        }
-                    )
-
-                    FilterChip(
-                        selected = repeatMode != Player.REPEAT_MODE_OFF,
+                    // Repeat cycles off -> all -> one -> off. The small badge marks repeat-one.
+                    Surface(
                         onClick = {
                             val nextMode = when (controller.repeatMode) {
                                 Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -3341,22 +3365,39 @@ private fun FullScreenPlayer(
                             controller.repeatMode = nextMode
                             repeatMode = nextMode
                         },
-                        label = {
-                            Text(
-                                when (repeatMode) {
-                                    Player.REPEAT_MODE_ALL -> "Повтор всего"
-                                    Player.REPEAT_MODE_ONE -> "Повтор трека"
-                                    else -> "Повтор"
-                                }
-                            )
-                        },
-                        leadingIcon = {
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        color = if (repeatMode != Player.REPEAT_MODE_OFF) colors.secondaryContainer else Color.Transparent,
+                        contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) colors.onSecondaryContainer else colors.onSurfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Repeat,
-                                contentDescription = null
+                                contentDescription = when (repeatMode) {
+                                    Player.REPEAT_MODE_ALL -> "Повтор всего"
+                                    Player.REPEAT_MODE_ONE -> "Повтор одного трека"
+                                    else -> "Включить повтор"
+                                },
+                                modifier = Modifier.size(24.dp)
                             )
+                            if (repeatMode == Player.REPEAT_MODE_ONE) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(15.dp)
+                                        .background(colors.primary, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "1",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
                 }
             }
 
