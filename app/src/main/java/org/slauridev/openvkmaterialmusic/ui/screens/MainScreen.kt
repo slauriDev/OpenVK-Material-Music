@@ -3302,7 +3302,7 @@ private fun FullScreenPlayer(
                                 if (isPlaying) 1.0f else 0.0f
                             },
                             wavelength = 20.dp,
-                            waveSpeed = if (isPlaying) 16.dp else 0.dp
+                            waveSpeed = if (isPlaying) 20.dp else 0.dp
                         )
 
                         // The end marker makes the exact playback position easy to read.
