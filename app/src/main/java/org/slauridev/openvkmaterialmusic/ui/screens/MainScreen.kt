@@ -3299,7 +3299,7 @@ private fun FullScreenPlayer(
                             color = colors.primary,
                             trackColor = Color.Transparent,
                             amplitude = {
-                                if (isPlaying) 0.62f else 0.18f
+                                if (isPlaying) 1f else 0.18f
                             },
                             wavelength = 14.dp,
                             waveSpeed = if (isPlaying) 16.dp else 0.dp
