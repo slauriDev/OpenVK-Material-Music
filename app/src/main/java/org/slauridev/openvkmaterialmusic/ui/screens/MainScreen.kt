@@ -401,17 +401,7 @@ fun MainScreen(
         },
         bottomBar = {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.48f),
-                                Color.Black.copy(alpha = 0.72f)
-                            )
-                        )
-                    )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
                     MiniPlayer(
@@ -430,7 +420,29 @@ fun MainScreen(
                         contentColor = colors.onSurface,
                         tonalElevation = 0.dp
                     ) {
-                        // Оставь здесь существующие NavigationBarItem без изменений
+                        MainTab.entries.forEachIndexed { index, tab ->
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = {
+                                    selectedTab = index
+                                    scrollOffset = 0f
+                                },
+                                icon = {
+                                    Icon(tab.icon, contentDescription = tab.title)
+                                },
+                                label = {
+                                    Text(tab.title)
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = colors.primary.copy(alpha = 0.18f),
+                                    selectedIconColor = colors.primary,
+                                    selectedTextColor = colors.primary,
+                                    unselectedIconColor = colors.onSurfaceVariant,
+                                    unselectedTextColor = colors.onSurfaceVariant
+                                ),
+                                alwaysShowLabel = true
+                            )
+                        }
                     }
                 }
                         }
@@ -2268,8 +2280,8 @@ private fun MiniPlayer(
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp),
         shape = RoundedCornerShape(28.dp),
-        color = Color.Transparent,
-        contentColor = colors.onSurface,
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
         tonalElevation = 0.dp
     ) {
         Row(
@@ -2304,7 +2316,7 @@ private fun MiniPlayer(
                 Text(
                     text = artist,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurface.copy(alpha = 0.75f),
+                    color = colors.onPrimaryContainer.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -2329,8 +2341,8 @@ private fun MiniPlayer(
                 CircularWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier.size(50.dp),
-                    color = colors.onSurface,
-                    trackColor = colors.onSurface.copy(
+                    color = colors.onPrimaryContainer,
+                    trackColor = colors.onPrimaryContainer.copy(
                         alpha = 0.20f
                     ),
                     stroke = indicatorStroke,
