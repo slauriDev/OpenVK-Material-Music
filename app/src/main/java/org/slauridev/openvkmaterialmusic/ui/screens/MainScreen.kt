@@ -3098,7 +3098,7 @@ private fun FullScreenPlayer(
         ?: "Неизвестный исполнитель"
     val colors = MaterialTheme.colorScheme
     val waveStroke = Stroke(
-        width = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() },
+        width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() },
         cap = StrokeCap.Round
     )
 
@@ -3219,8 +3219,8 @@ private fun FullScreenPlayer(
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                contentPadding = PaddingValues(start = 20.dp, top = 0.dp, end = 20.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
             item {
                 Row(
@@ -3249,12 +3249,12 @@ private fun FullScreenPlayer(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     TrackCover(
                         imageUrl = metadata.artworkUri?.toString(),
-                        size = minOf(maxWidth, 400.dp),
+                        size = minOf(maxWidth - 24.dp, 360.dp),
                         shape = RoundedCornerShape(32.dp)
                     )
                 }
@@ -3326,9 +3326,10 @@ private fun FullScreenPlayer(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(3.dp)
-                                    .height(18.dp)
-                                    .clip(RoundedCornerShape(2.dp))
+                                    .width(6.dp)
+                                    .height(36.dp)
+                                    .offset(x = 4.dp)
+                                    .clip(RoundedCornerShape(3.dp))
                                     .background(colors.primary)
                             )
                         }
@@ -3426,7 +3427,7 @@ private fun FullScreenPlayer(
                                         Icon(
                                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                             contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
-                                            modifier = Modifier.size(38.dp)
+                                            modifier = Modifier.size(if (isPlaying) 38.dp else 48.dp)
                                         )
                                     }
                                 }
@@ -3548,7 +3549,7 @@ private fun FullScreenPlayer(
                                 Text(formatTrackCount(upcomingIndices.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             }
                             val shuffleCorner by animateDpAsState(
-                                targetValue = if (shuffleEnabled) 18.dp else 50.dp,
+                                targetValue = if (shuffleEnabled) 12.dp else 16.dp,
                                 animationSpec = tween(280, easing = FastOutSlowInEasing),
                                 label = "queue_shuffle_corner"
                             )
@@ -3558,7 +3559,7 @@ private fun FullScreenPlayer(
                                     shuffleEnabled = controller.shuffleModeEnabled
                                 },
                                 shape = RoundedCornerShape(shuffleCorner),
-                                color = if (shuffleEnabled) colors.surface else Color.Transparent,
+                                color = if (shuffleEnabled) colors.surfaceVariant else Color.Transparent,
                                 contentColor = colors.onSurfaceVariant,
                                 border = BorderStroke(1.dp, colors.outlineVariant)
                             ) {
