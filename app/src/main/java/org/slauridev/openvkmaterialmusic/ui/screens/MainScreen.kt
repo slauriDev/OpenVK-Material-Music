@@ -3146,14 +3146,14 @@ private fun FullScreenPlayer(
     )
 
     val playWidth by animateDpAsState(
-        targetValue = when {
-            playExpanded -> 92.dp
-            previousExpanded || nextExpanded -> 60.dp
-            else -> 76.dp
-        },
-        animationSpec = morphSpec,
-        label = "play_width"
-    )
+    targetValue = when {
+        playExpanded -> 96.dp
+        previousExpanded || nextExpanded -> 48.dp
+        else -> 80.dp
+    },
+    animationSpec = morphSpec,
+    label = "play_width"
+)
 
     val nextWidth by animateDpAsState(
         targetValue = when {
@@ -3386,7 +3386,7 @@ private fun FullScreenPlayer(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
@@ -3429,8 +3429,8 @@ private fun FullScreenPlayer(
                             .width(previousWidth)
                             .height(56.dp),
                         shape = RoundedCornerShape(previousCorner),
-                        color = colors.onSurfaceVariant,
-                        contentColor = colors.surface
+                        color = colors.secondaryContainer,
+                        contentColor = colors.primary
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -3452,7 +3452,7 @@ private fun FullScreenPlayer(
                         interactionSource = playInteraction,
                         modifier = Modifier
                             .width(playWidth)
-                            .height(76.dp),
+                            .height(84.dp),
                         shape = RoundedCornerShape(playCorner),
                         color = colors.primary,
                         contentColor = colors.onPrimary
@@ -3483,8 +3483,8 @@ private fun FullScreenPlayer(
                             .width(nextWidth)
                             .height(56.dp),
                         shape = RoundedCornerShape(nextCorner),
-                        color = colors.onSurfaceVariant,
-                        contentColor = colors.surface
+                        color = colors.secondaryContainer,
+                        contentColor = colors.primary
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
