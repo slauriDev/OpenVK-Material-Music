@@ -3161,22 +3161,34 @@ private fun FullScreenPlayer(
         durationMillis = 380,
         easing = FastOutSlowInEasing
     )
-
     val previousWidth by animateDpAsState(
-        targetValue = if (previousExpanded) 64.dp else 56.dp,
-        animationSpec = morphSpec, label = "previous_width"
+        targetValue = when {
+            playExpanded -> 48.dp
+            previousExpanded -> 64.dp
+            else -> 56.dp
+        },
+        animationSpec = morphSpec,
+        label = "previous_width"
     )
     val playWidth by animateDpAsState(
         targetValue = when {
-            playExpanded -> 104.dp
+            playExpanded -> if (!isPlaying) 112.dp else 108.dp
+            previousExpanded || nextExpanded ->
+                if (!isPlaying) 88.dp else 84.dp
             !isPlaying -> 96.dp
             else -> 92.dp
         },
-        animationSpec = morphSpec, label = "play_width"
+        animationSpec = morphSpec,
+        label = "play_width"
     )
     val nextWidth by animateDpAsState(
-        targetValue = if (nextExpanded) 64.dp else 56.dp,
-        animationSpec = morphSpec, label = "next_width"
+        targetValue = when {
+            playExpanded -> 48.dp
+            nextExpanded -> 64.dp
+            else -> 56.dp
+        },
+        animationSpec = morphSpec,
+        label = "next_width"
     )
     val previousCorner by animateDpAsState(
         targetValue = if (previousExpanded) 18.dp else 28.dp,
