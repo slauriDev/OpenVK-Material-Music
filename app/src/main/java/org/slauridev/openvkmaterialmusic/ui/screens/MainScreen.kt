@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.DragHandle
 
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
@@ -92,6 +94,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -3055,6 +3058,16 @@ private fun FullScreenPlayer(
     var showQueueSheet by rememberSaveable {
         mutableStateOf(false)
     }
+    var showEffectsSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var showLyricsSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var queueRevision by remember { mutableIntStateOf(0) }
+    var draggedQueueMediaId by remember { mutableStateOf<String?>(null) }
+    var draggedQueueOffset by remember { mutableFloatStateOf(0f) }
+    val queueListState = rememberLazyListState()
 
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
@@ -3069,6 +3082,9 @@ private fun FullScreenPlayer(
                 repeatMode = player.repeatMode
                 queueCount = player.mediaItemCount
                 currentIndex = player.currentMediaItemIndex
+                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+                    queueRevision++
+                }
             }
         }
 
@@ -3147,16 +3163,19 @@ private fun FullScreenPlayer(
     )
 
     val previousWidth by animateDpAsState(
-        targetValue = when { previousExpanded -> 64.dp; playExpanded -> 48.dp; else -> 56.dp },
+        targetValue = if (previousExpanded) 64.dp else 56.dp,
         animationSpec = morphSpec, label = "previous_width"
     )
     val playWidth by animateDpAsState(
-        targetValue = when { playExpanded -> 96.dp; previousExpanded || nextExpanded -> 64.dp; !isPlaying -> 88.dp; else -> 80.dp },
-        
+        targetValue = when {
+            playExpanded -> 104.dp
+            !isPlaying -> 96.dp
+            else -> 92.dp
+        },
         animationSpec = morphSpec, label = "play_width"
     )
     val nextWidth by animateDpAsState(
-        targetValue = when { nextExpanded -> 64.dp; playExpanded -> 48.dp; else -> 56.dp },
+        targetValue = if (nextExpanded) 64.dp else 56.dp,
         animationSpec = morphSpec, label = "next_width"
     )
     val previousCorner by animateDpAsState(
@@ -3168,11 +3187,11 @@ private fun FullScreenPlayer(
         animationSpec = morphSpec, label = "next_corner"
     )
     val playCorner by animateDpAsState(
-        targetValue = when { playExpanded -> 22.dp; isPlaying -> 24.dp; else -> 44.dp },
+        targetValue = when { playExpanded -> 24.dp; isPlaying -> 28.dp; else -> 48.dp },
         animationSpec = morphSpec, label = "play_corner"
     )
     val playHeight by animateDpAsState(
-        targetValue = when { playExpanded -> 92.dp; !isPlaying -> 88.dp; else -> 80.dp },
+        targetValue = when { playExpanded -> 104.dp; !isPlaying -> 96.dp; else -> 88.dp },
         animationSpec = morphSpec, label = "play_height"
     )
     val progress = if (duration > 0L) {
@@ -3186,9 +3205,11 @@ private fun FullScreenPlayer(
         label = "full_player_wavy_progress"
     )
 
-    val upcomingIndices = remember(queueCount, currentIndex, shuffleEnabled, repeatMode) {
-        if (queueCount <= 1 || currentIndex !in 0 until queueCount || repeatMode == Player.REPEAT_MODE_ONE) {
+    val upcomingIndices = remember(queueCount, currentIndex, shuffleEnabled, queueRevision) {
+        if (queueCount <= 1 || currentIndex !in 0 until queueCount) {
             emptyList()
+        } else if (!shuffleEnabled) {
+            (currentIndex + 1 until queueCount).toList()
         } else {
             val timeline = controller.currentTimeline
             val visited = mutableSetOf(currentIndex)
@@ -3196,15 +3217,22 @@ private fun FullScreenPlayer(
             var nextIndex = timeline.getNextWindowIndex(
                 currentIndex,
                 Player.REPEAT_MODE_OFF,
-                shuffleEnabled
+                true
             )
-            while (nextIndex >= 0 && nextIndex < queueCount && visited.add(nextIndex) && result.size < queueCount - 1) {
+            while (
+                nextIndex in 0 until queueCount &&
+                visited.add(nextIndex) &&
+                result.size < queueCount - 1
+            ) {
                 result.add(nextIndex)
                 nextIndex = timeline.getNextWindowIndex(
                     nextIndex,
                     Player.REPEAT_MODE_OFF,
-                    shuffleEnabled
+                    true
                 )
+            }
+            for (index in 0 until queueCount) {
+                if (visited.add(index)) result.add(index)
             }
             result
         }
@@ -3396,18 +3424,17 @@ private fun FullScreenPlayer(
                         }
                         Spacer(Modifier.width(8.dp))
                         Box(
-                            modifier = Modifier.weight(1f).height(96.dp),
+                            modifier = Modifier.weight(1f).height(104.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(104.dp)
                             ) {
                                 Surface(
                                     onClick = { controller.seekToPreviousMediaItem() },
                                     interactionSource = previousInteraction,
-                                    modifier = Modifier.width(previousWidth).height(56.dp),
+                                    modifier = Modifier.align(Alignment.CenterStart)
+                                        .width(previousWidth).height(56.dp),
                                     shape = RoundedCornerShape(previousCorner),
                                     color = colors.secondaryContainer,
                                     contentColor = colors.primary
@@ -3417,9 +3444,23 @@ private fun FullScreenPlayer(
                                     }
                                 }
                                 Surface(
+                                    onClick = { controller.seekToNextMediaItem() },
+                                    interactionSource = nextInteraction,
+                                    modifier = Modifier.align(Alignment.CenterEnd)
+                                        .width(nextWidth).height(56.dp),
+                                    shape = RoundedCornerShape(nextCorner),
+                                    color = colors.secondaryContainer,
+                                    contentColor = colors.primary
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = "Следующий трек", modifier = Modifier.size(34.dp))
+                                    }
+                                }
+                                Surface(
                                     onClick = { if (controller.isPlaying) controller.pause() else controller.play() },
                                     interactionSource = playInteraction,
-                                    modifier = Modifier.width(playWidth).height(playHeight),
+                                    modifier = Modifier.align(Alignment.Center)
+                                        .width(playWidth).height(playHeight),
                                     shape = RoundedCornerShape(playCorner),
                                     color = colors.primary,
                                     contentColor = colors.onPrimary
@@ -3428,20 +3469,8 @@ private fun FullScreenPlayer(
                                         Icon(
                                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                             contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
-                                            modifier = Modifier.size(if (isPlaying) 38.dp else 48.dp)
+                                            modifier = Modifier.size(if (isPlaying) 44.dp else 54.dp)
                                         )
-                                    }
-                                }
-                                Surface(
-                                    onClick = { controller.seekToNextMediaItem() },
-                                    interactionSource = nextInteraction,
-                                    modifier = Modifier.width(nextWidth).height(56.dp),
-                                    shape = RoundedCornerShape(nextCorner),
-                                    color = colors.secondaryContainer,
-                                    contentColor = colors.primary
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.SkipNext, contentDescription = "Следующий трек", modifier = Modifier.size(34.dp))
                                     }
                                 }
                             }
@@ -3485,6 +3514,21 @@ private fun FullScreenPlayer(
                 }
             }
             // Floating controls remain anchored to the bottom edge.
+            val effectsCorner by animateDpAsState(
+                targetValue = if (showEffectsSheet) 50.dp else 26.dp,
+                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                label = "effects_button_corner"
+            )
+            val lyricsCorner by animateDpAsState(
+                targetValue = if (showLyricsSheet) 50.dp else 8.dp,
+                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                label = "lyrics_button_corner"
+            )
+            val queueButtonCorner by animateDpAsState(
+                targetValue = if (showQueueSheet) 50.dp else 26.dp,
+                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                label = "queue_button_corner"
+            )
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -3492,10 +3536,20 @@ private fun FullScreenPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
+                    onClick = {
+                        showEffectsSheet = true
+                        showLyricsSheet = false
+                        showQueueSheet = false
+                    },
                     modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    color = colors.surfaceContainerHigh,
-                    contentColor = colors.onSurface,
+                    shape = RoundedCornerShape(
+                        topStart = effectsCorner,
+                        bottomStart = effectsCorner,
+                        topEnd = 6.dp,
+                        bottomEnd = 6.dp
+                    ),
+                    color = if (showEffectsSheet) colors.primary else colors.surfaceContainerHigh,
+                    contentColor = if (showEffectsSheet) colors.onPrimary else colors.onSurface,
                     shadowElevation = 6.dp
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -3505,10 +3559,15 @@ private fun FullScreenPlayer(
                     }
                 }
                 Surface(
+                    onClick = {
+                        showLyricsSheet = true
+                        showEffectsSheet = false
+                        showQueueSheet = false
+                    },
                     modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    color = colors.surfaceContainerHigh,
-                    contentColor = colors.onSurface,
+                    shape = RoundedCornerShape(lyricsCorner),
+                    color = if (showLyricsSheet) colors.primary else colors.surfaceContainerHigh,
+                    contentColor = if (showLyricsSheet) colors.onPrimary else colors.onSurface,
                     shadowElevation = 6.dp
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -3517,15 +3576,19 @@ private fun FullScreenPlayer(
                         Text("Текст", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
-                val queueButtonCorner by animateDpAsState(
-                    targetValue = if (showQueueSheet) 50.dp else 22.dp,
-                    animationSpec = tween(280, easing = FastOutSlowInEasing),
-                    label = "queue_button_corner"
-                )
                 Surface(
-                    onClick = { showQueueSheet = true },
+                    onClick = {
+                        showQueueSheet = true
+                        showEffectsSheet = false
+                        showLyricsSheet = false
+                    },
                     modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(queueButtonCorner),
+                    shape = RoundedCornerShape(
+                        topStart = 6.dp,
+                        bottomStart = 6.dp,
+                        topEnd = queueButtonCorner,
+                        bottomEnd = queueButtonCorner
+                    ),
                     color = if (showQueueSheet) colors.primary else colors.surfaceContainerHigh,
                     contentColor = if (showQueueSheet) colors.onPrimary else colors.onSurface,
                     shadowElevation = 6.dp
@@ -3534,6 +3597,68 @@ private fun FullScreenPlayer(
                         Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Далее", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+            }
+            if (showEffectsSheet) {
+                ModalBottomSheet(
+                    onDismissRequest = { showEffectsSheet = false },
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Эффекты", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                        Text(
+                            "Настройки звука появятся здесь позже",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        listOf(
+                            "Эквалайзер" to "Настройка частот · скоро",
+                            "Усиление басов" to "Низкие частоты · скоро",
+                            "Пространственный звук" to "Объёмное звучание · скоро"
+                        ).forEach { (name, description) ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                color = colors.surfaceContainer
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.GraphicEq, contentDescription = null, tint = colors.onSurfaceVariant)
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(name, style = MaterialTheme.typography.titleSmall)
+                                        Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
+                                    Text("Скоро", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (showLyricsSheet) {
+                ModalBottomSheet(
+                    onDismissRequest = { showLyricsSheet = false },
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 36.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Текст песни", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                        Text(
+                            "Отображение текста добавим позже",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -3576,11 +3701,15 @@ private fun FullScreenPlayer(
                                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                         } else {
                             LazyColumn(
+                                state = queueListState,
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 contentPadding = PaddingValues(bottom = 20.dp)
                             ) {
-                                items(upcomingIndices, key = { it }) { index ->
+                                items(
+                                    upcomingIndices,
+                                    key = { queueIndex -> controller.getMediaItemAt(queueIndex).mediaId }
+                                ) { index ->
                                     val queueItem = controller.getMediaItemAt(index)
                                     val queueMetadata = queueItem.mediaMetadata
                                     val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный трек"
@@ -3591,7 +3720,63 @@ private fun FullScreenPlayer(
                                             controller.play()
                                             showQueueSheet = false
                                         },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .graphicsLayer {
+                                                translationY = if (draggedQueueMediaId == queueItem.mediaId) draggedQueueOffset else 0f
+                                                alpha = if (draggedQueueMediaId == queueItem.mediaId) 0.88f else 1f
+                                            }
+                                            .pointerInput(queueItem.mediaId, shuffleEnabled) {
+                                                if (!shuffleEnabled) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = {
+                                                            draggedQueueMediaId = queueItem.mediaId
+                                                            draggedQueueOffset = 0f
+                                                        },
+                                                        onDragEnd = {
+                                                            draggedQueueMediaId = null
+                                                            draggedQueueOffset = 0f
+                                                        },
+                                                        onDragCancel = {
+                                                            draggedQueueMediaId = null
+                                                            draggedQueueOffset = 0f
+                                                        },
+                                                        onDrag = { change, dragAmount ->
+                                                            change.consume()
+                                                            if (draggedQueueMediaId != queueItem.mediaId) {
+                                                                return@detectDragGesturesAfterLongPress
+                                                            }
+                                                            draggedQueueOffset += dragAmount.y
+                                                            val visibleItems = queueListState.layoutInfo.visibleItemsInfo
+                                                            val draggedInfo = visibleItems.firstOrNull {
+                                                                it.key == draggedQueueMediaId
+                                                            } ?: return@detectDragGesturesAfterLongPress
+                                                            val draggedCenter = draggedInfo.offset +
+                                                                draggedInfo.size / 2f + draggedQueueOffset
+                                                            val targetInfo = visibleItems.firstOrNull { info ->
+                                                                info.key != draggedQueueMediaId &&
+                                                                    draggedCenter >= info.offset &&
+                                                                    draggedCenter <= info.offset + info.size
+                                                            } ?: return@detectDragGesturesAfterLongPress
+                                                            val targetMediaId = targetInfo.key as? String
+                                                                ?: return@detectDragGesturesAfterLongPress
+                                                            val fromIndex = (0 until controller.mediaItemCount)
+                                                                .firstOrNull {
+                                                                    controller.getMediaItemAt(it).mediaId == draggedQueueMediaId
+                                                                } ?: return@detectDragGesturesAfterLongPress
+                                                            val toIndex = (0 until controller.mediaItemCount)
+                                                                .firstOrNull {
+                                                                    controller.getMediaItemAt(it).mediaId == targetMediaId
+                                                                } ?: return@detectDragGesturesAfterLongPress
+                                                            if (fromIndex > currentIndex && toIndex > currentIndex && fromIndex != toIndex) {
+                                                                controller.moveMediaItem(fromIndex, toIndex)
+                                                                queueRevision++
+                                                                draggedQueueOffset = 0f
+                                                            }
+                                                        }
+                                                    )
+                                                }
+                                            },
                                         shape = MaterialTheme.shapes.large,
                                         color = colors.surfaceContainer
                                     ) {
@@ -3601,6 +3786,14 @@ private fun FullScreenPlayer(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(queueTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(queueArtist, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            if (!shuffleEnabled) {
+                                                Icon(
+                                                    Icons.Default.DragHandle,
+                                                    contentDescription = "Перетащить трек",
+                                                    tint = colors.onSurfaceVariant,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
                                             }
                                         }
                                     }
