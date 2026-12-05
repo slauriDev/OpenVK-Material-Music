@@ -23,6 +23,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
@@ -89,11 +90,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -2520,14 +2524,32 @@ private fun MiniPlayer(
                     .height(3.dp)
                     .background(colors.onPrimaryContainer, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             )
-            "outline" -> Box(
-                Modifier.matchParentSize().padding(1.dp)
-                    .border(
-                        width = 2.dp,
-                        color = colors.onPrimaryContainer.copy(alpha = 0.28f + animatedProgress * 0.72f),
-                        shape = RoundedCornerShape(miniCorner)
+            "outline" -> Canvas(Modifier.matchParentSize().padding(1.dp)) {
+                val outline = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = 0f,
+                            top = 0f,
+                            right = size.width,
+                            bottom = size.height,
+                            cornerRadius = CornerRadius(miniCorner.toPx())
+                        )
                     )
-            )
+                }
+                val measure = PathMeasure().apply { setPath(outline, false) }
+                val progressPath = Path()
+                measure.getSegment(
+                    startDistance = 0f,
+                    stopDistance = measure.length * animatedProgress.coerceIn(0f, 1f),
+                    destination = progressPath,
+                    startWithMoveTo = true
+                )
+                drawPath(
+                    path = progressPath,
+                    color = colors.onPrimaryContainer,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
         }
         }
     }
