@@ -523,6 +523,7 @@ fun MainScreen(
                     mediaController?.let { controller ->
                         FullScreenPlayer(
                             controller = controller,
+                            settings = playerSettings,
                             accessToken = accessToken,
                             instanceUrl = instanceUrl,
                             onClose = {
@@ -3152,6 +3153,7 @@ private fun LibraryScreen() {
 @Composable
 private fun FullScreenPlayer(
     controller: MediaController,
+    settings: PlayerSettings = PlayerSettings(),
     accessToken: String?,
     instanceUrl: String?,
     onClose: () -> Unit
@@ -3453,8 +3455,16 @@ private fun FullScreenPlayer(
                 maxWidth - 24.dp,
                 (maxHeight * 0.38f).coerceIn(176.dp, 360.dp)
             )
-            val actionButtonHeight = if (compactLayout) 48.dp else 56.dp
-            val actionIconSize = if (compactLayout) 18.dp else 20.dp
+            val actionButtonHeight = when (settings.controlsSize) {
+                "compact" -> 48.dp
+                "large" -> 64.dp
+                else -> if (compactLayout) 48.dp else 56.dp
+            }
+            val actionIconSize = when (settings.controlsSize) {
+                "compact" -> 18.dp
+                "large" -> 26.dp
+                else -> if (compactLayout) 18.dp else 20.dp
+            }
 
             Box(
                 Modifier
@@ -3519,7 +3529,7 @@ private fun FullScreenPlayer(
                     TrackCover(
                         imageUrl = metadata.artworkUri?.toString(),
                         size = minOf(maxWidth - 24.dp, coverSize),
-                        shape = RoundedCornerShape(32.dp)
+                        shape = RoundedCornerShape(48.dp)
                     )
                 }
             }
@@ -3535,16 +3545,28 @@ private fun FullScreenPlayer(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = if (settings.titleAlignment == "center") Alignment.CenterHorizontally else Alignment.Start
+                        ) {
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = when (settings.titleSize) {
+                                    "small" -> MaterialTheme.typography.titleLarge
+                                    "large" -> MaterialTheme.typography.headlineLarge
+                                    else -> MaterialTheme.typography.headlineSmall
+                                },
+                                textAlign = if (settings.titleAlignment == "center") TextAlign.Center else TextAlign.Start,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = artist,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = if (settings.titleAlignment == "center") TextAlign.Center else TextAlign.Start,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.onSurfaceVariant,
                                 maxLines = 1,
