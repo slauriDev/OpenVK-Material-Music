@@ -2429,6 +2429,12 @@ private fun MiniPlayer(
                 )
             }
 
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(if (settings.miniActionsStyle == "island") 24.dp else 0.dp))
+                    .background(if (settings.miniActionsStyle == "island") colors.onPrimaryContainer.copy(alpha = 0.08f) else Color.Transparent),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
             IconButton(
                 onClick = {
                     controller.seekToPreviousMediaItem()
@@ -2508,6 +2514,7 @@ private fun MiniPlayer(
                     Icons.Default.Close,
                     contentDescription = "Закрыть плеер"
                 )
+            }
             }
         }
 
