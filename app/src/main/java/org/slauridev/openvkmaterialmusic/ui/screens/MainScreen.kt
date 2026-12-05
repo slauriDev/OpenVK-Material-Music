@@ -186,6 +186,7 @@ fun MainScreen(
         mutableStateOf(false)
     }
     var showPlayerSettings by rememberSaveable { mutableStateOf(false) }
+    var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
 
     BackHandler(enabled = showFullPlayer) {
@@ -212,6 +213,7 @@ fun MainScreen(
     }
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
+    BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
 
     var mediaController by remember {
         mutableStateOf<MediaController?>(null)
@@ -557,6 +559,17 @@ fun MainScreen(
                     )
                 }
 
+                AnimatedVisibility(
+                    visible = showAppearanceSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
+                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                ) {
+                    AppearanceSettingsScreen(
+                        onBack = { showAppearanceSettings = false }
+                    )
+                }
+
                 if (showProfileSheet) {
                     ProfileBottomSheet(
                         userProfile = userProfile,
@@ -569,6 +582,10 @@ fun MainScreen(
                         onPlayerSettings = {
                             showProfileSheet = false
                             showPlayerSettings = true
+                        },
+                        onAppearanceSettings = {
+                            showProfileSheet = false
+                            showAppearanceSettings = true
                         },
                         onLogout = onLogout,
                         onAddAccount = {
@@ -811,6 +828,7 @@ private fun ProfileBottomSheet(
     activeAccountId: Int = 1,
     onDismiss: () -> Unit,
     onPlayerSettings: () -> Unit,
+    onAppearanceSettings: () -> Unit,
     onLogout: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
@@ -973,7 +991,7 @@ private fun ProfileBottomSheet(
                 )
 
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = onAppearanceSettings,
                     colors = segmentedColors,
                     shapes = segmentShapes(1, 3),
                     leadingContent = {
