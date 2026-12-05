@@ -2442,6 +2442,7 @@ private fun MiniPlayer(
                 )
             }
 
+            AnimatedVisibility(visible = settings.miniActionsVisible) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(miniActionsCorner))
@@ -2527,6 +2528,7 @@ private fun MiniPlayer(
                     Icons.Default.Close,
                     contentDescription = "Закрыть плеер"
                 )
+            }
             }
             }
         }
