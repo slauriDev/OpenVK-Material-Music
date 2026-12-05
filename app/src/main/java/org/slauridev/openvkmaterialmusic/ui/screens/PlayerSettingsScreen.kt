@@ -128,7 +128,8 @@ fun PlayerSettingsScreen(
             artist = trackArtist,
             artwork = artwork,
             progress = if (duration > 0L) currentPosition.toFloat() / duration else 0f,
-            isPlaying = isPlaying
+            isPlaying = isPlaying,
+            settings = settings
         )
 
         MorphingSegmentedRow(
@@ -241,7 +242,8 @@ private fun PlayerPreview(
     artist: String,
     artwork: String?,
     progress: Float,
-    isPlaying: Boolean
+    isPlaying: Boolean,
+    settings: PlayerSettings
 ) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 22.dp).heightIn(min = 260.dp, max = 330.dp)) {
@@ -267,9 +269,35 @@ private fun PlayerPreview(
                 if (artwork != null) AsyncImage(model = artwork, contentDescription = null, modifier = Modifier.fillMaxSize())
                 else Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(52.dp), tint = colors.primary)
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(artist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
-            LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape))
+            Text(
+                title,
+                style = when (settings.titleSize) {
+                    "small" -> MaterialTheme.typography.titleSmall
+                    "large" -> MaterialTheme.typography.headlineSmall
+                    else -> MaterialTheme.typography.titleMedium
+                },
+                textAlign = if (settings.titleAlignment == "center") TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = if (settings.titleAlignment == "center") TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 1
+            )
+            when (settings.fullscreenProgress) {
+                "ring" -> Box(Modifier.fillMaxWidth().height(36.dp)) {
+                    CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.size(32.dp).align(Alignment.CenterStart))
+                }
+                "none" -> Spacer(Modifier.height(8.dp))
+                "outline" -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = colors.outline)
+                else -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", fontSize = 26.sp)
                 Surface(shape = RoundedCornerShape(24.dp), color = colors.primary, modifier = Modifier.size(52.dp)) {
