@@ -221,6 +221,9 @@ fun PlayerSettingsScreen(
                             }
                         }
                         SettingsSection("Действия") {
+                            SettingSwitch("Показывать действия", settings.miniActionsVisible) {
+                                settings = settings.copy(miniActionsVisible = it)
+                            }
                             ChoiceRow(listOf("Кнопки", "Островок"), if (settings.miniActionsStyle == "island") "Островок" else "Кнопки") {
                                 settings = settings.copy(miniActionsStyle = if (it == "Островок") "island" else "buttons")
                             }
