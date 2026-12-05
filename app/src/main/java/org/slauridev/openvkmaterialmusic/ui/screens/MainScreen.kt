@@ -1897,36 +1897,42 @@ private fun HomeScreen(
         ) {
             return
         }
-    
+
         if (!reset && !hasMoreAllTracks) return
-    
+
         if (reset) {
-        allTracks = emptyList()
+            allTracks = emptyList()
             allTracksOffset = 0
             hasMoreAllTracks = true
             allTracksError = null
         }
-    
-        val requestOffset = if (reset) 0 else allTracksOffset
-    
+
         isLoadingAllTracks = true
-    
+
         try {
             val api = OpenVkApiClient(instanceUrl)
-    
-            val result = api.getRecentAudio(
-                accessToken = accessToken,
-                count = 20,
-                offset = requestOffset
-            )
+            var requestOffset = if (reset) 0 else allTracksOffset
 
-            result.onSuccess { page ->
-                val combined = (if (reset) emptyList() else allTracks) + page
-    
-                val unique = combined.distinctBy {
+            while (hasMoreAllTracks) {
+                val result = api.getRecentAudio(
+                    accessToken = accessToken,
+                    count = 20,
+                    offset = requestOffset
+                )
+
+                if (result.isFailure) {
+                    allTracksError = result.exceptionOrNull()?.message
+                        ?: "Не удалось загрузить треки"
+                    break
+                }
+
+                val page = result.getOrNull().orEmpty()
+                val previousSize = allTracks.size
+
+                val unique = (allTracks + page).distinctBy {
                     it.ownerId to it.id
                 }
-    
+
                 allTracks = if (unique.any { it.date != null }) {
                     unique.sortedByDescending {
                         it.date ?: Long.MIN_VALUE
@@ -1934,13 +1940,15 @@ private fun HomeScreen(
                 } else {
                     unique
                 }
-    
-                allTracksOffset = requestOffset + page.size
-                hasMoreAllTracks = page.size == 20
+
+                requestOffset += page.size
+                allTracksOffset = requestOffset
                 allTracksError = null
-            }.onFailure {
-                allTracksError = it.message
-                hasMoreAllTracks = false
+
+                if (page.size < 20 || allTracks.size == previousSize) {
+                    hasMoreAllTracks = false
+                    break
+                }
             }
         } finally {
             isLoadingAllTracks = false
@@ -1952,11 +1960,20 @@ private fun HomeScreen(
         albums = emptyList()
         loadError = null
 
+        allTracks = emptyList()
+        allTracksOffset = 0
+        hasMoreAllTracks = true
+        allTracksError = null
+
         refreshHome()
+
+        if (showAllTracks) {
+            loadAllTracks(reset = true)
+        }
     }
 
-    LaunchedEffect(showAllTracks, accessToken, instanceUrl) {
-        if (showAllTracks) {
+    LaunchedEffect(showAllTracks) {
+        if (showAllTracks && allTracks.isEmpty() && allTracksError == null) {
             loadAllTracks(reset = true)
         }
     }
@@ -2005,11 +2022,6 @@ private fun HomeScreen(
                 error = allTracksError,
                 onBack = {
                     onAllTracksVisibilityChanged(false)
-                },
-                onLoadMore = {
-                    coroutineScope.launch {
-                        loadAllTracks()
-                    }
                 },
                 onTrackClick = { selectedTrack ->
                     val controller = mediaController
@@ -2437,7 +2449,6 @@ private fun AllTracksScreen(
     hasMore: Boolean,
     error: String?,
     onBack: () -> Unit,
-    onLoadMore: () -> Unit,
     onTrackClick: (OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit
 ) {
@@ -2451,30 +2462,6 @@ private fun AllTracksScreen(
         searchQuery.isBlank() ||
             track.title.contains(searchQuery, ignoreCase = true) ||
             track.artist.contains(searchQuery, ignoreCase = true)
-    }
-
-    val shouldLoadMore by remember(
-        tracks.size,
-        hasMore,
-        isLoading,
-        searchQuery
-    ) {
-        derivedStateOf {
-            val lastVisibleIndex =
-                listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-
-            searchQuery.isBlank() &&
-                tracks.isNotEmpty() &&
-                hasMore &&
-                !isLoading &&
-                lastVisibleIndex >= tracks.size - 3
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            onLoadMore()
-        }
     }
 
     LazyColumn(
