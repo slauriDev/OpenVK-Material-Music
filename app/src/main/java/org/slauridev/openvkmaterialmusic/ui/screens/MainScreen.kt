@@ -3709,6 +3709,7 @@ private fun FullScreenPlayer(
                                 wavelength = 20.dp,
                                 waveSpeed = 0.dp
                             )
+                            "none" -> Spacer(Modifier.fillMaxWidth().height(16.dp))
                             else -> LinearWavyProgressIndicator(
                                 progress = { animatedProgress },
                                 modifier = Modifier.fillMaxWidth().height(16.dp),
