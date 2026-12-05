@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -134,6 +135,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                             mark = preset.mark,
                             description = preset.name,
                             selected = settings.accentHex.equals(preset.hex, true),
+                            enabled = !settings.materialYou,
                             onClick = { update(settings.copy(accentHex = preset.hex)) }
                         )
                     }
@@ -141,10 +143,10 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         Box(
                             Modifier.size(48.dp).clip(CircleShape)
                                 .background(colors.surfaceContainerHighest)
-                                .clickable { showColorPicker = true },
+                                .clickable(enabled = !settings.materialYou) { showColorPicker = true },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Свой цвет", tint = colors.onSurface)
+                            Icon(Icons.Default.Add, contentDescription = "Свой цвет", tint = colors.onSurface.copy(alpha = if (settings.materialYou) 0.38f else 1f))
                         }
                     }
                 }
@@ -220,12 +222,12 @@ private fun AppearanceSegmentedRow(options: List<String>, selected: String, onSe
 }
 
 @Composable
-private fun AccentCircle(color: Color, mark: String, description: String, selected: Boolean, onClick: () -> Unit) {
+private fun AccentCircle(color: Color, mark: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(color).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(color).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(mark, color = if (color.luminance() > 0.58f) Color.Black else Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+        Text(mark, color = (if (color.luminance() > 0.58f) Color.Black else Color.White).copy(alpha = if (enabled) 1f else 0.45f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
         if (selected) {
             Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(15.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Check, contentDescription = "Выбрано: $description", tint = Color.Black, modifier = Modifier.size(11.dp))
