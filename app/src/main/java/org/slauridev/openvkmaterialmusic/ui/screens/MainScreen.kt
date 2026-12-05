@@ -3646,18 +3646,49 @@ private fun FullScreenPlayer(
                                 .background(colors.surfaceVariant)
                         )
 
-                        LinearWavyProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier.fillMaxWidth().height(16.dp),
-                            color = colors.primary,
-                            trackColor = Color.Transparent,
-                            stroke = waveStroke,
-                            trackStroke = waveStroke,
-                            gapSize = 0.dp,
-                            amplitude = { if (isPlaying) 0.62f else 0f },
-                            wavelength = 20.dp,
-                            waveSpeed = if (isPlaying) 20.dp else 0.dp
-                        )
+                        when (settings.fullscreenProgress) {
+                            "ring" -> Box(Modifier.fillMaxWidth().height(48.dp)) {
+                                CircularWavyProgressIndicator(
+                                    progress = { animatedProgress },
+                                    modifier = Modifier.size(40.dp).align(Alignment.CenterStart),
+                                    color = colors.primary,
+                                    trackColor = colors.surfaceVariant,
+                                    amplitude = { if (isPlaying) 0.45f else 0f },
+                                    wavelength = 7.dp,
+                                    waveSpeed = 8.dp
+                                )
+                            }
+                            "line" -> LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.Center),
+                                color = colors.primary,
+                                trackColor = colors.surfaceVariant
+                            )
+                            "outline" -> LinearWavyProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.fillMaxWidth().height(16.dp),
+                                color = colors.outline,
+                                trackColor = colors.surfaceVariant,
+                                stroke = waveStroke,
+                                trackStroke = waveStroke,
+                                gapSize = 0.dp,
+                                amplitude = { 0f },
+                                wavelength = 20.dp,
+                                waveSpeed = 0.dp
+                            )
+                            else -> LinearWavyProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.fillMaxWidth().height(16.dp),
+                                color = colors.primary,
+                                trackColor = Color.Transparent,
+                                stroke = waveStroke,
+                                trackStroke = waveStroke,
+                                gapSize = 0.dp,
+                                amplitude = { if (isPlaying) 0.62f else 0f },
+                                wavelength = 20.dp,
+                                waveSpeed = if (isPlaying) 20.dp else 0.dp
+                            )
+                        }
 
                         // Exact endpoint marker; no extra horizontal offset.
                         Box(
