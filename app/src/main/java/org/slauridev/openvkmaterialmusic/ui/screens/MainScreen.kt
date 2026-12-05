@@ -3528,12 +3528,17 @@ private fun FullScreenPlayer(
                         .padding(top = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        contentAlignment = Alignment.Center
                     ) {
                         Column(
-                            Modifier.weight(1f),
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = if (settings.titleAlignment == "center") 56.dp else 0.dp,
+                                    end = 56.dp
+                                ),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             horizontalAlignment = if (settings.titleAlignment == "center") Alignment.CenterHorizontally else Alignment.Start
                         ) {
@@ -3590,7 +3595,8 @@ private fun FullScreenPlayer(
                             shape = favoriteShape,
                             color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
                             contentColor = if (isSavedAudio) colors.primary else colors.onSurfaceVariant,
-                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null
+                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null,
+                            modifier = Modifier.align(Alignment.CenterEnd)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
