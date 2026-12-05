@@ -36,7 +36,7 @@ object PlayerSettingsManager {
             swipeCoverToChangeTrack = p[swipeCover] ?: true,
             titleAlignment = p[titleAlignment] ?: "center",
             titleSize = p[titleSize] ?: "medium",
-            fullscreenProgress = p[fullscreenProgress] ?: "wave",
+            fullscreenProgress = p[fullscreenProgress] ?: "ring",
             progressColor = p[progressColor] ?: "cover",
             controlsSize = p[controlsSize] ?: "normal",
             shuffleRepeatVisible = p[shuffleRepeatVisible] ?: true,
