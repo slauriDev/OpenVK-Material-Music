@@ -2378,6 +2378,7 @@ private fun MiniPlayer(
         contentColor = colors.onPrimaryContainer,
         tonalElevation = 0.dp
     ) {
+        Box(Modifier.fillMaxWidth().height(72.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2433,12 +2434,8 @@ private fun MiniPlayer(
                 modifier = Modifier.size(50.dp),
                 contentAlignment = Alignment.Center
             ) {
-                when (settings.miniProgress) {
-                    "line" -> Box(Modifier.size(50.dp).clip(CircleShape).border(3.dp, colors.onPrimaryContainer.copy(alpha = 0.18f), CircleShape)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(animatedProgress).background(colors.onPrimaryContainer, CircleShape))
-                    }
-                    "outline" -> Box(Modifier.size(50.dp).border(3.dp, colors.onPrimaryContainer.copy(alpha = 0.24f), RoundedCornerShape(16.dp)))
-                    else -> CircularWavyProgressIndicator(
+                if (settings.miniProgress == "wave") {
+                    CircularWavyProgressIndicator(
                         progress = { animatedProgress },
                         modifier = Modifier.size(50.dp),
                         color = colors.onPrimaryContainer,
@@ -2501,6 +2498,24 @@ private fun MiniPlayer(
                     contentDescription = "Закрыть плеер"
                 )
             }
+        }
+
+        when (settings.miniProgress) {
+            "line" -> Box(
+                Modifier.align(Alignment.BottomStart)
+                    .fillMaxWidth(animatedProgress)
+                    .height(3.dp)
+                    .background(colors.onPrimaryContainer, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            )
+            "outline" -> Box(
+                Modifier.matchParentSize().padding(1.dp)
+                    .border(
+                        width = 2.dp,
+                        color = colors.onPrimaryContainer.copy(alpha = 0.28f + animatedProgress * 0.72f),
+                        shape = RoundedCornerShape(when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp })
+                    )
+            )
+        }
         }
     }
 }
