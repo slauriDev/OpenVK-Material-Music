@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
