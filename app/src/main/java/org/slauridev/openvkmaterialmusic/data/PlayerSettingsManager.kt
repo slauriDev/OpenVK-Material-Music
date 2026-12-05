@@ -17,11 +17,7 @@ data class PlayerSettings(
     val progressColor: String = "cover",
     val controlsSize: String = "normal",
     val shuffleRepeatVisible: Boolean = true,
-    val miniCoverStyle: String = "rounded",
-    val miniShape: String = "rounded",
-    val miniProgress: String = "wave",
-    val miniActionsStyle: String = "buttons",
-    val miniActionsVisible: Boolean = true
+    val miniProgress: String = "wave"
 )
 
 object PlayerSettingsManager {
@@ -32,11 +28,7 @@ object PlayerSettingsManager {
     private val progressColor = stringPreferencesKey("progress_color")
     private val controlsSize = stringPreferencesKey("controls_size")
     private val shuffleRepeatVisible = booleanPreferencesKey("shuffle_repeat_visible")
-    private val miniCoverStyle = stringPreferencesKey("mini_cover_style")
-    private val miniShape = stringPreferencesKey("mini_shape")
     private val miniProgress = stringPreferencesKey("mini_progress")
-    private val miniActionsStyle = stringPreferencesKey("mini_actions_style")
-    private val miniActionsVisible = booleanPreferencesKey("mini_actions_visible")
 
     suspend fun load(context: Context): PlayerSettings {
         val p = context.playerSettingsStore.data.first()
@@ -48,11 +40,7 @@ object PlayerSettingsManager {
             progressColor = p[progressColor] ?: "cover",
             controlsSize = p[controlsSize] ?: "normal",
             shuffleRepeatVisible = p[shuffleRepeatVisible] ?: true,
-            miniCoverStyle = p[miniCoverStyle] ?: "rounded",
-            miniShape = p[miniShape] ?: "rounded",
-            miniProgress = p[miniProgress] ?: "wave",
-            miniActionsStyle = p[miniActionsStyle] ?: "buttons",
-            miniActionsVisible = p[miniActionsVisible] ?: true
+            miniProgress = p[miniProgress] ?: "wave"
         )
     }
 
@@ -65,11 +53,7 @@ object PlayerSettingsManager {
             p[progressColor] = value.progressColor
             p[controlsSize] = value.controlsSize
             p[shuffleRepeatVisible] = value.shuffleRepeatVisible
-            p[miniCoverStyle] = value.miniCoverStyle
-            p[miniShape] = value.miniShape
             p[miniProgress] = value.miniProgress
-            p[miniActionsStyle] = value.miniActionsStyle
-            p[miniActionsVisible] = value.miniActionsVisible
         }
     }
 
