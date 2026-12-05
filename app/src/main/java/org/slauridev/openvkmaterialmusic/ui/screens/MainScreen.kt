@@ -3396,23 +3396,30 @@ private fun FullScreenPlayer(
                 .fillMaxSize()
                 .background(colors.background)
         ) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                colors.primary,
-                                colors.primary.copy(alpha = 0.65f),
-                                colors.background
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(maxHeight * 0.56f)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    colors.primary.copy(alpha = 0.28f),
+                                    colors.primary.copy(alpha = 0.14f),
+                                    colors.background
+                                )
                             )
                         )
-                    )
-            )
-            LazyColumn(
-                modifier = Modifier
+                )
+            }
+            Box(
+                Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 20.dp, top = 0.dp, end = 20.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -4031,6 +4038,7 @@ private fun FullScreenPlayer(
                         }
                     }
                 }
+            }
             }
         }
     }
