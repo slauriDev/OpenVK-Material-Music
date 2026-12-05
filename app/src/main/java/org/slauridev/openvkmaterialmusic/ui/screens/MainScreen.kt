@@ -125,6 +125,8 @@ import org.slauridev.openvkmaterialmusic.R
 
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
+import org.slauridev.openvkmaterialmusic.data.PlayerSettings
+import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
 
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 import android.content.ComponentName
@@ -176,6 +178,8 @@ fun MainScreen(
     var showFullPlayer by rememberSaveable {
         mutableStateOf(false)
     }
+    var showPlayerSettings by rememberSaveable { mutableStateOf(false) }
+    var playerSettings by remember { mutableStateOf(PlayerSettings()) }
 
     BackHandler(enabled = showFullPlayer) {
         showFullPlayer = false
@@ -195,6 +199,12 @@ fun MainScreen(
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+
+    LaunchedEffect(context) {
+        playerSettings = PlayerSettingsManager.load(context)
+    }
+
+    BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
 
     var mediaController by remember {
         mutableStateOf<MediaController?>(null)
@@ -446,6 +456,7 @@ fun MainScreen(
                 Column {
                     MiniPlayer(
                         controller = mediaController,
+                        settings = playerSettings,
                         onOpenFullPlayer = {
                             showFullPlayer = true
                         }
@@ -521,6 +532,18 @@ fun MainScreen(
                     }
                 }
 
+                if (showPlayerSettings) {
+                    PlayerSettingsScreen(
+                        controller = mediaController,
+                        onBack = { showPlayerSettings = false },
+                        onDone = {
+                            showPlayerSettings = false
+                            showFullPlayer = true
+                        },
+                        onSettingsChanged = { playerSettings = it }
+                    )
+                }
+
                 if (showProfileSheet) {
                     ProfileBottomSheet(
                         userProfile = userProfile,
@@ -529,6 +552,10 @@ fun MainScreen(
                         activeAccountId = activeAccountId,
                         onDismiss = {
                             showProfileSheet = false
+                        },
+                        onPlayerSettings = {
+                            showProfileSheet = false
+                            showPlayerSettings = true
                         },
                         onLogout = onLogout,
                         onAddAccount = {
@@ -770,6 +797,7 @@ private fun ProfileBottomSheet(
     accountProfiles: Map<Int, OpenVkUser> = emptyMap(),
     activeAccountId: Int = 1,
     onDismiss: () -> Unit,
+    onPlayerSettings: () -> Unit,
     onLogout: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
@@ -917,7 +945,7 @@ private fun ProfileBottomSheet(
                 )
             ) {
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = onPlayerSettings,
                     colors = segmentedColors,
                     shapes = segmentShapes(0, 3),
                     leadingContent = {
@@ -2243,6 +2271,7 @@ private fun HomeScreen(
 @Composable
 private fun MiniPlayer(
     controller: MediaController?,
+    settings: PlayerSettings = PlayerSettings(),
     onOpenFullPlayer: () -> Unit
 ) {
     if (controller == null) return
@@ -2344,7 +2373,7 @@ private fun MiniPlayer(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp }),
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
         tonalElevation = 0.dp
@@ -2356,13 +2385,14 @@ private fun MiniPlayer(
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TrackCover(
-                imageUrl = metadata.artworkUri?.toString(),
-                size = 48.dp,
-                shape = RoundedCornerShape(16.dp)
-            )
-
-            Spacer(Modifier.width(10.dp))
+            if (settings.miniCoverStyle != "hidden") {
+                TrackCover(
+                    imageUrl = metadata.artworkUri?.toString(),
+                    size = 48.dp,
+                    shape = if (settings.miniCoverStyle == "circle") CircleShape else RoundedCornerShape(16.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -2403,21 +2433,23 @@ private fun MiniPlayer(
                 modifier = Modifier.size(50.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularWavyProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier.size(50.dp),
-                    color = colors.onPrimaryContainer,
-                    trackColor = colors.onPrimaryContainer.copy(
-                        alpha = 0.20f
-                    ),
-                    stroke = indicatorStroke,
-                    trackStroke = indicatorStroke,
-                    amplitude = {
-                        if (isPlaying) 0.65f else 0f
-                    },
-                    wavelength = 8.dp,
-                    waveSpeed = 12.dp
-                )
+                when (settings.miniProgress) {
+                    "line" -> Box(Modifier.size(50.dp).clip(CircleShape).border(3.dp, colors.onPrimaryContainer.copy(alpha = 0.18f), CircleShape)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(animatedProgress).background(colors.onPrimaryContainer, CircleShape))
+                    }
+                    "outline" -> Box(Modifier.size(50.dp).border(3.dp, colors.onPrimaryContainer.copy(alpha = 0.24f), RoundedCornerShape(16.dp)))
+                    else -> CircularWavyProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.size(50.dp),
+                        color = colors.onPrimaryContainer,
+                        trackColor = colors.onPrimaryContainer.copy(alpha = 0.20f),
+                        stroke = indicatorStroke,
+                        trackStroke = indicatorStroke,
+                        amplitude = { if (isPlaying) 0.65f else 0f },
+                        wavelength = 8.dp,
+                        waveSpeed = 12.dp
+                    )
+                }
 
                 IconButton(
                     onClick = {
