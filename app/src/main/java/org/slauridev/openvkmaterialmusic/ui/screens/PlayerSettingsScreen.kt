@@ -292,11 +292,11 @@ private fun PlayerPreview(
             )
             when (settings.fullscreenProgress) {
                 "ring" -> Box(Modifier.fillMaxWidth().height(36.dp)) {
-                    CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.size(32.dp).align(Alignment.CenterStart))
+                    CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.size(32.dp).align(Alignment.CenterStart), color = if (settings.progressColor == "theme") colors.secondary else colors.primary)
                 }
                 "none" -> Spacer(Modifier.height(8.dp))
                 "outline" -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = colors.outline)
-                else -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape))
+                else -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = if (settings.progressColor == "theme") colors.secondary else colors.primary)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", fontSize = 26.sp)
