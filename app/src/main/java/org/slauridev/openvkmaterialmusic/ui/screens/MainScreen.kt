@@ -3591,12 +3591,11 @@ private fun FullScreenPlayer(
                                     favoriteUpdateInProgress = false
                                 }
                             },
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(48.dp).align(Alignment.CenterEnd),
                             shape = favoriteShape,
                             color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
                             contentColor = if (isSavedAudio) colors.primary else colors.onSurfaceVariant,
-                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null,
-                            modifier = Modifier.align(Alignment.CenterEnd)
+                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
