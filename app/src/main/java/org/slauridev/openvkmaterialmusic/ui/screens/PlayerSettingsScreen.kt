@@ -43,7 +43,7 @@ import org.slauridev.openvkmaterialmusic.data.PlayerSettings
 import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
 
 private enum class PlayerSettingsTab(val title: String) {
-    COVER("Обложка"), ELEMENTS("Элементы"), MINI("Мини-плеер")
+    PLAYER("Плеер"), MINI("Мини-плеер")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,7 +57,7 @@ fun PlayerSettingsScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(PlayerSettings()) }
-    var selectedTab by remember { mutableStateOf(PlayerSettingsTab.COVER) }
+    var selectedTab by remember { mutableStateOf(PlayerSettingsTab.PLAYER) }
     var loaded by remember { mutableStateOf(false) }
     var expandedSection by remember { mutableStateOf("Название") }
     var currentPosition by remember { mutableLongStateOf(controller?.currentPosition ?: 0L) }
@@ -150,14 +150,7 @@ fun PlayerSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 when (tab) {
-                    PlayerSettingsTab.COVER -> {
-                        SettingsSection("Обложка") {
-                            SettingSwitch("Листать треки обложкой", settings.swipeCoverToChangeTrack) {
-                                settings = settings.copy(swipeCoverToChangeTrack = it)
-                            }
-                        }
-                    }
-                    PlayerSettingsTab.ELEMENTS -> {
+                    PlayerSettingsTab.PLAYER -> {
                         SettingsSection("Название", expanded = expandedSection == "Название", onExpand = {
                             expandedSection = if (expandedSection == "Название") "" else "Название"
                         }) {
@@ -176,11 +169,8 @@ fun PlayerSettingsScreen(
                             expandedSection = if (expandedSection == "Прогресс") "" else "Прогресс"
                         }) {
                             if (expandedSection == "Прогресс") {
-                                ChoiceRow(listOf("Кольцо", "Полоса", "Контур", "Нет"), mapOf("ring" to "Кольцо", "line" to "Полоса", "outline" to "Контур", "none" to "Нет")[settings.fullscreenProgress] ?: "Кольцо") {
-                                    settings = settings.copy(fullscreenProgress = mapOf("Кольцо" to "ring", "Полоса" to "line", "Контур" to "outline", "Нет" to "none")[it] ?: "ring")
-                                }
-                                ChoiceRow(listOf("Из обложки", "Из темы"), if (settings.progressColor == "cover") "Из обложки" else "Из темы") {
-                                    settings = settings.copy(progressColor = if (it == "Из обложки") "cover" else "theme")
+                                SettingSwitch("Волновой прогресс", settings.fullscreenWaveEnabled) {
+                                    settings = settings.copy(fullscreenWaveEnabled = it)
                                 }
                             }
                         }
@@ -194,6 +184,11 @@ fun PlayerSettingsScreen(
                                 SettingSwitch("Перемешивание и повтор", settings.shuffleRepeatVisible) {
                                     settings = settings.copy(shuffleRepeatVisible = it)
                                 }
+                            }
+                        }
+                        SettingsSection("Обложка") {
+                            SettingSwitch("Листать треки обложкой", settings.swipeCoverToChangeTrack) {
+                                settings = settings.copy(swipeCoverToChangeTrack = it)
                             }
                         }
                     }
@@ -275,13 +270,20 @@ private fun PlayerPreview(
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 1
             )
-            when (settings.fullscreenProgress) {
-                "ring" -> Box(Modifier.fillMaxWidth().height(36.dp)) {
-                    CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.size(32.dp).align(Alignment.CenterStart), color = if (settings.progressColor == "theme") colors.secondary else colors.primary)
-                }
-                "none" -> Spacer(Modifier.height(8.dp))
-                "outline" -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = colors.outline)
-                else -> LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = if (settings.progressColor == "theme") colors.secondary else colors.primary)
+            if (settings.fullscreenWaveEnabled) {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                    color = colors.primary,
+                    trackColor = colors.surfaceVariant
+                )
+            } else {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                    color = colors.primary,
+                    trackColor = colors.surfaceVariant
+                )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", fontSize = 26.sp)
