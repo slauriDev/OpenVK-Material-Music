@@ -1966,13 +1966,9 @@ private fun HomeScreen(
         allTracksError = null
 
         refreshHome()
-
-        if (showAllTracks) {
-            loadAllTracks(reset = true)
-        }
     }
 
-    LaunchedEffect(showAllTracks) {
+    LaunchedEffect(showAllTracks, accessToken, instanceUrl) {
         if (showAllTracks && allTracks.isEmpty() && allTracksError == null) {
             loadAllTracks(reset = true)
         }
