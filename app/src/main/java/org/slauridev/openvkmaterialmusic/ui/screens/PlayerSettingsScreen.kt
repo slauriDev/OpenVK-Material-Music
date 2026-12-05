@@ -113,11 +113,11 @@ fun PlayerSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Назад") }
-            Text("Вид плеера", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Вид плеера", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
             TextButton(onClick = {
                 settings = PlayerSettings()
                 scope.launch { PlayerSettingsManager.reset(context) }
-            }) { Icon(Icons.Default.Refresh, null); Spacer(Modifier.width(4.dp)); Text("Сбросить") }
+            }) { Icon(Icons.Default.Refresh, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(4.dp)); Text("Сбросить", color = MaterialTheme.colorScheme.primary) }
             Button(onClick = onDone, shape = RoundedCornerShape(24.dp)) {
                 Text("Готово")
             }
@@ -155,11 +155,11 @@ fun PlayerSettingsScreen(
                             expandedSection = if (expandedSection == "Название") "" else "Название"
                         }) {
                             if (expandedSection == "Название") {
-                                Text("Выравнивание")
+                                Text("Выравнивание", color = colors.primary)
                                 ChoiceRow(listOf("Слева", "По центру"), if (settings.titleAlignment == "start") "Слева" else "По центру") {
                                     settings = settings.copy(titleAlignment = if (it == "Слева") "start" else "center")
                                 }
-                                Text("Размер")
+                                Text("Размер", color = colors.primary)
                                 ChoiceRow(listOf("Мелкое", "Среднее", "Крупное"), mapOf("small" to "Мелкое", "medium" to "Среднее", "large" to "Крупное")[settings.titleSize] ?: "Среднее") {
                                     settings = settings.copy(titleSize = mapOf("Мелкое" to "small", "Среднее" to "medium", "Крупное" to "large")[it] ?: "medium")
                                 }
@@ -194,7 +194,7 @@ fun PlayerSettingsScreen(
                     }
                     PlayerSettingsTab.MINI -> {
                         SettingsSection("Действия") {
-                            Text("Отображение прогресса", color = colors.onSurfaceVariant)
+                            Text("Отображение прогресса", color = colors.primary)
                             ChoiceRow(
                                 listOf("Волна", "Полоса", "Контур"),
                                 mapOf("wave" to "Волна", "line" to "Полоса", "outline" to "Контур")[settings.miniProgress] ?: "Волна"
@@ -315,7 +315,7 @@ private fun SettingsSection(
             Modifier.fillMaxWidth().then(if (onExpand != null) Modifier.clickable { onExpand() } else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = colors.primary)
             if (expanded != null) Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
         }
         content()
@@ -325,7 +325,7 @@ private fun SettingsSection(
 @Composable
 private fun SettingSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
@@ -388,7 +388,7 @@ private fun MorphingSegmentedRow(
                         Text(
                             option,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                            color = colors.primary,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
