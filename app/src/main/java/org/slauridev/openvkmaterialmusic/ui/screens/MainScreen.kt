@@ -3303,6 +3303,7 @@ private fun FullScreenPlayer(
     val currentAudioId = currentAudioParts.getOrNull(1)?.toLongOrNull()
     val isSavedAudio = mediaKey in savedAudioKeys
     val colors = MaterialTheme.colorScheme
+    val progressTint = if (settings.progressColor == "theme") colors.secondary else colors.primary
     val waveStroke = Stroke(
         width = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() },
         cap = StrokeCap.Round
@@ -3693,7 +3694,7 @@ private fun FullScreenPlayer(
                                 CircularWavyProgressIndicator(
                                     progress = { animatedProgress },
                                     modifier = Modifier.size(40.dp).align(Alignment.CenterStart),
-                                    color = colors.primary,
+                                    color = progressTint,
                                     trackColor = colors.surfaceVariant,
                                     amplitude = { if (isPlaying) 0.45f else 0f },
                                     wavelength = 7.dp,
@@ -3748,7 +3749,7 @@ private fun FullScreenPlayer(
                                         .height(36.dp)
                                         .offset(x = 4.dp)
                                         .clip(RoundedCornerShape(3.dp))
-                                        .background(colors.primary)
+                                        .background(progressTint)
                                 )
                             }
                         }
