@@ -131,20 +131,12 @@ fun PlayerSettingsScreen(
             isPlaying = isPlaying
         )
 
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            PlayerSettingsTab.entries.forEach { tab ->
-                MorphingChoice(
-                    text = tab.title,
-                    selected = selectedTab == tab,
-                    modifier = Modifier.weight(1f),
-                    onClick = { selectedTab = tab }
-                )
-            }
-        }
+        MorphingSegmentedRow(
+            options = PlayerSettingsTab.entries.map { it.title },
+            selected = selectedTab.title,
+            onSelect = { value -> selectedTab = PlayerSettingsTab.entries.first { it.title == value } },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+        )
 
         AnimatedContent(
             targetState = selectedTab,
@@ -326,49 +318,66 @@ private fun ChoiceRow(
     selected: String,
     onSelect: (String) -> Unit
 ) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        options.forEach { option ->
-            MorphingChoice(
-                text = option,
-                selected = option == selected,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(option) }
-            )
-        }
-    }
+    MorphingSegmentedRow(
+        options = options,
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
-private fun MorphingChoice(
-    text: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+private fun MorphingSegmentedRow(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val corner by animateDpAsState(
-        targetValue = if (selected) 22.dp else 15.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-        label = "choice_corner"
-    )
-    val verticalPadding by animateDpAsState(
-        targetValue = if (selected) 11.dp else 9.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-        label = "choice_padding"
-    )
-    Surface(
-        onClick = onClick,
-        modifier = modifier.animateContentSize(spring()),
-        shape = RoundedCornerShape(corner),
-        color = if (selected) colors.secondaryContainer else Color.Transparent,
-        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
+    BoxWithConstraints(
+        modifier.clip(RoundedCornerShape(24.dp))
+            .background(colors.surfaceContainerHighest).padding(3.dp)
     ) {
-        Box(Modifier.padding(horizontal = 5.dp, vertical = verticalPadding), contentAlignment = Alignment.Center) {
-            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val itemWidth = maxWidth / options.size.coerceAtLeast(1)
+        val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
+        val indicatorOffset by animateDpAsState(
+            targetValue = itemWidth * selectedIndex,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+            label = "segmented_indicator_offset"
+        )
+        val indicatorCorner by animateDpAsState(
+            targetValue = if (selectedIndex == 0 || selectedIndex == options.lastIndex) 22.dp else 17.dp,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+            label = "segmented_indicator_corner"
+        )
+        Surface(
+            modifier = Modifier.offset(x = indicatorOffset).width(itemWidth).height(42.dp),
+            shape = RoundedCornerShape(indicatorCorner),
+            color = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer
+        ) {}
+        Row(Modifier.fillMaxWidth().height(42.dp)) {
+            options.forEach { option ->
+                Box(
+                    Modifier.width(itemWidth).fillMaxHeight().clickable { onSelect(option) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = option == selected,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "segmented_label"
+                    ) { isSelected ->
+                        Text(
+                            option,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
