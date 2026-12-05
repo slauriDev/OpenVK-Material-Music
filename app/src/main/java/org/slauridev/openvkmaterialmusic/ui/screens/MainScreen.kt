@@ -18,7 +18,9 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -534,7 +536,12 @@ fun MainScreen(
                     }
                 }
 
-                if (showPlayerSettings) {
+                AnimatedVisibility(
+                    visible = showPlayerSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
+                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                ) {
                     PlayerSettingsScreen(
                         controller = mediaController,
                         onBack = { showPlayerSettings = false },
