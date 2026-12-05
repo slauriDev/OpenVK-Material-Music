@@ -2359,6 +2359,16 @@ private fun MiniPlayer(
 
     val colors = MaterialTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val miniCorner by animateDpAsState(
+        targetValue = when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp },
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "mini_player_corner"
+    )
+    val miniCoverCorner by animateDpAsState(
+        targetValue = when (settings.miniCoverStyle) { "circle" -> 24.dp; else -> 16.dp },
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "mini_cover_corner"
+    )
 
     val indicatorStroke = remember(density) {
         with(density) {
@@ -2374,7 +2384,7 @@ private fun MiniPlayer(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp),
-        shape = RoundedCornerShape(when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp }),
+        shape = RoundedCornerShape(miniCorner),
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
         tonalElevation = 0.dp
@@ -2391,7 +2401,7 @@ private fun MiniPlayer(
                 TrackCover(
                     imageUrl = metadata.artworkUri?.toString(),
                     size = 48.dp,
-                    shape = if (settings.miniCoverStyle == "circle") CircleShape else RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(miniCoverCorner)
                 )
                 Spacer(Modifier.width(10.dp))
             }
