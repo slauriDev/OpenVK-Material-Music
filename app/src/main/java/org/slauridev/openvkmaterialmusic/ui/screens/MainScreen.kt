@@ -2343,7 +2343,7 @@ private fun MiniPlayer(
         onClick = onOpenFullPlayer,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 3.dp),
         shape = RoundedCornerShape(28.dp),
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
