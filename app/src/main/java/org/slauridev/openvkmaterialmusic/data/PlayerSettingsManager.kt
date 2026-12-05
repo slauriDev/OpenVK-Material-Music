@@ -13,7 +13,7 @@ data class PlayerSettings(
     val swipeCoverToChangeTrack: Boolean = true,
     val titleAlignment: String = "center",
     val titleSize: String = "medium",
-    val fullscreenProgress: String = "ring",
+    val fullscreenWaveEnabled: Boolean = true,
     val progressColor: String = "cover",
     val controlsSize: String = "normal",
     val shuffleRepeatVisible: Boolean = true,
@@ -24,7 +24,7 @@ object PlayerSettingsManager {
     private val swipeCover = booleanPreferencesKey("swipe_cover")
     private val titleAlignment = stringPreferencesKey("title_alignment")
     private val titleSize = stringPreferencesKey("title_size")
-    private val fullscreenProgress = stringPreferencesKey("fullscreen_progress")
+    private val fullscreenWaveEnabled = booleanPreferencesKey("fullscreen_wave_enabled")
     private val progressColor = stringPreferencesKey("progress_color")
     private val controlsSize = stringPreferencesKey("controls_size")
     private val shuffleRepeatVisible = booleanPreferencesKey("shuffle_repeat_visible")
@@ -36,7 +36,7 @@ object PlayerSettingsManager {
             swipeCoverToChangeTrack = p[swipeCover] ?: true,
             titleAlignment = p[titleAlignment] ?: "center",
             titleSize = p[titleSize] ?: "medium",
-            fullscreenProgress = p[fullscreenProgress] ?: "ring",
+            fullscreenWaveEnabled = p[fullscreenWaveEnabled] ?: true,
             progressColor = p[progressColor] ?: "cover",
             controlsSize = p[controlsSize] ?: "normal",
             shuffleRepeatVisible = p[shuffleRepeatVisible] ?: true,
@@ -49,7 +49,7 @@ object PlayerSettingsManager {
             p[swipeCover] = value.swipeCoverToChangeTrack
             p[titleAlignment] = value.titleAlignment
             p[titleSize] = value.titleSize
-            p[fullscreenProgress] = value.fullscreenProgress
+            p[fullscreenWaveEnabled] = value.fullscreenWaveEnabled
             p[progressColor] = value.progressColor
             p[controlsSize] = value.controlsSize
             p[shuffleRepeatVisible] = value.shuffleRepeatVisible
