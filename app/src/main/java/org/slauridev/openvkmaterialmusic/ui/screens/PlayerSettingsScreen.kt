@@ -51,7 +51,8 @@ private enum class PlayerSettingsTab(val title: String) {
 fun PlayerSettingsScreen(
     controller: MediaController?,
     onBack: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    onSettingsChanged: (PlayerSettings) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -71,23 +72,27 @@ fun PlayerSettingsScreen(
         loaded = true
     }
     LaunchedEffect(settings, loaded) {
-        if (loaded) PlayerSettingsManager.save(context, settings)
+        if (loaded) {
+            PlayerSettingsManager.save(context, settings)
+            onSettingsChanged(settings)
+        }
     }
     DisposableEffect(controller) {
         if (controller == null) return@DisposableEffect onDispose { }
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                val metadata = player.currentMediaItem?.mediaMetadata
-                trackTitle = metadata?.title?.toString()?.takeIf { it.isNotBlank() } ?: "Название трека"
-                trackArtist = metadata?.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Исполнитель"
-                artwork = metadata?.artworkUri?.toString()
-                isPlaying = player.isPlaying
-                duration = player.duration.coerceAtLeast(0L)
-                currentPosition = player.currentPosition.coerceAtLeast(0L)
-            }
+        fun updatePreview() {
+            val metadata = controller.currentMediaItem?.mediaMetadata
+            trackTitle = metadata?.title?.toString()?.takeIf { it.isNotBlank() } ?: "Название трека"
+            trackArtist = metadata?.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Исполнитель"
+            artwork = metadata?.artworkUri?.toString()
+            isPlaying = controller.isPlaying
+            duration = controller.duration.coerceAtLeast(0L)
+            currentPosition = controller.currentPosition.coerceAtLeast(0L)
         }
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) = updatePreview()
+        }
+        updatePreview()
         controller.addListener(listener)
-        listener.onEvents(controller, Player.Events(emptySet()))
         onDispose { controller.removeListener(listener) }
     }
     LaunchedEffect(controller, isPlaying) {
