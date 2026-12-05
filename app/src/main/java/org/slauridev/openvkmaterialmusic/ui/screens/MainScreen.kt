@@ -3550,8 +3550,9 @@ private fun FullScreenPlayer(
                         .padding(vertical = 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val coverSwipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
                     val coverSwipeModifier = if (settings.swipeCoverToChangeTrack) {
-                        Modifier.pointerInput(controller, settings.swipeCoverToChangeTrack) {
+                        Modifier.pointerInput(controller, coverSwipeThreshold) {
                             var dragDistance = 0f
                             detectHorizontalDragGestures(
                                 onHorizontalDrag = { change, dragAmount ->
@@ -3559,9 +3560,8 @@ private fun FullScreenPlayer(
                                     dragDistance += dragAmount
                                 },
                                 onDragEnd = {
-                                    val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
-                                    if (dragDistance <= -threshold) controller.seekToNextMediaItem()
-                                    if (dragDistance >= threshold) controller.seekToPreviousMediaItem()
+                                    if (dragDistance <= -coverSwipeThreshold) controller.seekToNextMediaItem()
+                                    if (dragDistance >= coverSwipeThreshold) controller.seekToPreviousMediaItem()
                                     dragDistance = 0f
                                 },
                                 onDragCancel = { dragDistance = 0f }
