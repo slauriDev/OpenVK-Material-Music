@@ -3724,22 +3724,24 @@ private fun FullScreenPlayer(
                             )
                         }
 
-                        // Exact endpoint marker; no extra horizontal offset.
-                        Box(
-                            modifier = Modifier
-                                .width(maxWidth * animatedProgress.coerceIn(0f, 1f))
-                                .fillMaxHeight()
-                                .align(Alignment.CenterStart),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
+                        if (settings.fullscreenProgress != "none" && settings.fullscreenProgress != "ring") {
+                            // Exact endpoint marker; no extra horizontal offset.
                             Box(
                                 modifier = Modifier
-                                    .width(6.dp)
-                                    .height(36.dp)
-                                    .offset(x = 4.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(colors.primary)
-                            )
+                                    .width(maxWidth * animatedProgress.coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .align(Alignment.CenterStart),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(6.dp)
+                                        .height(36.dp)
+                                        .offset(x = 4.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(colors.primary)
+                                )
+                            }
                         }
 
                         Slider(
