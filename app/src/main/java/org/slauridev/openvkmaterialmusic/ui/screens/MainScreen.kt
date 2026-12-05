@@ -2367,21 +2367,8 @@ private fun MiniPlayer(
 
     val colors = MaterialTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val miniCorner by animateDpAsState(
-        targetValue = when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "mini_player_corner"
-    )
-    val miniCoverCorner by animateDpAsState(
-        targetValue = when (settings.miniCoverStyle) { "circle" -> 24.dp; else -> 16.dp },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "mini_cover_corner"
-    )
-    val miniActionsCorner by animateDpAsState(
-        targetValue = if (settings.miniActionsStyle == "island") 24.dp else 0.dp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "mini_actions_corner"
-    )
+    val miniCorner = 28.dp
+    val miniCoverCorner = 16.dp
 
     val indicatorStroke = remember(density) {
         with(density) {
@@ -2410,14 +2397,12 @@ private fun MiniPlayer(
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (settings.miniCoverStyle != "hidden") {
-                TrackCover(
+            TrackCover(
                     imageUrl = metadata.artworkUri?.toString(),
                     size = 48.dp,
                     shape = RoundedCornerShape(miniCoverCorner)
                 )
-                Spacer(Modifier.width(10.dp))
-            }
+            Spacer(Modifier.width(10.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -2442,11 +2427,7 @@ private fun MiniPlayer(
                 )
             }
 
-            AnimatedVisibility(visible = settings.miniActionsVisible) {
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(miniActionsCorner))
-                    .background(if (settings.miniActionsStyle == "island") colors.onPrimaryContainer.copy(alpha = 0.08f) else Color.Transparent),
                 verticalAlignment = Alignment.CenterVertically
             ) {
             IconButton(
@@ -2530,7 +2511,6 @@ private fun MiniPlayer(
                 )
             }
             }
-            }
         }
 
         when (settings.miniProgress) {
@@ -2545,7 +2525,7 @@ private fun MiniPlayer(
                     .border(
                         width = 2.dp,
                         color = colors.onPrimaryContainer.copy(alpha = 0.28f + animatedProgress * 0.72f),
-                        shape = RoundedCornerShape(when (settings.miniShape) { "pill" -> 50.dp; "square" -> 8.dp; else -> 28.dp })
+                        shape = RoundedCornerShape(miniCorner)
                     )
             )
         }
