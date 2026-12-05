@@ -2369,6 +2369,11 @@ private fun MiniPlayer(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "mini_cover_corner"
     )
+    val miniActionsCorner by animateDpAsState(
+        targetValue = if (settings.miniActionsStyle == "island") 24.dp else 0.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "mini_actions_corner"
+    )
 
     val indicatorStroke = remember(density) {
         with(density) {
@@ -2431,7 +2436,7 @@ private fun MiniPlayer(
 
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(if (settings.miniActionsStyle == "island") 24.dp else 0.dp))
+                    .clip(RoundedCornerShape(miniActionsCorner))
                     .background(if (settings.miniActionsStyle == "island") colors.onPrimaryContainer.copy(alpha = 0.08f) else Color.Transparent),
                 verticalAlignment = Alignment.CenterVertically
             ) {
