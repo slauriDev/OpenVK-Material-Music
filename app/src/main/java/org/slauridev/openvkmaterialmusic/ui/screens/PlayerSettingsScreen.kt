@@ -152,17 +152,9 @@ fun PlayerSettingsScreen(
                 when (tab) {
                     PlayerSettingsTab.COVER -> {
                         SettingsSection("Обложка") {
-                            Text("Карточка", color = colors.onSurfaceVariant)
-                            Text("Размер 100%  ·  Скругление 48 dp", style = MaterialTheme.typography.titleMedium)
                             SettingSwitch("Листать треки обложкой", settings.swipeCoverToChangeTrack) {
                                 settings = settings.copy(swipeCoverToChangeTrack = it)
                             }
-                        }
-                        SettingsSection("Цвета") {
-                            ChoiceRow(listOf("Из обложки", "Из темы"), if (settings.progressColor == "cover") "Из обложки" else "Из темы") {
-                                settings = settings.copy(progressColor = if (it == "Из обложки") "cover" else "theme")
-                            }
-                            Text("Фон всегда использует градиент", color = colors.onSurfaceVariant)
                         }
                     }
                     PlayerSettingsTab.ELEMENTS -> {
@@ -263,6 +255,7 @@ private fun PlayerPreview(
             }
             Text(
                 title,
+                color = colors.primary,
                 style = when (settings.titleSize) {
                     "small" -> MaterialTheme.typography.titleSmall
                     "large" -> MaterialTheme.typography.headlineSmall
