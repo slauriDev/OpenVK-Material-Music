@@ -13,7 +13,7 @@ data class PlayerSettings(
     val swipeCoverToChangeTrack: Boolean = true,
     val titleAlignment: String = "center",
     val titleSize: String = "medium",
-    val fullscreenProgress: String = "wave",
+    val fullscreenProgress: String = "ring",
     val progressColor: String = "cover",
     val controlsSize: String = "normal",
     val shuffleRepeatVisible: Boolean = true,
