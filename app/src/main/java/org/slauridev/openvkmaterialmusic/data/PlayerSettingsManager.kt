@@ -20,7 +20,8 @@ data class PlayerSettings(
     val miniCoverStyle: String = "rounded",
     val miniShape: String = "rounded",
     val miniProgress: String = "wave",
-    val miniActionsStyle: String = "buttons"
+    val miniActionsStyle: String = "buttons",
+    val miniActionsVisible: Boolean = true
 )
 
 object PlayerSettingsManager {
@@ -35,6 +36,7 @@ object PlayerSettingsManager {
     private val miniShape = stringPreferencesKey("mini_shape")
     private val miniProgress = stringPreferencesKey("mini_progress")
     private val miniActionsStyle = stringPreferencesKey("mini_actions_style")
+    private val miniActionsVisible = booleanPreferencesKey("mini_actions_visible")
 
     suspend fun load(context: Context): PlayerSettings {
         val p = context.playerSettingsStore.data.first()
@@ -49,7 +51,8 @@ object PlayerSettingsManager {
             miniCoverStyle = p[miniCoverStyle] ?: "rounded",
             miniShape = p[miniShape] ?: "rounded",
             miniProgress = p[miniProgress] ?: "wave",
-            miniActionsStyle = p[miniActionsStyle] ?: "buttons"
+            miniActionsStyle = p[miniActionsStyle] ?: "buttons",
+            miniActionsVisible = p[miniActionsVisible] ?: true
         )
     }
 
@@ -66,6 +69,7 @@ object PlayerSettingsManager {
             p[miniShape] = value.miniShape
             p[miniProgress] = value.miniProgress
             p[miniActionsStyle] = value.miniActionsStyle
+            p[miniActionsVisible] = value.miniActionsVisible
         }
     }
 
