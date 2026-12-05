@@ -3222,7 +3222,7 @@ private fun FullScreenPlayer(
     val isSavedAudio = mediaKey in savedAudioKeys
     val colors = MaterialTheme.colorScheme
     val waveStroke = Stroke(
-        width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() },
+        width = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() },
         cap = StrokeCap.Round
     )
 
@@ -3391,7 +3391,25 @@ private fun FullScreenPlayer(
         color = colors.surface,
         contentColor = colors.onSurface
     ) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                colors.primary,
+                                colors.primary.copy(alpha = 0.65f),
+                                colors.background
+                            )
+                        )
+                    )
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 20.dp, top = 0.dp, end = 20.dp, bottom = 112.dp),
@@ -3533,7 +3551,7 @@ private fun FullScreenPlayer(
                             stroke = waveStroke,
                             trackStroke = waveStroke,
                             gapSize = 0.dp,
-                            amplitude = { if (isPlaying) 0.9f else 0f },
+                            amplitude = { if (isPlaying) 0.62f else 0f },
                             wavelength = 20.dp,
                             waveSpeed = if (isPlaying) 20.dp else 0.dp
                         )
@@ -3889,11 +3907,11 @@ private fun FullScreenPlayer(
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        if (upcomingIndices.isEmpty() && playedIndices.isEmpty()) {
+                        val queueIndices = playedIndices + listOf(currentIndex).filter { it in 0 until queueCount } + upcomingIndices
+                        if (queueIndices.isEmpty()) {
                             Text("Нет следующих треков", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
                                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                         } else {
-                            val queueIndices = playedIndices + upcomingIndices
                             LazyColumn(
                                 state = queueListState,
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
@@ -3906,6 +3924,7 @@ private fun FullScreenPlayer(
                                 ) { index ->
                                     val queueItem = controller.getMediaItemAt(index)
                                     val isAlreadyPlayed = index in playedIndices
+                                    val isCurrentlyPlaying = index == currentIndex
                                     val queueMetadata = queueItem.mediaMetadata
                                     val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный трек"
                                     val queueArtist = queueMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный исполнитель"
@@ -3926,7 +3945,7 @@ private fun FullScreenPlayer(
                                                 }
                                             }
                                             .pointerInput(queueItem.mediaId, shuffleEnabled) {
-                                                if (!shuffleEnabled && !isAlreadyPlayed) {
+                                                if (!shuffleEnabled && !isAlreadyPlayed && !isCurrentlyPlaying) {
                                                     detectDragGesturesAfterLongPress(
                                                         onDragStart = {
                                                             draggedQueueMediaId = queueItem.mediaId
@@ -3977,10 +3996,20 @@ private fun FullScreenPlayer(
                                                 }
                                             },
                                         shape = MaterialTheme.shapes.large,
-                                        color = colors.surfaceContainer
+                                        color = if (isCurrentlyPlaying) {
+                                            colors.primaryContainer.copy(alpha = 0.34f)
+                                        } else {
+                                            colors.surfaceContainer
+                                        }
                                     ) {
                                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            TrackCover(imageUrl = queueMetadata.artworkUri?.toString(), size = 52.dp, shape = RoundedCornerShape(14.dp))
+                                            TrackCover(
+                                                imageUrl = queueMetadata.artworkUri?.toString(),
+                                                size = 52.dp,
+                                                shape = RoundedCornerShape(14.dp),
+                                                isCurrentTrack = isCurrentlyPlaying,
+                                                showPlayingBars = isCurrentlyPlaying && isPlaying
+                                            )
                                             Spacer(Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(queueTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
