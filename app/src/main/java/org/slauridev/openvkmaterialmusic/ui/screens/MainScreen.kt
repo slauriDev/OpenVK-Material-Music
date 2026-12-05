@@ -3325,78 +3325,58 @@ private fun FullScreenPlayer(
         if (previousPressed) {
             delay(50)
             previousExpanded = true
-        } else {
-            previousExpanded = false
-        }
+        } else previousExpanded = false
     }
-
     LaunchedEffect(playPressed) {
         if (playPressed) {
             delay(50)
             playExpanded = true
-        } else {
-            playExpanded = false
-        }
+        } else playExpanded = false
     }
-
     LaunchedEffect(nextPressed) {
         if (nextPressed) {
             delay(50)
             nextExpanded = true
-        } else {
-            nextExpanded = false
-        }
+        } else nextExpanded = false
     }
 
-    val morphSpec = tween<Dp>(
-        durationMillis = 380,
-        easing = FastOutSlowInEasing
+    // One spring drives the whole control group so neighboring buttons
+    // change size in sync instead of running unrelated width animations.
+    val morphProgress by animateFloatAsState(
+        targetValue = if (previousExpanded || playExpanded || nextExpanded) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "controls_morph_progress"
     )
-    val previousWidth by animateDpAsState(
-        targetValue = when {
-            playExpanded -> 48.dp
-            previousExpanded -> 64.dp
-            else -> 56.dp
-        },
-        animationSpec = morphSpec,
-        label = "previous_width"
-    )
-    val playWidth by animateDpAsState(
-        targetValue = when {
-            playExpanded -> if (!isPlaying) 112.dp else 108.dp
-            previousExpanded || nextExpanded ->
-                if (!isPlaying) 88.dp else 84.dp
-            !isPlaying -> 96.dp
-            else -> 92.dp
-        },
-        animationSpec = morphSpec,
-        label = "play_width"
-    )
-    val nextWidth by animateDpAsState(
-        targetValue = when {
-            playExpanded -> 48.dp
-            nextExpanded -> 64.dp
-            else -> 56.dp
-        },
-        animationSpec = morphSpec,
-        label = "next_width"
-    )
-    val previousCorner by animateDpAsState(
-        targetValue = if (previousExpanded) 18.dp else 28.dp,
-        animationSpec = morphSpec, label = "previous_corner"
-    )
-    val nextCorner by animateDpAsState(
-        targetValue = if (nextExpanded) 18.dp else 28.dp,
-        animationSpec = morphSpec, label = "next_corner"
-    )
-    val playCorner by animateDpAsState(
-        targetValue = when { playExpanded -> 24.dp; isPlaying -> 28.dp; else -> 48.dp },
-        animationSpec = morphSpec, label = "play_corner"
-    )
-    val playHeight by animateDpAsState(
-        targetValue = when { playExpanded -> 104.dp; !isPlaying -> 96.dp; else -> 88.dp },
-        animationSpec = morphSpec, label = "play_height"
-    )
+    val previousWidth = when {
+        playExpanded -> 56.dp - 8.dp * morphProgress
+        previousExpanded -> 56.dp + 8.dp * morphProgress
+        else -> 56.dp
+    }
+    val playWidth = when {
+        playExpanded -> 92.dp + 18.dp * morphProgress
+        previousExpanded || nextExpanded -> 92.dp - 8.dp * morphProgress
+        else -> 92.dp
+    }
+    val nextWidth = when {
+        playExpanded -> 56.dp - 8.dp * morphProgress
+        nextExpanded -> 56.dp + 8.dp * morphProgress
+        else -> 56.dp
+    }
+    val previousCorner = 28.dp - 8.dp * morphProgress
+    val nextCorner = 28.dp - 8.dp * morphProgress
+    val playCorner = when {
+        playExpanded -> 28.dp - 4.dp * morphProgress
+        !isPlaying -> 48.dp
+        else -> 28.dp
+    }
+    val playHeight = when {
+        playExpanded -> 88.dp + 16.dp * morphProgress
+        !isPlaying -> 96.dp
+        else -> 88.dp
+    }
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else {
