@@ -22,6 +22,7 @@ import androidx.compose.animation.slideInVertically
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -2916,6 +2917,7 @@ private fun ExplicitBadge() {
 private fun TrackCover(
     imageUrl: String?,
     size: Dp,
+    modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
     fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.MusicNote,
     isCurrentTrack: Boolean = false,
@@ -2925,7 +2927,7 @@ private fun TrackCover(
     var imageFailed by remember(imageUrl) { mutableStateOf(false) }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(size)
             .clip(shape)
             .background(colors.surfaceContainerHigh),
@@ -3548,10 +3550,29 @@ private fun FullScreenPlayer(
                         .padding(vertical = 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val coverSwipeModifier = if (settings.swipeCoverToChangeTrack) {
+                        Modifier.pointerInput(controller, settings.swipeCoverToChangeTrack) {
+                            var dragDistance = 0f
+                            detectHorizontalDragGestures(
+                                onHorizontalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDistance += dragAmount
+                                },
+                                onDragEnd = {
+                                    val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+                                    if (dragDistance <= -threshold) controller.seekToNextMediaItem()
+                                    if (dragDistance >= threshold) controller.seekToPreviousMediaItem()
+                                    dragDistance = 0f
+                                },
+                                onDragCancel = { dragDistance = 0f }
+                            )
+                        }
+                    } else Modifier
                     TrackCover(
                         imageUrl = metadata.artworkUri?.toString(),
                         size = minOf(maxWidth - 24.dp, coverSize),
-                        shape = RoundedCornerShape(48.dp)
+                        shape = RoundedCornerShape(48.dp),
+                        modifier = coverSwipeModifier
                     )
                 }
             }
