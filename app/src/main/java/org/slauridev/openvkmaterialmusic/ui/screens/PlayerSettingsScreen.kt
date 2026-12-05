@@ -93,7 +93,7 @@ fun PlayerSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             SettingsSection("Название") {
-                Text("Выравнивание", color = colors.primary)
+                Text("Выравнивание", color = colors.onSurface)
                 ChoiceRow(
                     listOf("Слева", "По центру"),
                     if (settings.titleAlignment == "start") "Слева" else "По центру"
@@ -101,7 +101,7 @@ fun PlayerSettingsScreen(
                     settings = settings.copy(titleAlignment = if (it == "Слева") "start" else "center")
                 }
 
-                Text("Размер", color = colors.primary)
+                Text("Размер", color = colors.onSurface)
                 ChoiceRow(
                     listOf("Мелкое", "Среднее", "Крупное"),
                     mapOf("small" to "Мелкое", "medium" to "Среднее", "large" to "Крупное")[settings.titleSize] ?: "Среднее"
@@ -192,7 +192,7 @@ private fun SettingSwitch(
             label,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.onSurface
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -260,7 +260,7 @@ private fun MorphingSegmentedRow(
                         Text(
                             option,
                             style = MaterialTheme.typography.labelLarge,
-                            color = colors.primary,
+                            color = colors.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
