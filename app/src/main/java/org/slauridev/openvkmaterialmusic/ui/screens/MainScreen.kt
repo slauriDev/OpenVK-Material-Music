@@ -3391,28 +3391,39 @@ private fun FullScreenPlayer(
         color = colors.surface,
         contentColor = colors.onSurface
     ) {
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .background(colors.background)
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(maxHeight * 0.56f)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    colors.primary.copy(alpha = 0.28f),
-                                    colors.primary.copy(alpha = 0.14f),
-                                    colors.background
-                                )
+            val compactLayout = maxHeight < 680.dp
+            val playerSectionSpacing = when {
+                maxHeight < 600.dp -> 8.dp
+                maxHeight < 720.dp -> 10.dp
+                else -> 14.dp
+            }
+            val coverSize = minOf(
+                maxWidth - 24.dp,
+                (maxHeight * 0.38f).coerceIn(176.dp, 360.dp)
+            )
+            val actionButtonHeight = if (compactLayout) 48.dp else 56.dp
+            val actionIconSize = if (compactLayout) 18.dp else 20.dp
+
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(maxHeight * 0.56f)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                colors.primary.copy(alpha = 0.28f),
+                                colors.primary.copy(alpha = 0.14f),
+                                colors.background
                             )
                         )
-                )
-            }
+                    )
+            )
             Box(
                 Modifier
                     .fillMaxSize()
@@ -3420,14 +3431,19 @@ private fun FullScreenPlayer(
             ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, top = 0.dp, end = 20.dp, bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    top = 0.dp,
+                    end = 20.dp,
+                    bottom = if (compactLayout) 100.dp else 112.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(playerSectionSpacing)
             ) {
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
+                        .height(if (compactLayout) 48.dp else 56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onClose) {
@@ -3455,7 +3471,7 @@ private fun FullScreenPlayer(
                 ) {
                     TrackCover(
                         imageUrl = metadata.artworkUri?.toString(),
-                        size = minOf(maxWidth - 24.dp, 360.dp),
+                        size = minOf(maxWidth - 24.dp, coverSize),
                         shape = RoundedCornerShape(32.dp)
                     )
                 }
@@ -3750,7 +3766,7 @@ private fun FullScreenPlayer(
             )
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = if (compactLayout) 8.dp else 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -3760,7 +3776,7 @@ private fun FullScreenPlayer(
                         showLyricsSheet = false
                         showQueueSheet = false
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(actionButtonHeight),
                     shape = RoundedCornerShape(
                         topStart = effectsCorner,
                         bottomStart = effectsCorner,
@@ -3772,9 +3788,9 @@ private fun FullScreenPlayer(
                     shadowElevation = 6.dp
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Эффекты", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text("Эффекты", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
                 Surface(
@@ -3783,16 +3799,16 @@ private fun FullScreenPlayer(
                         showEffectsSheet = false
                         showQueueSheet = false
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(actionButtonHeight),
                     shape = RoundedCornerShape(lyricsCorner),
                     color = if (showLyricsSheet) colors.primary else colors.surfaceContainerHigh,
                     contentColor = if (showLyricsSheet) colors.onPrimary else colors.onSurface,
                     shadowElevation = 6.dp
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Subtitles, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Текст", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text("Текст", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
                 Surface(
@@ -3801,7 +3817,7 @@ private fun FullScreenPlayer(
                         showEffectsSheet = false
                         showLyricsSheet = false
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(actionButtonHeight),
                     shape = RoundedCornerShape(
                         topStart = 6.dp,
                         bottomStart = 6.dp,
@@ -3813,9 +3829,9 @@ private fun FullScreenPlayer(
                     shadowElevation = 6.dp
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Далее", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text("Далее", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
             }
