@@ -206,27 +206,19 @@ fun PlayerSettingsScreen(
                         }
                     }
                     PlayerSettingsTab.MINI -> {
-                        SettingsSection("Обложка") {
-                            ChoiceRow(listOf("Скруглённая", "Круглая", "Скрыта"), mapOf("rounded" to "Скруглённая", "circle" to "Круглая", "hidden" to "Скрыта")[settings.miniCoverStyle] ?: "Скруглённая") {
-                                settings = settings.copy(miniCoverStyle = mapOf("Скруглённая" to "rounded", "Круглая" to "circle", "Скрыта" to "hidden")[it] ?: "rounded")
-                            }
-                        }
-                        SettingsSection("Форма") {
-                            ChoiceRow(listOf("Скруглённая", "Пилюля", "Строгая"), mapOf("rounded" to "Скруглённая", "pill" to "Пилюля", "square" to "Строгая")[settings.miniShape] ?: "Скруглённая") {
-                                settings = settings.copy(miniShape = mapOf("Скруглённая" to "rounded", "Пилюля" to "Пилюля", "Строгая" to "Строгая")[it] ?: "rounded")
-                            }
-                        }
-                        SettingsSection("Прогресс") {
-                            ChoiceRow(listOf("Волна", "Полоса", "Контур"), mapOf("wave" to "Волна", "line" to "Полоса", "outline" to "Контур")[settings.miniProgress] ?: "Волна") {
-                                settings = settings.copy(miniProgress = mapOf("Волна" to "wave", "Полоса" to "line", "Контур" to "outline")[it] ?: "wave")
-                            }
-                        }
                         SettingsSection("Действия") {
-                            SettingSwitch("Показывать действия", settings.miniActionsVisible) {
-                                settings = settings.copy(miniActionsVisible = it)
-                            }
-                            ChoiceRow(listOf("Кнопки", "Островок"), if (settings.miniActionsStyle == "island") "Островок" else "Кнопки") {
-                                settings = settings.copy(miniActionsStyle = if (it == "Островок") "island" else "buttons")
+                            Text("Отображение прогресса", color = colors.onSurfaceVariant)
+                            ChoiceRow(
+                                listOf("Волна", "Полоса", "Контур"),
+                                mapOf("wave" to "Волна", "line" to "Полоса", "outline" to "Контур")[settings.miniProgress] ?: "Волна"
+                            ) {
+                                settings = settings.copy(
+                                    miniProgress = mapOf(
+                                        "Волна" to "wave",
+                                        "Полоса" to "line",
+                                        "Контур" to "outline"
+                                    )[it] ?: "wave"
+                                )
                             }
                         }
                     }
