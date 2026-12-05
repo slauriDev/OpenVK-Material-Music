@@ -300,6 +300,49 @@ class OpenVkApiClient(
         }
     }
     
+    suspend fun addAudio(
+        accessToken: String,
+        ownerId: Long,
+        audioId: Long
+    ): Result<Unit> = performAudioAction("audio.add", accessToken, ownerId, audioId)
+
+    suspend fun deleteAudio(
+        accessToken: String,
+        ownerId: Long,
+        audioId: Long
+    ): Result<Unit> = performAudioAction("audio.delete", accessToken, ownerId, audioId)
+
+    private suspend fun performAudioAction(
+        method: String,
+        accessToken: String,
+        ownerId: Long,
+        audioId: Long
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment(method)
+                .addQueryParameter("owner_id", ownerId.toString())
+                .addQueryParameter("audio_id", audioId.toString())
+                .addQueryParameter("access_token", accessToken)
+                .build()
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(ApiException("Некорректный ответ аудио API"))
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(ApiException(parseError(json, body)))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(ApiException("Ошибка изменения медиатеки: ${e.message ?: "неизвестная ошибка"}", cause = e))
+        }
+    }
+
     suspend fun getAlbums(
         accessToken: String,
         count: Int = 10

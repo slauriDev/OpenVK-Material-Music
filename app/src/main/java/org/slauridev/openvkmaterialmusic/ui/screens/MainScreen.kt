@@ -65,6 +65,8 @@ import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
@@ -148,6 +150,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.media3.common.Player
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class MainTab(
     val title: String,
@@ -194,6 +197,28 @@ fun MainScreen(
 
     var mediaController by remember {
         mutableStateOf<MediaController?>(null)
+    }
+    var currentMediaId by remember { mutableStateOf<String?>(null) }
+    var playerIsPlaying by remember { mutableStateOf(false) }
+
+    DisposableEffect(mediaController) {
+        val controller = mediaController
+        if (controller == null) {
+            currentMediaId = null
+            playerIsPlaying = false
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    currentMediaId = player.currentMediaItem?.mediaId
+                    playerIsPlaying = player.isPlaying
+                }
+            }
+            currentMediaId = controller.currentMediaItem?.mediaId
+            playerIsPlaying = controller.isPlaying
+            controller.addListener(listener)
+            onDispose { controller.removeListener(listener) }
+        }
     }
     
     val controllerFuture = remember(context) {
@@ -472,7 +497,9 @@ fun MainScreen(
                                 },
                                 mediaController = mediaController,
                                 accessToken = accessToken,
-                                instanceUrl = instanceUrl
+                                instanceUrl = instanceUrl,
+                                currentMediaId = currentMediaId,
+                                playerIsPlaying = playerIsPlaying
                             )
                             MainTab.SEARCH -> SearchScreen()
                             MainTab.LIBRARY -> LibraryScreen()
@@ -484,6 +511,8 @@ fun MainScreen(
                     mediaController?.let { controller ->
                         FullScreenPlayer(
                             controller = controller,
+                            accessToken = accessToken,
+                            instanceUrl = instanceUrl,
                             onClose = {
                                 showFullPlayer = false
                             }
@@ -1800,7 +1829,9 @@ private fun HomeScreen(
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
     accessToken: String?,
     instanceUrl: String?,
-    mediaController: MediaController?
+    mediaController: MediaController?,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean
 ) {
     val context = LocalContext.current
 
@@ -2016,6 +2047,8 @@ private fun HomeScreen(
                 isLoading = isLoadingAllTracks,
                 hasMore = hasMoreAllTracks,
                 error = allTracksError,
+                currentMediaId = currentMediaId,
+                playerIsPlaying = playerIsPlaying,
                 onBack = {
                     onAllTracksVisibilityChanged(false)
                 },
@@ -2059,6 +2092,8 @@ private fun HomeScreen(
                     RecentTracksSection(
                         tracks = tracks,
                         isLoading = isLoading,
+                        currentMediaId = currentMediaId,
+                        playerIsPlaying = playerIsPlaying,
                         onShuffle = {
                             val shuffledTracks = tracks.shuffled()
                             val controller = mediaController
@@ -2444,6 +2479,8 @@ private fun AllTracksScreen(
     isLoading: Boolean,
     hasMore: Boolean,
     error: String?,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
     onBack: () -> Unit,
     onTrackClick: (OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit
@@ -2548,6 +2585,8 @@ private fun AllTracksScreen(
         ) { track ->
             RecentTrackItem(
                 track = track,
+                currentMediaId = currentMediaId,
+                playerIsPlaying = playerIsPlaying,
                 onClick = { onTrackClick(track) },
                 onMenu = { onTrackMenu(track) }
             )
@@ -2636,6 +2675,8 @@ private fun HomeSectionHeader(
 private fun RecentTracksSection(
     tracks: List<OpenVkAudio>,
     isLoading: Boolean,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
     onShuffle: () -> Unit,
     onOpenAll: () -> Unit,
     onTrackClick: (OpenVkAudio) -> Unit,
@@ -2694,6 +2735,8 @@ private fun RecentTracksSection(
                             group.forEach { track ->
                                 RecentTrackItem(
                                     track = track,
+                                    currentMediaId = currentMediaId,
+                                    playerIsPlaying = playerIsPlaying,
                                     onClick = { onTrackClick(track) },
                                     onMenu = { onTrackMenu(track) }
                                 )
@@ -2709,22 +2752,30 @@ private fun RecentTracksSection(
 @Composable
 private fun RecentTrackItem(
     track: OpenVkAudio,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
     onClick: () -> Unit,
     onMenu: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val isCurrentTrack = currentMediaId == "${track.ownerId}_${track.id}"
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(68.dp)
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isCurrentTrack) colors.primaryContainer.copy(alpha = 0.34f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         TrackCover(
             imageUrl = track.coverUrl,
             size = 60.dp,
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(12.dp),
+            isCurrentTrack = isCurrentTrack,
+            showPlayingBars = isCurrentTrack && playerIsPlaying
         )
 
         Spacer(Modifier.width(10.dp))
@@ -2795,7 +2846,9 @@ private fun TrackCover(
     imageUrl: String?,
     size: Dp,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
-    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.MusicNote
+    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.MusicNote,
+    isCurrentTrack: Boolean = false,
+    showPlayingBars: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     var imageFailed by remember(imageUrl) { mutableStateOf(false) }
@@ -2822,6 +2875,48 @@ private fun TrackCover(
                 modifier = Modifier.fillMaxSize(),
                 onError = { imageFailed = true }
             )
+        }
+
+        if (isCurrentTrack) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
+        }
+        if (showPlayingBars) {
+            val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "track_playing_bars")
+            val barOne by transition.animateFloat(
+                initialValue = 0.3f, targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(420),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ), label = "playing_bar_one"
+            )
+            val barTwo by transition.animateFloat(
+                initialValue = 1f, targetValue = 0.35f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(520),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ), label = "playing_bar_two"
+            )
+            val barThree by transition.animateFloat(
+                initialValue = 0.45f, targetValue = 0.95f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(360),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ), label = "playing_bar_three"
+            )
+            Row(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(barOne, barTwo, barThree).forEach { level ->
+                    Box(
+                        Modifier.width(4.dp)
+                            .height(10.dp + 20.dp * level)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                    )
+                }
+            }
         }
     }
 }
@@ -3009,8 +3104,32 @@ private fun LibraryScreen() {
 @Composable
 private fun FullScreenPlayer(
     controller: MediaController,
+    accessToken: String?,
+    instanceUrl: String?,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
+    val playerScope = rememberCoroutineScope()
+    var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
+    var favoriteUpdateInProgress by remember { mutableStateOf(false) }
+
+    LaunchedEffect(accessToken, instanceUrl) {
+        savedAudioKeys = emptySet()
+        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) return@LaunchedEffect
+        val api = OpenVkApiClient(instanceUrl)
+        var offset = 0
+        val loaded = mutableSetOf<String>()
+        while (true) {
+            val result = api.getRecentAudio(accessToken, count = 20, offset = offset)
+            val page = result.getOrNull() ?: break
+            if (page.isEmpty()) break
+            val before = loaded.size
+            page.forEach { loaded.add("${it.ownerId}_${it.id}") }
+            savedAudioKeys = loaded.toSet()
+            offset += page.size
+            if (page.size < 20 || loaded.size == before) break
+        }
+    }
     var currentMediaItem by remember(controller) {
         mutableStateOf(controller.currentMediaItem)
     }
@@ -3095,6 +3214,11 @@ private fun FullScreenPlayer(
     val artist = metadata.artist?.toString()
         ?.takeIf { it.isNotBlank() }
         ?: "Неизвестный исполнитель"
+    val mediaKey = mediaItem.mediaId
+    val currentAudioParts = mediaKey.split("_")
+    val currentOwnerId = currentAudioParts.getOrNull(0)?.toLongOrNull()
+    val currentAudioId = currentAudioParts.getOrNull(1)?.toLongOrNull()
+    val isSavedAudio = mediaKey in savedAudioKeys
     val colors = MaterialTheme.colorScheme
     val waveStroke = Stroke(
         width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() },
@@ -3200,6 +3324,32 @@ private fun FullScreenPlayer(
         label = "full_player_wavy_progress"
     )
 
+    val playedIndices = remember(queueCount, currentIndex, shuffleEnabled, queueRevision) {
+        if (queueCount <= 1 || currentIndex !in 0 until queueCount) {
+            emptyList()
+        } else if (!shuffleEnabled) {
+            (0 until currentIndex).toList()
+        } else {
+            val timeline = controller.currentTimeline
+            val visited = mutableSetOf(currentIndex)
+            val previous = mutableListOf<Int>()
+            var previousIndex = timeline.getPreviousWindowIndex(
+                currentIndex, Player.REPEAT_MODE_OFF, true
+            )
+            while (
+                previousIndex in 0 until queueCount &&
+                visited.add(previousIndex) &&
+                previous.size < queueCount - 1
+            ) {
+                previous.add(previousIndex)
+                previousIndex = timeline.getPreviousWindowIndex(
+                    previousIndex, Player.REPEAT_MODE_OFF, true
+                )
+            }
+            previous.asReversed()
+        }
+    }
+
     val upcomingIndices = remember(queueCount, currentIndex, shuffleEnabled, queueRevision) {
         if (queueCount <= 1 || currentIndex !in 0 until queueCount) {
             emptyList()
@@ -3291,20 +3441,67 @@ private fun FullScreenPlayer(
                         .padding(top = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = artist,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = artist,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        val favoriteShape = RoundedCornerShape(14.dp)
+                        Surface(
+                            onClick = {
+                                if (favoriteUpdateInProgress || accessToken.isNullOrBlank() ||
+                                    instanceUrl.isNullOrBlank() || currentOwnerId == null || currentAudioId == null
+                                ) return@Surface
+                                favoriteUpdateInProgress = true
+                                playerScope.launch {
+                                    val api = OpenVkApiClient(instanceUrl)
+                                    val result = if (isSavedAudio) {
+                                        api.deleteAudio(accessToken, currentOwnerId, currentAudioId)
+                                    } else {
+                                        api.addAudio(accessToken, currentOwnerId, currentAudioId)
+                                    }
+                                    result.onSuccess {
+                                        savedAudioKeys = if (isSavedAudio) {
+                                            savedAudioKeys - mediaKey
+                                        } else {
+                                            savedAudioKeys + mediaKey
+                                        }
+                                    }.onFailure { error ->
+                                        Toast.makeText(context, error.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
+                                    }
+                                    favoriteUpdateInProgress = false
+                                }
+                            },
+                            modifier = Modifier.size(48.dp),
+                            shape = favoriteShape,
+                            color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
+                            contentColor = if (isSavedAudio) colors.primary else colors.onSurfaceVariant,
+                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = if (isSavedAudio) "Удалить из медиатеки" else "Добавить в медиатеку",
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -3691,10 +3888,11 @@ private fun FullScreenPlayer(
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        if (upcomingIndices.isEmpty()) {
+                        if (upcomingIndices.isEmpty() && playedIndices.isEmpty()) {
                             Text("Нет следующих треков", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
                                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                         } else {
+                            val queueIndices = playedIndices + upcomingIndices
                             LazyColumn(
                                 state = queueListState,
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
@@ -3702,10 +3900,11 @@ private fun FullScreenPlayer(
                                 contentPadding = PaddingValues(bottom = 20.dp)
                             ) {
                                 items(
-                                    upcomingIndices,
+                                    queueIndices,
                                     key = { queueIndex -> controller.getMediaItemAt(queueIndex).mediaId }
                                 ) { index ->
                                     val queueItem = controller.getMediaItemAt(index)
+                                    val isAlreadyPlayed = index in playedIndices
                                     val queueMetadata = queueItem.mediaMetadata
                                     val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный трек"
                                     val queueArtist = queueMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный исполнитель"
@@ -3719,10 +3918,14 @@ private fun FullScreenPlayer(
                                             .fillMaxWidth()
                                             .graphicsLayer {
                                                 translationY = if (draggedQueueMediaId == queueItem.mediaId) draggedQueueOffset else 0f
-                                                alpha = if (draggedQueueMediaId == queueItem.mediaId) 0.88f else 1f
+                                                alpha = when {
+                                                    draggedQueueMediaId == queueItem.mediaId -> 0.88f
+                                                    isAlreadyPlayed -> 0.48f
+                                                    else -> 1f
+                                                }
                                             }
                                             .pointerInput(queueItem.mediaId, shuffleEnabled) {
-                                                if (!shuffleEnabled) {
+                                                if (!shuffleEnabled && !isAlreadyPlayed) {
                                                     detectDragGesturesAfterLongPress(
                                                         onDragStart = {
                                                             draggedQueueMediaId = queueItem.mediaId
