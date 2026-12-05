@@ -3712,21 +3712,25 @@ private fun FullScreenPlayer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Fixed edge controls; only the center group changes width.
-                        Surface(
-                            onClick = {
-                                controller.shuffleModeEnabled = !controller.shuffleModeEnabled
-                                shuffleEnabled = controller.shuffleModeEnabled
-                            },
-                            modifier = Modifier.size(48.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (shuffleEnabled) colors.secondaryContainer else Color.Transparent,
-                            contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Shuffle, contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание", modifier = Modifier.size(24.dp))
+                        AnimatedVisibility(visible = settings.shuffleRepeatVisible) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    onClick = {
+                                        controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                                        shuffleEnabled = controller.shuffleModeEnabled
+                                    },
+                                    modifier = Modifier.size(48.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (shuffleEnabled) colors.secondaryContainer else Color.Transparent,
+                                    contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Shuffle, contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание", modifier = Modifier.size(24.dp))
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
                             }
                         }
-                        Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier.weight(1f).height(104.dp),
                             contentAlignment = Alignment.Center
@@ -3779,10 +3783,12 @@ private fun FullScreenPlayer(
                                 }
                             }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Surface(
-                            onClick = {
-                                val nextMode = when (controller.repeatMode) {
+                        AnimatedVisibility(visible = settings.shuffleRepeatVisible) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    onClick = {
+                                        val nextMode = when (controller.repeatMode) {
                                     Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                                     Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                                     else -> Player.REPEAT_MODE_OFF
@@ -3811,6 +3817,8 @@ private fun FullScreenPlayer(
                                             Text("1", style = MaterialTheme.typography.labelSmall, color = colors.onPrimary, fontWeight = FontWeight.Bold)
                                         }
                                     }
+                                }
+                            }
                                 }
                             }
                         }
