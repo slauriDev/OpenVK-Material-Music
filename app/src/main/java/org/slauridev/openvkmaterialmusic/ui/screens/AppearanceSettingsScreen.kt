@@ -178,10 +178,10 @@ private fun AppearanceGroup(title: String, content: @Composable ColumnScope.() -
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(colors.surfaceContainerLow).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        content = content
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.primary)
+        content()
     }
 }
 
