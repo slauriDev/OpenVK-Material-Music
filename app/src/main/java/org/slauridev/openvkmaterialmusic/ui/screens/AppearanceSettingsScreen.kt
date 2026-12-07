@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -232,9 +233,8 @@ private fun AccentCircle(color: Color, iconUrl: String, description: String, sel
         AsyncImage(
             model = iconUrl,
             contentDescription = description,
-            modifier = Modifier.size(27.dp).then(if (enabled) Modifier else Modifier),
-            contentScale = ContentScale.Fit,
-            alpha = if (enabled) 1f else 0.45f
+            modifier = Modifier.size(27.dp).graphicsLayer { alpha = if (enabled) 1f else 0.45f },
+            contentScale = ContentScale.Fit
         )
         if (selected) {
             Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(15.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
