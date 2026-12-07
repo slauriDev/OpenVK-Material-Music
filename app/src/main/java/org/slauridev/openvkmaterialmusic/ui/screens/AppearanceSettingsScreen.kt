@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -32,21 +33,22 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import coil3.compose.AsyncImage
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
 import kotlin.math.atan2
 import kotlin.math.min
 
-private data class AccentPreset(val hex: String, val mark: String, val name: String)
+private data class AccentPreset(val hex: String, val iconUrl: String, val name: String)
 
 private val accentPresets = listOf(
-    AccentPreset("#1DB954", "S", "Spotify"),
-    AccentPreset("#FFEE00", "Я", "Яндекс Музыка"),
-    AccentPreset("#FF0033", "YT", "YouTube Music"),
-    AccentPreset("#FA2D48", "♪", "Apple Music"),
-    AccentPreset("#FF5500", "SC", "SoundCloud"),
-    AccentPreset("#A238FF", "D", "Deezer"),
-    AccentPreset("#0077FF", "VK", "VK Музыка")
+    AccentPreset("#1DB954", "https://img.icons8.ru/?size=100&id=11116&format=png&color=000000", "Spotify"),
+    AccentPreset("#FFEE00", "https://img.icons8.ru/ios_filled/1200/apple-music.jpg", "Яндекс Музыка"),
+    AccentPreset("#FF0033", "https://img.icons8.ru/?size=100&id=DGHVPGM9dSp4&format=png&color=000000", "YouTube Music"),
+    AccentPreset("#FA2D48", "https://img.icons8.ru/?size=100&id=Mw6P3tmWMfOB&format=png&color=000000", "Apple Music"),
+    AccentPreset("#FF5500", "https://img.icons8.ru/?size=100&id=12499&format=png&color=000000", "SoundCloud"),
+    AccentPreset("#A238FF", "https://img.icons8.ru/?size=100&id=38293&format=png&color=000000", "Deezer"),
+    AccentPreset("#0077FF", "https://img.icons8.ru/?size=100&id=38692&format=png&color=000000", "VK Музыка")
 )
 
 @Composable
@@ -132,7 +134,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     items(accentPresets) { preset ->
                         AccentCircle(
                             color = Color(android.graphics.Color.parseColor(preset.hex)),
-                            mark = preset.mark,
+                            iconUrl = preset.iconUrl,
                             description = preset.name,
                             selected = settings.accentHex.equals(preset.hex, true),
                             enabled = !settings.materialYou,
@@ -222,12 +224,18 @@ private fun AppearanceSegmentedRow(options: List<String>, selected: String, onSe
 }
 
 @Composable
-private fun AccentCircle(color: Color, mark: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun AccentCircle(color: Color, iconUrl: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(48.dp).clip(CircleShape).background(color).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(mark, color = (if (color.luminance() > 0.58f) Color.Black else Color.White).copy(alpha = if (enabled) 1f else 0.45f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+        AsyncImage(
+            model = iconUrl,
+            contentDescription = description,
+            modifier = Modifier.size(27.dp).then(if (enabled) Modifier else Modifier),
+            contentScale = ContentScale.Fit,
+            alpha = if (enabled) 1f else 0.45f
+        )
         if (selected) {
             Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(15.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Check, contentDescription = "Выбрано: $description", tint = Color.Black, modifier = Modifier.size(11.dp))
