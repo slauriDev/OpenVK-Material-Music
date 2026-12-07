@@ -44,8 +44,8 @@ private data class AccentPreset(val hex: String, val iconUrl: String, val name: 
 
 private val accentPresets = listOf(
     AccentPreset("#1DB954", "https://img.icons8.ru/?size=100&id=11116&format=png&color=000000", "Spotify"),
-    AccentPreset("#FFEE00", "https://img.icons8.ru/?size=100&id=Mw6P3tmWMfOB&format=png&color=000000", "Яндекс Музыка"),
-    AccentPreset("#FF0033", "https://img.icons8.ru/?size=100&id=11116&format=png&color=000000", "YouTube Music"),
+    AccentPreset("#FFEE00", "https://img.icons8.ru/?size=100&id=DGHVPGM9dSp4&format=png&color=000000", "Яндекс Музыка"),
+    AccentPreset("#FF0033", "https://img.icons8.ru/?size=100&id=Mw6P3tmWMfOB&format=png&color=000000", "YouTube Music"),
     AccentPreset("#FA2D48", "https://img.icons8.ru/ios_filled/100/apple-music.png", "Apple Music"),
     AccentPreset("#FF5500", "https://img.icons8.ru/?size=100&id=12499&format=png&color=000000", "SoundCloud"),
     AccentPreset("#A238FF", "https://img.icons8.ru/?size=100&id=38293&format=png&color=000000", "Deezer"),
