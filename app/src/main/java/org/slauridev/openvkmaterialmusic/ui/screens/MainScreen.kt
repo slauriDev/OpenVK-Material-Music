@@ -328,6 +328,9 @@ fun MainScreen(
     }
     
     LaunchedEffect(accessToken, instanceUrl) {
+        showAllTracks = false
+        selectedAlbum = null
+
         val accounts = SessionManager.getAccounts(context)
         val activeId = SessionManager.getActiveAccountId(context)
     
@@ -697,7 +700,10 @@ private fun MainTopBar(
                         text = backTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(end = 76.dp)
                     )
                 }
             } else {
