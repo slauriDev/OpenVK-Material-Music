@@ -2346,7 +2346,7 @@ private fun HomeScreen(
                 onDisableShuffle = {
                     mediaController?.shuffleModeEnabled = false
                 },
-                onTrackClick = { selectedTrack ->
+                onTrackClick = { sortedTracks, selectedTrack ->
                     val controller = mediaController
                     if (controller == null) {
                         Toast.makeText(
@@ -2354,7 +2354,7 @@ private fun HomeScreen(
                             "Плеер ещё подключается",
                             Toast.LENGTH_SHORT
                         ).show()
-                    } else if (!controller.playTracks(playlistTracks, selectedTrack)) {
+                    } else if (!controller.playTracks(sortedTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
                             "Нет доступных аудиоссылок",
@@ -2479,7 +2479,7 @@ private fun HomeScreen(
                     )
                 }
     
-                // Альбомы
+                // Плейлисты
                 item {
                     PlaylistsSection(
                         albums = albums,
@@ -3006,7 +3006,7 @@ private fun PlaylistScreen(
     onPlay: (List<OpenVkAudio>) -> Unit,
     onShuffle: (List<OpenVkAudio>) -> Unit,
     onDisableShuffle: () -> Unit,
-    onTrackClick: (OpenVkAudio) -> Unit
+    onTrackClick: (List<OpenVkAudio>, OpenVkAudio) -> Unit
 ) {
     var sortMode by rememberSaveable(album.id, album.ownerId) {
         mutableStateOf(PlaylistSortMode.ORDER)
@@ -3203,7 +3203,7 @@ private fun PlaylistScreen(
                             Color.Transparent
                         }
                     )
-                    .clickable { onTrackClick(track) }
+                    .clickable { onTrackClick(sortedTracks, track) }
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
