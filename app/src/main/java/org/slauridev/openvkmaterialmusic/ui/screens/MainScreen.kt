@@ -44,7 +44,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -490,9 +490,9 @@ fun MainScreen(
                                     Text(tab.title)
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.primary.copy(alpha = 0.18f),
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
+                                    indicatorColor = colors.secondaryContainer,
+                                    selectedIconColor = colors.onSecondaryContainer,
+                                    selectedTextColor = colors.onSecondaryContainer,
                                     unselectedIconColor = colors.onSurfaceVariant,
                                     unselectedTextColor = colors.onSurfaceVariant
                                 ),
@@ -660,9 +660,9 @@ private fun MainTopBar(
                 ) {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            Icons.Default.ArrowBack,
+                            Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад",
-                            tint = colors.primary
+                            tint = colors.onBackground
                         )
                     }
 
@@ -670,7 +670,7 @@ private fun MainTopBar(
                         text = "Все треки",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.primary
+                        color = colors.onBackground
                     )
                 }
             } else {
@@ -1081,7 +1081,7 @@ private fun ProfileBottomSheet(
                         Icon(
                             imageVector = Icons.Default.Download,
                             contentDescription = null,
-                            tint = colors.onSurfaceVariant
+                            tint = colors.onSurface
                         )
                         Text(
                             text = "Скачивания",
@@ -1282,73 +1282,25 @@ private fun ProfileBottomSheet(
                 Text("Вы действительно хотите выйти из своего аккаунта OpenVK?")
             },
             confirmButton = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Отмена
-                    val cancelInteraction = remember { MutableInteractionSource() }
-                    val cancelPressed by cancelInteraction.collectIsPressedAsState()
-                    val cancelCorner by animateDpAsState(
-                        targetValue = if (cancelPressed) 28.dp else 12.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "cancelCorner"
-                    )
-    
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        onClick = { showLogoutDialog = false },
-                        interactionSource = cancelInteraction,
-                        shape = RoundedCornerShape(cancelCorner),
-                        color = colors.surface,
-                        contentColor = colors.onSurface,
-                        border = BorderStroke(1.dp, colors.outline)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Отмена")
-                        }
-                    }
-    
-                    // Выход
-                    val logoutInteraction = remember { MutableInteractionSource() }
-                    val logoutPressed by logoutInteraction.collectIsPressedAsState()
-                    val logoutCorner by animateDpAsState(
-                        targetValue = if (logoutPressed) 28.dp else 12.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "logoutCorner"
-                    )
-    
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            showLogoutDialog = false
-                            onLogout()
-                            onDismiss()
-                        },
-                        interactionSource = logoutInteraction,
-                        shape = RoundedCornerShape(logoutCorner),
-                        color = colors.error,
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogout()
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
                         contentColor = colors.onError
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Выйти", fontWeight = FontWeight.Medium)
-                        }
-                    }
+                    )
+                ) {
+                    Text("Выйти")
                 }
             },
-            dismissButton = {}
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Отмена")
+                }
+            }
         )
     }
 }
