@@ -3839,6 +3839,9 @@ private fun SearchScreen(
     val visibleTracks = remember(searchResults, hideExplicit) {
         if (hideExplicit) searchResults.filterNot { it.isExplicit } else searchResults
     }
+    val visibleCollectionTracks = remember(collectionTracks, hideExplicit) {
+        if (hideExplicit) collectionTracks.filterNot { it.isExplicit } else collectionTracks
+    }
     val foundPlaylists = remember(searchResults) {
         searchResults.mapNotNull { track ->
             val albumId = track.albumId ?: return@mapNotNull null
@@ -3995,7 +3998,7 @@ private fun SearchScreen(
 
         PlaylistScreen(
             album = album,
-            tracks = collectionTracks,
+            tracks = visibleCollectionTracks,
             isLoading = isLoadingCollection,
             error = collectionError,
             currentMediaId = currentMediaId,
@@ -4290,7 +4293,7 @@ private fun SearchCollectionRow(
             imageUrl = coverUrl,
             size = 60.dp,
             shape = if (circular) CircleShape else RoundedCornerShape(14.dp),
-            fallbackIcon = Icons.Default.Person
+            fallbackIcon = if (circular) Icons.Default.Person else Icons.Default.LibraryMusic
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
