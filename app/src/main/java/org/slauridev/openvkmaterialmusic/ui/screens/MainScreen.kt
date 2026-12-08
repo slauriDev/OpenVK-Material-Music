@@ -110,6 +110,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -123,8 +124,10 @@ import coil3.compose.AsyncImage
 import java.time.LocalTime
 
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 import org.slauridev.openvkmaterialmusic.OpenVkAlbum
+import org.slauridev.openvkmaterialmusic.OpenVkArtist
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
 import org.slauridev.openvkmaterialmusic.OpenVkUser
@@ -177,6 +180,12 @@ private enum class PlaylistSortMode(val title: String) {
     ORDER("По порядку"),
     DURATION("По длительности"),
     TITLE("По названию")
+}
+
+private enum class GlobalSearchType(val title: String) {
+    PLAYLISTS("Плейлисты"),
+    ARTISTS("Исполнители"),
+    TRACKS("Треки")
 }
 
 @Composable
@@ -551,7 +560,13 @@ fun MainScreen(
                                 currentMediaId = currentMediaId,
                                 playerIsPlaying = playerIsPlaying
                             )
-                            MainTab.SEARCH -> SearchScreen()
+                            MainTab.SEARCH -> SearchScreen(
+                                accessToken = accessToken,
+                                instanceUrl = instanceUrl,
+                                mediaController = mediaController,
+                                currentMediaId = currentMediaId,
+                                playerIsPlaying = playerIsPlaying
+                            )
                             MainTab.LIBRARY -> LibraryScreen()
                         }
                     }
@@ -3013,9 +3028,11 @@ private fun PlaylistScreen(
     onPlay: (List<OpenVkAudio>) -> Unit,
     onShuffle: (List<OpenVkAudio>) -> Unit,
     onDisableShuffle: () -> Unit,
-    onTrackClick: (List<OpenVkAudio>, OpenVkAudio) -> Unit
+    onTrackClick: (List<OpenVkAudio>, OpenVkAudio) -> Unit,
+    isArtist: Boolean = false,
+    onBack: (() -> Unit)? = null
 ) {
-    var sortMode by rememberSaveable(album.id, album.ownerId) {
+    var sortMode by rememberSaveable(album.id, album.ownerId, album.title) {
         mutableStateOf(PlaylistSortMode.ORDER)
     }
     var showSortSheet by rememberSaveable {
@@ -3060,6 +3077,29 @@ private fun PlaylistScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (onBack != null) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад"
+                        )
+                    }
+                    Text(
+                        text = if (isArtist) "Исполнитель" else "Плейлист",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         item {
             Column(
                 modifier = Modifier
@@ -3070,8 +3110,8 @@ private fun PlaylistScreen(
                 TrackCover(
                     imageUrl = album.coverUrl,
                     size = 184.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    fallbackIcon = Icons.Default.LibraryMusic
+                    shape = if (isArtist) CircleShape else RoundedCornerShape(24.dp),
+                    fallbackIcon = if (isArtist) Icons.Default.Person else Icons.Default.LibraryMusic
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -3085,7 +3125,7 @@ private fun PlaylistScreen(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (album.artist.isNotBlank()) {
+                if (!isArtist && album.artist.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = album.artist,
@@ -3773,16 +3813,506 @@ private val Cookie8Shape = object : Shape {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchScreen() {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+private fun SearchScreen(
+    accessToken: String?,
+    instanceUrl: String?,
+    mediaController: MediaController?,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean
+) {
+    val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedTypeIndex by rememberSaveable { mutableIntStateOf(2) }
+    var hideExplicit by rememberSaveable { mutableStateOf(false) }
+    var searchResults by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
+    var isSearching by remember { mutableStateOf(false) }
+    var searchError by remember { mutableStateOf<String?>(null) }
+    var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
+    var selectedArtist by remember { mutableStateOf<OpenVkArtist?>(null) }
+    var collectionTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
+    var isLoadingCollection by remember { mutableStateOf(false) }
+    var collectionError by remember { mutableStateOf<String?>(null) }
+
+    val selectedType = GlobalSearchType.entries[selectedTypeIndex]
+    val visibleTracks = remember(searchResults, hideExplicit) {
+        if (hideExplicit) searchResults.filterNot { it.isExplicit } else searchResults
+    }
+    val foundPlaylists = remember(searchResults) {
+        searchResults.mapNotNull { track ->
+            val albumId = track.albumId ?: return@mapNotNull null
+            val albumTitle = track.albumTitle?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            OpenVkAlbum(
+                id = albumId,
+                ownerId = track.ownerId,
+                title = albumTitle,
+                artist = track.artist,
+                coverUrl = track.coverUrl
+            )
+        }.distinctBy { it.ownerId to it.id }
+    }
+    val foundArtists = remember(searchResults) {
+        searchResults
+            .filter { it.artist.isNotBlank() }
+            .groupBy { it.artist.trim() }
+            .map { (name, tracks) ->
+                OpenVkArtist(
+                    name = name,
+                    coverUrl = tracks.firstNotNullOfOrNull { it.coverUrl }
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    BackHandler(enabled = selectedAlbum != null || selectedArtist != null) {
+        selectedAlbum = null
+        selectedArtist = null
+    }
+
+    LaunchedEffect(query, selectedType, accessToken, instanceUrl, selectedAlbum, selectedArtist) {
+        if (selectedAlbum != null || selectedArtist != null) return@LaunchedEffect
+
+        if (
+            query.isBlank() ||
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank()
+        ) {
+            searchResults = emptyList()
+            searchError = null
+            isSearching = false
+            return@LaunchedEffect
+        }
+
+        delay(400)
+        isSearching = true
+        searchError = null
+
+        val result = OpenVkApiClient(instanceUrl).searchAudio(
+            accessToken = accessToken,
+            query = query.trim(),
+            count = 50,
+            performerOnly = selectedType == GlobalSearchType.ARTISTS
+        )
+
+        result.onSuccess {
+            searchResults = it
+        }.onFailure {
+            searchResults = emptyList()
+            searchError = it.message ?: "Не удалось выполнить поиск"
+        }
+
+        isSearching = false
+    }
+
+    LaunchedEffect(selectedAlbum, selectedArtist, accessToken, instanceUrl) {
+        val album = selectedAlbum
+        val artist = selectedArtist
+
+        if (album == null && artist == null) {
+            collectionTracks = emptyList()
+            collectionError = null
+            isLoadingCollection = false
+            return@LaunchedEffect
+        }
+
+        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
+            collectionError = "Необходимо войти в аккаунт"
+            return@LaunchedEffect
+        }
+
+        isLoadingCollection = true
+        collectionTracks = emptyList()
+        collectionError = null
+
+        val api = OpenVkApiClient(instanceUrl)
+        val result = if (artist != null) {
+            api.searchAudio(
+                accessToken = accessToken,
+                query = artist.name,
+                count = 100,
+                performerOnly = true
+            ).map { tracks ->
+                tracks.filter { track ->
+                    track.artist.contains(artist.name, ignoreCase = true)
+                }
+            }
+        } else {
+            api.getRecentAudio(
+                accessToken = accessToken,
+                count = 100,
+                ownerId = album!!.ownerId,
+                albumId = album.id
+            )
+        }
+
+        result.onSuccess {
+            collectionTracks = it
+        }.onFailure {
+            collectionError = it.message ?: "Не удалось загрузить содержимое"
+        }
+
+        isLoadingCollection = false
+    }
+
+    fun startPlayback(
+        queue: List<OpenVkAudio>,
+        selectedTrack: OpenVkAudio,
+        shuffle: Boolean = false
     ) {
-        Text("Поиск", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(1000.dp))
+        when {
+            queue.isEmpty() -> Toast.makeText(
+                context,
+                "Нет треков для воспроизведения",
+                Toast.LENGTH_SHORT
+            ).show()
+            mediaController == null -> Toast.makeText(
+                context,
+                "Плеер ещё подключается",
+                Toast.LENGTH_SHORT
+            ).show()
+            mediaController?.playTracks(queue, selectedTrack, shuffle) != true -> Toast.makeText(
+                context,
+                "Нет доступных аудиоссылок",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val activeCollection = selectedAlbum
+    val activeArtist = selectedArtist
+
+    if (activeCollection != null || activeArtist != null) {
+        val artist = activeArtist
+        val album = activeCollection ?: OpenVkAlbum(
+            id = 0L,
+            ownerId = 0L,
+            title = artist!!.name,
+            artist = "",
+            coverUrl = artist.coverUrl
+        )
+
+        PlaylistScreen(
+            album = album,
+            tracks = collectionTracks,
+            isLoading = isLoadingCollection,
+            error = collectionError,
+            currentMediaId = currentMediaId,
+            playerIsPlaying = playerIsPlaying,
+            controller = mediaController,
+            onPlay = { tracks ->
+                tracks.firstOrNull()?.let { startPlayback(tracks, it) }
+            },
+            onShuffle = { tracks ->
+                tracks.firstOrNull()?.let { startPlayback(tracks, it, shuffle = true) }
+            },
+            onDisableShuffle = {
+                mediaController?.shuffleModeEnabled = false
+            },
+            onTrackClick = { tracks, track ->
+                startPlayback(tracks, track)
+            },
+            isArtist = artist != null,
+            onBack = {
+                selectedAlbum = null
+                selectedArtist = null
+            }
+        )
+        return
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp)
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Поиск музыки") },
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null)
+            },
+            trailingIcon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(end = 4.dp)
+                ) {
+                    TextButton(
+                        onClick = { hideExplicit = !hideExplicit },
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Text(
+                            text = "Explicit",
+                            style = MaterialTheme.typography.labelSmall,
+                            textDecoration = if (hideExplicit) {
+                                TextDecoration.LineThrough
+                            } else {
+                                TextDecoration.None
+                            },
+                            color = if (hideExplicit) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Очистить")
+                        }
+                    }
+                }
+            }
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            GlobalSearchType.entries.forEachIndexed { index, type ->
+                SegmentedButton(
+                    selected = selectedTypeIndex == index,
+                    onClick = { selectedTypeIndex = index },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index,
+                        GlobalSearchType.entries.size
+                    )
+                ) {
+                    Text(
+                        text = type.title,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        when {
+            query.isBlank() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Введите название трека, плейлиста или исполнителя",
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            isSearching && searchResults.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            searchError != null -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        searchError.orEmpty(),
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            else -> {
+                val resultCount = when (selectedType) {
+                    GlobalSearchType.TRACKS -> visibleTracks.size
+                    GlobalSearchType.PLAYLISTS -> foundPlaylists.size
+                    GlobalSearchType.ARTISTS -> foundArtists.size
+                }
+
+                if (resultCount == 0 && !isSearching) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Ничего не найдено",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        when (selectedType) {
+                            GlobalSearchType.TRACKS -> {
+                                items(
+                                    items = visibleTracks,
+                                    key = { "${it.ownerId}_${it.id}" }
+                                ) { track ->
+                                    SearchTrackRow(
+                                        track = track,
+                                        currentMediaId = currentMediaId,
+                                        playerIsPlaying = playerIsPlaying,
+                                        onClick = { startPlayback(visibleTracks, track) }
+                                    )
+                                }
+                            }
+
+                            GlobalSearchType.PLAYLISTS -> {
+                                items(
+                                    items = foundPlaylists,
+                                    key = { "${it.ownerId}_${it.id}" }
+                                ) { album ->
+                                    SearchCollectionRow(
+                                        title = album.title,
+                                        subtitle = album.artist,
+                                        coverUrl = album.coverUrl,
+                                        circular = false,
+                                        onClick = { selectedAlbum = album }
+                                    )
+                                }
+                            }
+
+                            GlobalSearchType.ARTISTS -> {
+                                items(
+                                    items = foundArtists,
+                                    key = { it.name }
+                                ) { artist ->
+                                    SearchCollectionRow(
+                                        title = artist.name,
+                                        subtitle = "Исполнитель",
+                                        coverUrl = artist.coverUrl,
+                                        circular = true,
+                                        onClick = { selectedArtist = artist }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchTrackRow(
+    track: OpenVkAudio,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val isCurrentTrack = currentMediaId == "${track.ownerId}_${track.id}"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isCurrentTrack) colors.primaryContainer.copy(alpha = 0.34f)
+                else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TrackCover(
+            imageUrl = track.coverUrl,
+            size = 56.dp,
+            shape = RoundedCornerShape(12.dp),
+            isCurrentTrack = isCurrentTrack,
+            showPlayingBars = isCurrentTrack && playerIsPlaying
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = track.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (track.isExplicit) {
+                    Spacer(Modifier.width(4.dp))
+                    ExplicitBadge()
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = track.artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = formatAudioDuration(track.duration),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SearchCollectionRow(
+    title: String,
+    subtitle: String,
+    coverUrl: String?,
+    circular: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TrackCover(
+            imageUrl = coverUrl,
+            size = 60.dp,
+            shape = if (circular) CircleShape else RoundedCornerShape(14.dp),
+            fallbackIcon = Icons.Default.Person
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
