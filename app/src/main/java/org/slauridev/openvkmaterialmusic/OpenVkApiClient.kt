@@ -8,6 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONArray
 import java.util.concurrent.TimeUnit
 
 data class OpenVkUser(
@@ -36,6 +37,11 @@ data class OpenVkAlbum(
     val ownerId: Long,
     val title: String,
     val artist: String,
+    val coverUrl: String?
+)
+
+data class OpenVkArtist(
+    val name: String,
     val coverUrl: String?
 )
 
@@ -259,44 +265,7 @@ class OpenVkApiClient(
                     ?: responseObject?.optJSONArray("audios")
                     ?: json.optJSONArray("response")
     
-                val tracks = mutableListOf<OpenVkAudio>()
-    
-                if (items != null) {
-                    for (i in 0 until items.length()) {
-                        val item = items.optJSONObject(i) ?: continue
-    
-                        val album = item.optJSONObject("album")
-    
-                        val cover = findCoverUrl(album)
-                            ?: findCoverUrl(item)
-    
-                        tracks.add(
-                            OpenVkAudio(
-                                id = item.optLong("id"),
-                                ownerId = item.optLong("owner_id"),
-                                artist = item.optString("artist"),
-                                title = item.optString("title"),
-                                duration = item.optInt("duration"),
-                                date = item.optLong("date")
-                                    .takeIf { it > 0L },
-                                url = item.optString("url")
-                                    .takeIf { it.isNotBlank() && it != "null" },
-                                albumTitle = album?.optString("title")
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: item.optString("album_title")
-                                        .takeIf { it.isNotBlank() && it != "null" },
-                                albumId = album?.optLong("id")
-                                    ?.takeIf { it != 0L }
-                                    ?: item.optLong("album_id")
-                                        .takeIf { it != 0L },
-                                coverUrl = cover,
-                                isExplicit = item.optBoolean("explicit", false)
-                            )
-                        )
-                    }
-                }
-    
-                Result.success(tracks)
+                Result.success(parseAudioItems(items))
             }
         } catch (e: CancellationException) {
             throw e
@@ -310,6 +279,57 @@ class OpenVkApiClient(
         }
     }
     
+    suspend fun searchAudio(
+        accessToken: String,
+        query: String,
+        count: Int = 50,
+        offset: Int = 0,
+        performerOnly: Boolean = false
+    ): Result<List<OpenVkAudio>> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl()
+                .newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.search")
+                .addQueryParameter("q", query)
+                .addQueryParameter("count", count.toString())
+                .addQueryParameter("offset", offset.toString())
+                .addQueryParameter("performer_only", if (performerOnly) "1" else "0")
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder().url(url).get().build()
+
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(
+                        ApiException("Некорректный ответ поиска аудио")
+                    )
+
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(ApiException(parseError(json, body)))
+                }
+
+                val responseObject = json.optJSONObject("response")
+                val items = responseObject?.optJSONArray("items")
+                    ?: responseObject?.optJSONArray("audios")
+                    ?: json.optJSONArray("response")
+
+                Result.success(parseAudioItems(items))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    message = "Ошибка поиска музыки: ${e.message}",
+                    cause = e
+                )
+            )
+        }
+    }
+
     suspend fun addAudio(
         accessToken: String,
         ownerId: Long,
@@ -426,6 +446,42 @@ class OpenVkApiClient(
                 )
             )
         }
+    }
+
+    private fun parseAudioItems(items: JSONArray?): List<OpenVkAudio> {
+        val tracks = mutableListOf<OpenVkAudio>()
+
+        if (items != null) {
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val album = item.optJSONObject("album")
+                val cover = findCoverUrl(album) ?: findCoverUrl(item)
+
+                tracks.add(
+                    OpenVkAudio(
+                        id = item.optLong("id"),
+                        ownerId = item.optLong("owner_id"),
+                        artist = item.optString("artist"),
+                        title = item.optString("title"),
+                        duration = item.optInt("duration"),
+                        date = item.optLong("date").takeIf { it > 0L },
+                        url = item.optString("url")
+                            .takeIf { it.isNotBlank() && it != "null" },
+                        albumTitle = album?.optString("title")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: item.optString("album_title")
+                                .takeIf { it.isNotBlank() && it != "null" },
+                        albumId = album?.optLong("id")
+                            ?.takeIf { it != 0L }
+                            ?: item.optLong("album_id").takeIf { it != 0L },
+                        coverUrl = cover,
+                        isExplicit = item.optBoolean("explicit", false)
+                    )
+                )
+            }
+        }
+
+        return tracks
     }
 
     private fun normalizeCoverUrl(candidate: String): String? {
