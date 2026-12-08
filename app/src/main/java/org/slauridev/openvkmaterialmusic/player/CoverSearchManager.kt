@@ -247,7 +247,7 @@ class CoverSearchManager(context: Context) {
             .trim(' ', '-', '—', '–', '·', '•')
 
     private fun isUnknownArtist(value: String): Boolean {
-        val normalized = normalize(value)
+        val normalized = normalize(value).replace(" ", "")
         if (normalized.isBlank()) return true
         return normalized in setOf(
             "unknown",
@@ -326,7 +326,7 @@ class CoverSearchManager(context: Context) {
 
     private companion object {
         const val NOT_FOUND = "__not_found__"
-        const val MATCH_THRESHOLD = 0.67f
+        const val MATCH_THRESHOLD = 0.72f
         const val ITUNES_INTERVAL_MS = 3_100L
     }
 }
