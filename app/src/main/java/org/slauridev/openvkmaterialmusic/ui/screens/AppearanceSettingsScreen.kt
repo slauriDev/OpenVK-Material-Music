@@ -290,11 +290,18 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onApply
                 ), color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Отмена") }
-                Button(onClick = {
-                    val hex = "#%02X%02X%02X".format((selected.red * 255).toInt(), (selected.green * 255).toInt(), (selected.blue * 255).toInt())
-                    onApply(hex)
-                }, modifier = Modifier.weight(1f)) { Text("Применить") }
+                OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+                shapes = ButtonDefaults.shapes()
+                ) { Text("Отмена") }
+                Button(
+                    onClick = {
+                        val hex = "#%02X%02X%02X".format((selected.red * 255).toInt(), (selected.green * 255).toInt(), (selected.blue * 255).toInt())
+                    onApply(hex)},
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapes()
+                ) { Text("Применить") }
             }
         }
     }
