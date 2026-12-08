@@ -1854,6 +1854,10 @@ private fun HomeScreen(
     val coverResolutionStarted = remember {
         mutableSetOf<String>()
     }
+    val requestedCoverAccountKey = "$accessToken|$instanceUrl"
+    var activeCoverAccountKey by remember {
+        mutableStateOf(requestedCoverAccountKey)
+    }
 
     var allTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -1898,15 +1902,28 @@ private fun HomeScreen(
         mutableStateOf<String?>(null)
     }
 
-    suspend fun resolveTrackCovers(source: List<OpenVkAudio>) {
+    suspend fun resolveTrackCovers(
+        source: List<OpenVkAudio>,
+        accountKey: String
+    ) {
         source.forEach { track ->
-            val trackKey = "${track.ownerId}_${track.id}"
-            if (!coverResolutionStarted.add(trackKey)) {
+            val mediaId = "${track.ownerId}_${track.id}"
+            val resolutionKey = "$accountKey|$mediaId"
+
+            if (
+                activeCoverAccountKey != accountKey ||
+                !coverResolutionStarted.add(resolutionKey)
+            ) {
                 return@forEach
             }
 
             try {
                 val webCover = coverSearchManager.findCover(track)
+                if (activeCoverAccountKey != accountKey) {
+                    coverResolutionStarted.remove(resolutionKey)
+                    return@forEach
+                }
+
                 val resolvedCover = webCover ?: track.coverUrl
 
                 if (resolvedCover != null && resolvedCover != track.coverUrl) {
@@ -1933,14 +1950,14 @@ private fun HomeScreen(
                         val updatedMediaItem = updatedTrack.toMediaItem()
                             ?: return@let
                         for (index in 0 until controller.mediaItemCount) {
-                            if (controller.getMediaItemAt(index).mediaId == trackKey) {
+                            if (controller.getMediaItemAt(index).mediaId == mediaId) {
                                 controller.replaceMediaItem(index, updatedMediaItem)
                             }
                         }
                     }
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
-                coverResolutionStarted.remove(trackKey)
+                coverResolutionStarted.remove(resolutionKey)
                 throw error
             } catch (_: Exception) {
                 // A failed artwork lookup must never affect track loading or playback.
@@ -1970,7 +1987,7 @@ private fun HomeScreen(
             audioResult.onSuccess { loadedTracks ->
                 tracks = loadedTracks
                 coroutineScope.launch {
-                    resolveTrackCovers(loadedTracks)
+                    resolveTrackCovers(loadedTracks, requestedCoverAccountKey)
                 }
             }.onFailure {
                 loadError = it.message
@@ -2035,7 +2052,7 @@ private fun HomeScreen(
 
                 if (page.isNotEmpty()) {
                     coroutineScope.launch {
-                        resolveTrackCovers(page)
+                        resolveTrackCovers(page, requestedCoverAccountKey)
                     }
                 }
 
@@ -2066,6 +2083,8 @@ private fun HomeScreen(
     }
     
     LaunchedEffect(accessToken, instanceUrl) {
+        activeCoverAccountKey = requestedCoverAccountKey
+        coverResolutionStarted.clear()
         tracks = emptyList()
         albums = emptyList()
         loadError = null
