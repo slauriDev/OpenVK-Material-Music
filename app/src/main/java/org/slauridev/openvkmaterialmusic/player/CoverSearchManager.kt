@@ -50,8 +50,18 @@ class CoverSearchManager(context: Context) {
         val cacheKey = cacheKey(track.title, track.artist)
         val cached = preferences.getString(cacheKey, null)
 
-        if (cached != null) {
-            return@withContext cached.takeUnless { it == NOT_FOUND }
+        if (cached != null && cached != NOT_FOUND) {
+            if (cached.startsWith("$NOT_FOUND:")) {
+                val cachedAt = cached.substringAfter(':').toLongOrNull() ?: 0L
+                if (System.currentTimeMillis() - cachedAt < NEGATIVE_CACHE_TTL_MS) {
+                    return@withContext null
+                }
+                preferences.edit().remove(cacheKey).apply()
+            } else {
+                return@withContext cached
+            }
+        } else if (cached == NOT_FOUND) {
+            preferences.edit().remove(cacheKey).apply()
         }
 
         val candidates = buildCandidates(track.title, track.artist)
@@ -79,7 +89,10 @@ class CoverSearchManager(context: Context) {
         }
 
         preferences.edit()
-            .putString(cacheKey, artwork ?: NOT_FOUND)
+            .putString(
+                cacheKey,
+                artwork ?: "$NOT_FOUND:${System.currentTimeMillis()}"
+            )
             .apply()
 
         artwork
@@ -328,5 +341,6 @@ class CoverSearchManager(context: Context) {
         const val NOT_FOUND = "__not_found__"
         const val MATCH_THRESHOLD = 0.72f
         const val ITUNES_INTERVAL_MS = 3_100L
+        const val NEGATIVE_CACHE_TTL_MS = 6 * 60 * 60 * 1000L
     }
 }
