@@ -2184,6 +2184,7 @@ private fun HomeScreen(
                 val page = result.getOrNull().orEmpty()
                 if (page.isEmpty()) break
 
+                val previousSize = playlistTracks.size
                 val pageWithResolvedCovers = page.map { track ->
                     val mediaId = "${track.ownerId}_${track.id}"
                     val resolvedCover = resolvedCoverUrls[mediaId]
@@ -2205,7 +2206,7 @@ private fun HomeScreen(
                 }
 
                 requestOffset += page.size
-                if (page.size < 20) break
+                if (page.size < 20 || playlistTracks.size == previousSize) break
             }
         } finally {
             isLoadingPlaylist = false
