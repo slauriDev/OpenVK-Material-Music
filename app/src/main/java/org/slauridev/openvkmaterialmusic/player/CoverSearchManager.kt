@@ -243,7 +243,7 @@ class CoverSearchManager(context: Context) {
 
     private fun cleanMetadata(value: String): String =
         value.trim()
-            .replace(Regex("""\\s+"""), " ")
+            .replace(Regex("\\s+"), " ")
             .trim(' ', '-', '—', '–', '·', '•')
 
     private fun isUnknownArtist(value: String): Boolean {
@@ -306,10 +306,10 @@ class CoverSearchManager(context: Context) {
 
     private fun normalize(value: String): String =
         value.lowercase()
-            .replace(Regex("""\\([^)]*\\)"""), " ")
-            .replace(Regex("""\\[[^]]*]"""), " ")
-            .replace(Regex("""[^\\p{L}\\p{N}]+"""), " ")
-            .replace(Regex("""\\s+"""), " ")
+            .replace(Regex("\\([^)]*\\)"), " ")
+            .replace(Regex("\\[[^]]*]"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim()
 
     private fun cacheKey(title: String, artist: String): String {
