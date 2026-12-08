@@ -11,7 +11,6 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private data class TrackSearchCandidate(
@@ -104,10 +103,13 @@ class CoverSearchManager(context: Context) {
         if (query.isBlank()) return emptyList()
 
         // Apple's Search API documents an approximate limit of 20 requests/minute.
-        itunesRequestMutex.withLock {
+        itunesRequestMutex.lock()
+        try {
             val waitMs = ITUNES_INTERVAL_MS - (System.currentTimeMillis() - lastItunesRequestAt)
             if (waitMs > 0L) delay(waitMs)
             lastItunesRequestAt = System.currentTimeMillis()
+        } finally {
+            itunesRequestMutex.unlock()
         }
 
         return runCatching {
