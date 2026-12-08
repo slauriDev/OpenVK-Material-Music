@@ -66,7 +66,9 @@ class CoverSearchManager(context: Context) {
 
         val candidates = buildCandidates(track.title, track.artist)
         if (candidates.isEmpty()) {
-            preferences.edit().putString(cacheKey, NOT_FOUND).apply()
+            preferences.edit()
+                .putString(cacheKey, "$NOT_FOUND:${System.currentTimeMillis()}")
+                .apply()
             return@withContext null
         }
 
@@ -270,6 +272,7 @@ class CoverSearchManager(context: Context) {
             "исполнитель",
             "неизвестно",
             "неизвестный",
+            "неизвестнопоумолчанию",
             "неизвестныйисполнитель",
             "неизвестныйартист"
         ) || normalized.contains("unknownartist") ||
