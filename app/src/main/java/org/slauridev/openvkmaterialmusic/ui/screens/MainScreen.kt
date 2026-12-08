@@ -1854,6 +1854,9 @@ private fun HomeScreen(
     val coverResolutionStarted = remember {
         mutableSetOf<String>()
     }
+    var resolvedCoverUrls by remember {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
     val requestedCoverAccountKey = "$accessToken|$instanceUrl"
     var activeCoverAccountKey by remember {
         mutableStateOf(requestedCoverAccountKey)
@@ -1928,6 +1931,7 @@ private fun HomeScreen(
 
                 if (resolvedCover != null && resolvedCover != track.coverUrl) {
                     val updatedTrack = track.copy(coverUrl = resolvedCover)
+                    resolvedCoverUrls = resolvedCoverUrls + (mediaId to resolvedCover)
 
                     tracks = tracks.map {
                         if (it.ownerId == track.ownerId && it.id == track.id) {
@@ -2049,14 +2053,23 @@ private fun HomeScreen(
 
                 val page = result.getOrNull().orEmpty()
                 val previousSize = allTracks.size
-
-                if (page.isNotEmpty()) {
-                    coroutineScope.launch {
-                        resolveTrackCovers(page, requestedCoverAccountKey)
+                val pageWithResolvedCovers = page.map { track ->
+                    val mediaId = "${track.ownerId}_${track.id}"
+                    val resolvedCover = resolvedCoverUrls[mediaId]
+                    if (resolvedCover != null) {
+                        track.copy(coverUrl = resolvedCover)
+                    } else {
+                        track
                     }
                 }
 
-                val unique = (allTracks + page).distinctBy {
+                if (pageWithResolvedCovers.isNotEmpty()) {
+                    coroutineScope.launch {
+                        resolveTrackCovers(pageWithResolvedCovers, requestedCoverAccountKey)
+                    }
+                }
+
+                val unique = (allTracks + pageWithResolvedCovers).distinctBy {
                     it.ownerId to it.id
                 }
 
@@ -2085,6 +2098,7 @@ private fun HomeScreen(
     LaunchedEffect(accessToken, instanceUrl) {
         activeCoverAccountKey = requestedCoverAccountKey
         coverResolutionStarted.clear()
+        resolvedCoverUrls = emptyMap()
         tracks = emptyList()
         albums = emptyList()
         loadError = null
