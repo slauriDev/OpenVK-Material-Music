@@ -173,6 +173,12 @@ private enum class MainTab(
     LIBRARY("Медиатека", Icons.Default.LibraryMusic)
 }
 
+private enum class PlaylistSortMode(val title: String) {
+    ORDER("По порядку"),
+    DURATION("По длительности"),
+    TITLE("По названию")
+}
+
 @Composable
 fun MainScreen(
     accessToken: String? = null,
@@ -183,6 +189,9 @@ fun MainScreen(
 ) {
     var showAllTracks by rememberSaveable {
         mutableStateOf(false)
+    }
+    var selectedAlbum by remember {
+        mutableStateOf<OpenVkAlbum?>(null)
     }
     var showFullPlayer by rememberSaveable {
         mutableStateOf(false)
@@ -197,6 +206,10 @@ fun MainScreen(
 
     BackHandler(enabled = showAllTracks && !showFullPlayer) {
         showAllTracks = false
+    }
+
+    BackHandler(enabled = selectedAlbum != null && !showFullPlayer) {
+        selectedAlbum = null
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -441,6 +454,7 @@ fun MainScreen(
     LaunchedEffect(currentTab) {
         if (currentTab != MainTab.HOME) {
             showAllTracks = false
+            selectedAlbum = null
         }
     }
 
@@ -451,12 +465,17 @@ fun MainScreen(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
-                showAllTracks = showAllTracks,
+                showAllTracks = showAllTracks || selectedAlbum != null,
+                backTitle = selectedAlbum?.title ?: "Все треки",
                 onProfileClick = {
                     showProfileSheet = true
                 },
                 onBackClick = {
-                    showAllTracks = false
+                    if (selectedAlbum != null) {
+                        selectedAlbum = null
+                    } else {
+                        showAllTracks = false
+                    }
                 }
             )
         },
@@ -517,6 +536,11 @@ fun MainScreen(
                                 showAllTracks = showAllTracks,
                                 onAllTracksVisibilityChanged = {
                                     showAllTracks = it
+                                },
+                                selectedAlbum = selectedAlbum,
+                                onOpenPlaylist = {
+                                    selectedAlbum = it
+                                    showAllTracks = false
                                 },
                                 mediaController = mediaController,
                                 accessToken = accessToken,
@@ -608,6 +632,7 @@ private fun MainTopBar(
     fadeProgress: Float,
     avatarUrl: String? = null,
     showAllTracks: Boolean = false,
+    backTitle: String = "Все треки",
     onProfileClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -669,7 +694,7 @@ private fun MainTopBar(
                     }
 
                     Text(
-                        text = "Все треки",
+                        text = backTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground
@@ -1841,6 +1866,8 @@ private fun Modifier.clickableNoAction(
 private fun HomeScreen(
     showAllTracks: Boolean,
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
+    selectedAlbum: OpenVkAlbum?,
+    onOpenPlaylist: (OpenVkAlbum) -> Unit,
     accessToken: String?,
     instanceUrl: String?,
     mediaController: MediaController?,
@@ -1879,6 +1906,16 @@ private fun HomeScreen(
     }
     
     var allTracksError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var playlistTracks by remember {
+        mutableStateOf<List<OpenVkAudio>>(emptyList())
+    }
+    var isLoadingPlaylist by remember {
+        mutableStateOf(false)
+    }
+    var playlistError by remember {
         mutableStateOf<String?>(null)
     }
     
@@ -1941,6 +1978,13 @@ private fun HomeScreen(
                         }
                     }
                     allTracks = allTracks.map {
+                        if (it.ownerId == track.ownerId && it.id == track.id) {
+                            updatedTrack
+                        } else {
+                            it
+                        }
+                    }
+                    playlistTracks = playlistTracks.map {
                         if (it.ownerId == track.ownerId && it.id == track.id) {
                             updatedTrack
                         } else {
@@ -2094,7 +2138,74 @@ private fun HomeScreen(
             isLoadingAllTracks = false
         }
     }
-    
+
+    suspend fun loadPlaylistTracks(reset: Boolean = false) {
+        val album = selectedAlbum ?: return
+        if (
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank() ||
+            isLoadingPlaylist
+        ) {
+            return
+        }
+
+        if (reset) {
+            playlistTracks = emptyList()
+            playlistError = null
+        }
+
+        isLoadingPlaylist = true
+
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+            var requestOffset = 0
+
+            while (true) {
+                val result = api.getRecentAudio(
+                    accessToken = accessToken,
+                    count = 20,
+                    offset = requestOffset,
+                    ownerId = album.ownerId,
+                    albumId = album.id
+                )
+
+                if (result.isFailure) {
+                    playlistError = result.exceptionOrNull()?.message
+                        ?: "Не удалось загрузить плейлист"
+                    break
+                }
+
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) break
+
+                val pageWithResolvedCovers = page.map { track ->
+                    val mediaId = "${track.ownerId}_${track.id}"
+                    val resolvedCover = resolvedCoverUrls[mediaId]
+                    if (resolvedCover != null) {
+                        track.copy(coverUrl = resolvedCover)
+                    } else {
+                        track
+                    }
+                }
+
+                playlistTracks = (playlistTracks + pageWithResolvedCovers)
+                    .distinctBy { it.ownerId to it.id }
+
+                coroutineScope.launch {
+                    resolveTrackCovers(
+                        pageWithResolvedCovers,
+                        requestedCoverAccountKey
+                    )
+                }
+
+                requestOffset += page.size
+                if (page.size < 20) break
+            }
+        } finally {
+            isLoadingPlaylist = false
+        }
+    }
+
     LaunchedEffect(accessToken, instanceUrl) {
         activeCoverAccountKey = requestedCoverAccountKey
         coverResolutionStarted.clear()
@@ -2116,6 +2227,15 @@ private fun HomeScreen(
             loadAllTracks(reset = true)
         }
     }
+
+    LaunchedEffect(selectedAlbum, accessToken, instanceUrl) {
+        if (selectedAlbum != null) {
+            loadPlaylistTracks(reset = true)
+        } else {
+            playlistTracks = emptyList()
+            playlistError = null
+        }
+    }
     
     val artists = remember(tracks) {
         tracks
@@ -2129,15 +2249,20 @@ private fun HomeScreen(
         state = refreshState,
         isRefreshing = isRefreshing,
         onRefresh = {
-            if (!isLoading && !isLoadingAllTracks && !isRefreshing) {
+            if (
+                !isLoading &&
+                !isLoadingAllTracks &&
+                !isLoadingPlaylist &&
+                !isRefreshing
+            ) {
                 isRefreshing = true
 
                 coroutineScope.launch {
                     try {
-                        if (showAllTracks) {
-                            loadAllTracks(reset = true)
-                        } else {
-                            refreshHome()
+                        when {
+                            selectedAlbum != null -> loadPlaylistTracks(reset = true)
+                            showAllTracks -> loadAllTracks(reset = true)
+                            else -> refreshHome()
                         }
                     } finally {
                         isRefreshing = false
@@ -2153,7 +2278,92 @@ private fun HomeScreen(
             )
         }
     ) {
-        if (showAllTracks) {
+        if (selectedAlbum != null) {
+            PlaylistScreen(
+                album = selectedAlbum,
+                tracks = playlistTracks,
+                isLoading = isLoadingPlaylist,
+                error = playlistError,
+                currentMediaId = currentMediaId,
+                playerIsPlaying = playerIsPlaying,
+                controller = mediaController,
+                onPlay = { sortedTracks ->
+                    val controller = mediaController
+                    when {
+                        sortedTracks.isEmpty() -> {
+                            Toast.makeText(
+                                context,
+                                "В плейлисте пока нет треков",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        controller == null -> {
+                            Toast.makeText(
+                                context,
+                                "Плеер ещё подключается",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        !controller.playTracks(sortedTracks, sortedTracks.first()) -> {
+                            Toast.makeText(
+                                context,
+                                "Нет доступных аудиоссылок",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                },
+                onShuffle = { sortedTracks ->
+                    val controller = mediaController
+                    when {
+                        sortedTracks.isEmpty() -> {
+                            Toast.makeText(
+                                context,
+                                "В плейлисте пока нет треков",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        controller == null -> {
+                            Toast.makeText(
+                                context,
+                                "Плеер ещё подключается",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        !controller.playTracks(
+                            sortedTracks,
+                            sortedTracks.first(),
+                            shuffle = true
+                        ) -> {
+                            Toast.makeText(
+                                context,
+                                "Нет доступных аудиоссылок",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                },
+                onDisableShuffle = {
+                    mediaController?.shuffleModeEnabled = false
+                },
+                onTrackClick = { selectedTrack ->
+                    val controller = mediaController
+                    if (controller == null) {
+                        Toast.makeText(
+                            context,
+                            "Плеер ещё подключается",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (!controller.playTracks(playlistTracks, selectedTrack)) {
+                        Toast.makeText(
+                            context,
+                            "Нет доступных аудиоссылок",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            )
+        } else if (showAllTracks) {
             AllTracksScreen(
                 tracks = allTracks,
                 isLoading = isLoadingAllTracks,
@@ -2271,22 +2481,16 @@ private fun HomeScreen(
     
                 // Альбомы
                 item {
-                    AlbumsSection(
+                    PlaylistsSection(
                         albums = albums,
                         onOpenAll = {
                             Toast.makeText(
                                 context,
-                                "Все альбомы",
+                                "Все плейлисты",
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
-                        onAlbumClick = {
-                            Toast.makeText(
-                                context,
-                                it.title,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                        onAlbumClick = onOpenPlaylist
                     )
                 }
     
@@ -2788,6 +2992,340 @@ private fun AllTracksScreen(
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlaylistScreen(
+    album: OpenVkAlbum,
+    tracks: List<OpenVkAudio>,
+    isLoading: Boolean,
+    error: String?,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
+    controller: MediaController?,
+    onPlay: (List<OpenVkAudio>) -> Unit,
+    onShuffle: (List<OpenVkAudio>) -> Unit,
+    onDisableShuffle: () -> Unit,
+    onTrackClick: (OpenVkAudio) -> Unit
+) {
+    var sortMode by rememberSaveable(album.id, album.ownerId) {
+        mutableStateOf(PlaylistSortMode.ORDER)
+    }
+    var showSortSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var shuffleEnabled by remember(controller) {
+        mutableStateOf(controller?.shuffleModeEnabled == true)
+    }
+
+    DisposableEffect(controller) {
+        val listener = object : Player.Listener {
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffleEnabled = shuffleModeEnabled
+            }
+        }
+        controller?.addListener(listener)
+        onDispose {
+            controller?.removeListener(listener)
+        }
+    }
+
+    val sortedTracks = remember(tracks, sortMode) {
+        when (sortMode) {
+            PlaylistSortMode.ORDER -> tracks
+            PlaylistSortMode.DURATION -> tracks.sortedBy { it.duration }
+            PlaylistSortMode.TITLE -> tracks.sortedWith(
+                compareBy<OpenVkAudio> { it.title.lowercase() }
+                    .thenBy { it.artist.lowercase() }
+            )
+        }
+    }
+
+    val colors = MaterialTheme.colorScheme
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            top = 14.dp,
+            end = 20.dp,
+            bottom = 28.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TrackCover(
+                    imageUrl = album.coverUrl,
+                    size = 184.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    fallbackIcon = Icons.Default.LibraryMusic
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                Text(
+                    text = album.title.ifBlank { "Без названия" },
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (album.artist.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = album.artist,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.height(5.dp))
+
+                Text(
+                    text = if (tracks.isEmpty()) {
+                        if (isLoading) "Загрузка плейлиста…" else "Плейлист"
+                    } else {
+                        "${tracks.size} треков • ${formatAudioDuration(tracks.sumOf { it.duration })}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { showSortSheet = true },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    FilterLinesIcon(color = colors.onSurface)
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                IconButton(
+                    onClick = {
+                        if (shuffleEnabled) {
+                            onDisableShuffle()
+                        } else {
+                            onShuffle(sortedTracks)
+                        }
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = if (shuffleEnabled) {
+                            "Отключить перемешивание"
+                        } else {
+                            "Перемешать плейлист"
+                        },
+                        tint = if (shuffleEnabled) colors.primary else colors.onSurface,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(6.dp))
+
+                Surface(
+                    onClick = { onPlay(sortedTracks) },
+                    shape = Cookie8Shape,
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Воспроизвести плейлист",
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (tracks.isEmpty() && isLoading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        } else if (tracks.isEmpty()) {
+            item {
+                Text(
+                    text = error ?: "В этом плейлисте пока нет треков",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    textAlign = TextAlign.Center,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        items(
+            items = sortedTracks,
+            key = { "${it.ownerId}_${it.id}" }
+        ) { track ->
+            val isCurrentTrack = currentMediaId == "${track.ownerId}_${track.id}"
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isCurrentTrack) {
+                            colors.primaryContainer.copy(alpha = 0.34f)
+                        } else {
+                            Color.Transparent
+                        }
+                    )
+                    .clickable { onTrackClick(track) }
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TrackCover(
+                    imageUrl = track.coverUrl,
+                    size = 56.dp,
+                    shape = RoundedCornerShape(12.dp),
+                    isCurrentTrack = isCurrentTrack,
+                    showPlayingBars = isCurrentTrack && playerIsPlaying
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = track.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (track.isExplicit) {
+                            Spacer(Modifier.width(4.dp))
+                            ExplicitBadge()
+                        }
+                    }
+
+                    Spacer(Modifier.height(3.dp))
+
+                    Text(
+                        text = track.artist.ifBlank { "Неизвестный исполнитель" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                Text(
+                    text = formatAudioDuration(track.duration),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+
+    if (showSortSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSortSheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Text(
+                    text = "Сортировка",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    PlaylistSortMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = sortMode == mode,
+                            onClick = {
+                                sortMode = mode
+                                showSortSheet = false
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index,
+                                PlaylistSortMode.entries.size
+                            )
+                        ) {
+                            Text(
+                                text = mode.title,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterLinesIcon(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier.size(24.dp)) {
+        val strokeWidth = 2.dp.toPx()
+        val left = 2.dp.toPx()
+        val centerY = size.height / 2f
+        val lineGap = 6.dp.toPx()
+
+        listOf(20.dp, 14.dp, 8.dp).forEachIndexed { index, length ->
+            val y = centerY + (index - 1) * lineGap
+            drawLine(
+                color = color,
+                start = Offset(left, y),
+                end = Offset(left + length.toPx(), y),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
 @Composable
 private fun HomeSectionHeader(
     title: String,
@@ -3083,14 +3621,14 @@ private fun formatAudioDuration(seconds: Int): String {
 }
 
 @Composable
-private fun AlbumsSection(
+private fun PlaylistsSection(
     albums: List<OpenVkAlbum>,
     onOpenAll: () -> Unit,
     onAlbumClick: (OpenVkAlbum) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
-            title = "Альбомы",
+            title = "Плейлисты",
             onOpenAll = onOpenAll
         )
 
