@@ -430,7 +430,7 @@ fun MainScreen(
         )
 
         controller.isAppearanceLightStatusBars =
-            colors.primary.luminance() > 0.5f
+            colors.background.luminance() > 0.5f
 
         controller.isAppearanceLightNavigationBars =
             colors.surface.luminance() > 0.5f
