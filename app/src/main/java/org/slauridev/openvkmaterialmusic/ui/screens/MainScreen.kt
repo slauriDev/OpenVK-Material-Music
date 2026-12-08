@@ -144,6 +144,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 
 import org.slauridev.openvkmaterialmusic.player.PlaybackService
+import org.slauridev.openvkmaterialmusic.player.CoverSearchManager
+import org.slauridev.openvkmaterialmusic.player.toMediaItem
 import org.slauridev.openvkmaterialmusic.player.playTracks
 
 import androidx.compose.material.icons.filled.Pause
@@ -1846,6 +1848,12 @@ private fun HomeScreen(
     playerIsPlaying: Boolean
 ) {
     val context = LocalContext.current
+    val coverSearchManager = remember(context) {
+        CoverSearchManager(context)
+    }
+    val coverResolutionStarted = remember {
+        mutableSetOf<String>()
+    }
 
     var allTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -1890,6 +1898,56 @@ private fun HomeScreen(
         mutableStateOf<String?>(null)
     }
 
+    suspend fun resolveTrackCovers(source: List<OpenVkAudio>) {
+        source.forEach { track ->
+            val trackKey = "${track.ownerId}_${track.id}"
+            if (!coverResolutionStarted.add(trackKey)) {
+                return@forEach
+            }
+
+            try {
+                val webCover = coverSearchManager.findCover(track)
+                val resolvedCover = webCover ?: track.coverUrl
+
+                if (resolvedCover != null && resolvedCover != track.coverUrl) {
+                    val updatedTrack = track.copy(coverUrl = resolvedCover)
+
+                    tracks = tracks.map {
+                        if (it.ownerId == track.ownerId && it.id == track.id) {
+                            updatedTrack
+                        } else {
+                            it
+                        }
+                    }
+                    allTracks = allTracks.map {
+                        if (it.ownerId == track.ownerId && it.id == track.id) {
+                            updatedTrack
+                        } else {
+                            it
+                        }
+                    }
+
+                    // If playback started before the web lookup finished, update
+                    // the queued MediaItem without restarting the current track.
+                    mediaController?.let { controller ->
+                        val updatedMediaItem = updatedTrack.toMediaItem()
+                            ?: return@let
+                        for (index in 0 until controller.mediaItemCount) {
+                            if (controller.getMediaItemAt(index).mediaId == trackKey) {
+                                controller.replaceMediaItem(index, updatedMediaItem)
+                            }
+                        }
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                coverResolutionStarted.remove(trackKey)
+                throw error
+            } catch (_: Exception) {
+                // A failed artwork lookup must never affect track loading or playback.
+            }
+        }
+    }
+
     suspend fun refreshHome() {
         if (
             accessToken.isNullOrBlank() ||
@@ -1909,8 +1967,11 @@ private fun HomeScreen(
                 count = 20
             )
 
-            audioResult.onSuccess {
-                tracks = it
+            audioResult.onSuccess { loadedTracks ->
+                tracks = loadedTracks
+                coroutineScope.launch {
+                    resolveTrackCovers(loadedTracks)
+                }
             }.onFailure {
                 loadError = it.message
             }
@@ -1971,6 +2032,12 @@ private fun HomeScreen(
 
                 val page = result.getOrNull().orEmpty()
                 val previousSize = allTracks.size
+
+                if (page.isNotEmpty()) {
+                    coroutineScope.launch {
+                        resolveTrackCovers(page)
+                    }
+                }
 
                 val unique = (allTracks + page).distinctBy {
                     it.ownerId to it.id
