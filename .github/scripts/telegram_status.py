@@ -7,6 +7,7 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+import subprocess
 
 API = "https://api.telegram.org/bot" + os.environ["TELEGRAM_BOT_TOKEN"] + "/"
 CHAT_ID = os.environ["TELEGRAM_DM_CHAT_ID"]
@@ -52,8 +53,39 @@ def request(method, fields, file_path=None):
         raise RuntimeError(result)
     return result["result"]
 
+def run_metadata():
+    workflow = os.environ.get("GITHUB_WORKFLOW", "Android CI")
+    run_number = os.environ.get("GITHUB_RUN_NUMBER", "?")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    sha = os.environ.get("GITHUB_SHA", "")
+    short_sha = sha[:8] if sha else "unknown"
+    run_url = f"{server}/{repository}/actions/runs/{run_id}" if run_id and repository else ""
+    commit_url = f"{server}/{repository}/commit/{sha}" if sha and repository else ""
+    try:
+        subject = subprocess.check_output(
+            ["git", "log", "-1", "--format=%s", sha or "HEAD"],
+            text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        subject = os.environ.get("GITHUB_EVENT_NAME", "Запуск workflow")
+    return workflow, run_number, run_url, short_sha, commit_url, subject
+
+
 def render(current=None, failed=None):
-    lines = ["<b>OpenVK Material Music · Android CI</b>", ""]
+    workflow, run_number, run_url, commit_url, short_sha, subject = run_metadata()
+    workflow_line = f"<b>{html.escape(workflow)}</b> · <b>#{html.escape(run_number)}</b>"
+    if run_url:
+        workflow_line = f'<a href="{html.escape(run_url, quote=True)}">{workflow_line}</a>'
+    commit_line = f'Commit: <a href="{html.escape(commit_url, quote=True)}">{html.escape(short_sha)}</a>' if commit_url else f"Commit: <code>{html.escape(short_sha)}</code>"
+    lines = [
+        "<b>OpenVK Material Music</b>",
+        workflow_line,
+        commit_line,
+        html.escape(subject),
+        "",
+    ]
     for index, stage in enumerate(STAGES):
         if failed:
             mark = "❌" if stage == failed else ("✅" if index < STAGES.index(failed) else "▫️")
