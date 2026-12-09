@@ -3679,28 +3679,40 @@ private fun PlaylistScreen(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth()
+                val segmentedColors = ListItemDefaults.colors(
+                    containerColor = colors.surfaceContainerHigh
+                )
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(
+                        ListItemDefaults.SegmentedGap
+                    )
                 ) {
                     PlaylistSortMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
+                        SegmentedListItem(
                             selected = sortMode == mode,
                             onClick = {
                                 sortMode = mode
                                 showSortSheet = false
                             },
-                            shape = SegmentedButtonDefaults.itemShape(
+                            colors = segmentedColors,
+                            shapes = segmentShapes(
                                 index,
                                 PlaylistSortMode.entries.size
-                            )
-                        ) {
-                            Text(
-                                text = mode.title,
-                                maxLines = 2,
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                            ),
+                            trailingContent = {
+                                if (sortMode == mode) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "Выбрано",
+                                        tint = colors.primary
+                                    )
+                                }
+                            },
+                            content = {
+                                Text(mode.title)
+                            }
+                        )
                     }
                 }
             }
