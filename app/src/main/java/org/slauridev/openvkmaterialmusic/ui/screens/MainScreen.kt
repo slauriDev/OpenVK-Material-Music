@@ -4410,6 +4410,11 @@ private fun SearchScreen(
                 Icon(Icons.Default.Search, contentDescription = "Поиск")
             },
             trailingIcon = {
+                val explicitIconTint = if (hideExplicit) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -4425,17 +4430,13 @@ private fun SearchScreen(
                                 } else {
                                     "Скрывать Explicit"
                                 },
-                                tint = if (hideExplicit) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
+                                tint = explicitIconTint,
                                 modifier = Modifier.fillMaxSize()
                             )
                             if (hideExplicit) {
                                 Canvas(Modifier.fillMaxSize()) {
                                     drawLine(
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = explicitIconTint,
                                         start = Offset(size.width * 0.12f, size.height * 0.88f),
                                         end = Offset(size.width * 0.88f, size.height * 0.12f),
                                         strokeWidth = 2.dp.toPx(),
