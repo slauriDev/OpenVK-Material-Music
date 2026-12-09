@@ -112,9 +112,95 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OpenVK-Material-Music
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+      - name: Package APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p "$RUNNER_TEMP/telegram-release"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.apk"
+          cd "$RUNNER_TEMP/telegram-release"
+          zip -q OpenVK-Material-Music.zip OpenVK-Material-Music.apk
+
+      - name: Prepare Telegram caption
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REPOSITORY: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_BEFORE: ${{ github.event.before }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          python3 - <<'PY'
+          import html
+          import os
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          sha = os.environ["COMMIT_SHA"]
+          before = os.environ.get("COMMIT_BEFORE", "")
+          zero = "0" * 40
+
+          if before and before != zero:
+              name_status = git("diff", "--name-status", before, sha).splitlines()
+              numstat = git("diff", "--numstat", before, sha).splitlines()
+          else:
+              name_status = git("diff-tree", "--root", "--no-commit-id", "--name-status", "-r", sha).splitlines()
+              numstat = git("diff-tree", "--root", "--no-commit-id", "--numstat", "-r", sha).splitlines()
+
+          stats = {}
+          for line in numstat:
+              parts = line.split("\t", 2)
+              if len(parts) == 3:
+                  added = int(parts[0]) if parts[0].isdigit() else 0
+                  removed = int(parts[1]) if parts[1].isdigit() else 0
+                  stats[parts[2]] = (added, removed)
+
+          files = []
+          for line in name_status:
+              parts = line.split("\t")
+              status = parts[0]
+              path = parts[-1]
+              added, removed = stats.get(path, (0, 0))
+              label = {"A": "создан", "M": "изменён", "D": "удалён", "R": "переименован"}.get(status[0], status)
+              files.append(f"• {path} — {label}, +{added}/-{removed}")
+
+          title = git("log", "-1", "--format=%s", sha)
+          repo = os.environ["REPOSITORY"]
+          url = f'{os.environ["SERVER_URL"]}/{repo}/commit/{sha}'
+
+          lines = [
+              f'<b>{html.escape(os.environ["WORKFLOW_NAME"])}</b> · #{os.environ["RUN_NUMBER"]}',
+              f'Commit: <a href="{html.escape(url, quote=True)}">{sha[:8]}</a>',
+              html.escape(title),
+              "",
+              "<b>Изменения:</b>"
+          ]
+
+          # Telegram document captions are limited to 1024 characters.
+          for item in files:
+              candidate = "\n".join(lines + [html.escape(item)])
+              if len(candidate) > 950:
+                  remaining = len(files) - len(lines)  # replaced below with a safe generic note
+                  lines.append("• Остальные файлы и полный diff: по ссылке на commit.")
+                  break
+              lines.append(html.escape(item))
+
+          caption = "\n".join(lines)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("TELEGRAM_CAPTION<<EOF\n" + caption + "\nEOF\n")
+          PY
+
+      - name: Publish APK to Telegram
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip" \
+            -F "caption=${TELEGRAM_CAPTION}" \
+            -F "parse_mode=HTML"
