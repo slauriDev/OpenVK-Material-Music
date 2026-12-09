@@ -565,6 +565,8 @@ fun MainScreen(
                                     selectedAlbum = it
                                     showAllTracks = false
                                 },
+                                onAlbumUpdated = { selectedAlbum = it },
+                                onClosePlaylist = { selectedAlbum = null },
                                 mediaController = mediaController,
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
@@ -578,6 +580,7 @@ fun MainScreen(
                             MainTab.SEARCH -> SearchScreen(
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
+                                currentUserId = userProfile?.id ?: 0L,
                                 mediaController = mediaController,
                                 currentMediaId = currentMediaId,
                                 playerIsPlaying = playerIsPlaying,
@@ -1919,8 +1922,11 @@ private fun HomeScreen(
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
     selectedAlbum: OpenVkAlbum?,
     onOpenPlaylist: (OpenVkAlbum) -> Unit,
+    onAlbumUpdated: (OpenVkAlbum) -> Unit,
+    onClosePlaylist: () -> Unit,
     accessToken: String?,
     instanceUrl: String?,
+    currentUserId: Long,
     mediaController: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
@@ -2460,6 +2466,11 @@ private fun HomeScreen(
         if (selectedAlbum != null) {
             PlaylistScreen(
                 album = selectedAlbum,
+                accessToken = accessToken,
+                instanceUrl = instanceUrl,
+                currentUserId = currentUserId,
+                onAlbumUpdated = { updated -> onAlbumUpdated(updated) },
+                onAlbumDeleted = { onClosePlaylist() },
                 tracks = playlistTracks,
                 isLoading = isLoadingPlaylist,
                 error = playlistError,
@@ -3389,6 +3400,11 @@ private fun AllTracksScreen(
 @Composable
 private fun PlaylistScreen(
     album: OpenVkAlbum,
+    accessToken: String? = null,
+    instanceUrl: String? = null,
+    currentUserId: Long = 0L,
+    onAlbumUpdated: (OpenVkAlbum) -> Unit = {},
+    onAlbumDeleted: () -> Unit = {},
     tracks: List<OpenVkAudio>,
     isLoading: Boolean,
     error: String?,
@@ -3436,6 +3452,21 @@ private fun PlaylistScreen(
     }
 
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val canManageAlbum = !isArtist &&
+        album.id > 0L &&
+        currentUserId > 0L &&
+        album.ownerId == currentUserId
+    var shownAlbum by remember(album.id, album.ownerId) {
+        mutableStateOf(album)
+    }
+    var showAlbumMenu by remember { mutableStateOf(false) }
+    var showEditAlbumDialog by remember { mutableStateOf(false) }
+    var showDeleteAlbumDialog by remember { mutableStateOf(false) }
+    var editedTitle by remember(album.id) { mutableStateOf(album.title) }
+    var editedDescription by remember(album.id) { mutableStateOf(album.description.orEmpty()) }
+    var isSavingAlbum by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -3470,6 +3501,43 @@ private fun PlaylistScreen(
             }
         }
 
+        if (canManageAlbum) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    IconButton(onClick = { showAlbumMenu = true }) {
+                        Icon(
+                            Icons.Default.MoreHoriz,
+                            contentDescription = "Управление плейлистом"
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showAlbumMenu,
+                        onDismissRequest = { showAlbumMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Редактировать") },
+                            onClick = {
+                                showAlbumMenu = false
+                                editedTitle = shownAlbum.title
+                                editedDescription = shownAlbum.description.orEmpty()
+                                showEditAlbumDialog = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Удалить") },
+                            onClick = {
+                                showAlbumMenu = false
+                                showDeleteAlbumDialog = true
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Column(
                 modifier = Modifier
@@ -3478,7 +3546,7 @@ private fun PlaylistScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TrackCover(
-                    imageUrl = album.coverUrl,
+                    imageUrl = shownAlbum.coverUrl,
                     size = 184.dp,
                     shape = if (isArtist) CircleShape else RoundedCornerShape(24.dp),
                     fallbackIcon = if (isArtist) Icons.Default.Person else Icons.Default.LibraryMusic
@@ -3487,7 +3555,7 @@ private fun PlaylistScreen(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    text = album.title.ifBlank { "Без названия" },
+                    text = shownAlbum.title.ifBlank { "Без названия" },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -3495,10 +3563,10 @@ private fun PlaylistScreen(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (!isArtist && album.artist.isNotBlank()) {
+                if (!isArtist && shownAlbum.artist.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = album.artist,
+                        text = shownAlbum.artist,
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -3671,6 +3739,124 @@ private fun PlaylistScreen(
                 )
             }
         }
+    }
+
+    if (showEditAlbumDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isSavingAlbum) showEditAlbumDialog = false
+            },
+            title = { Text("Редактировать плейлист") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = editedTitle,
+                        onValueChange = { editedTitle = it },
+                        label = { Text("Название") },
+                        singleLine = true,
+                        enabled = !isSavingAlbum
+                    )
+                    OutlinedTextField(
+                        value = editedDescription,
+                        onValueChange = { editedDescription = it },
+                        label = { Text("Описание") },
+                        minLines = 2,
+                        maxLines = 4,
+                        enabled = !isSavingAlbum
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editedTitle.isNotBlank() && !isSavingAlbum,
+                    onClick = {
+                        val token = accessToken
+                        val host = instanceUrl
+                        if (token.isNullOrBlank() || host.isNullOrBlank()) {
+                            Toast.makeText(context, "Необходимо войти в аккаунт", Toast.LENGTH_SHORT).show()
+                            return@TextButton
+                        }
+                        isSavingAlbum = true
+                        scope.launch {
+                            val result = OpenVkApiClient(host).editAudioAlbum(
+                                accessToken = token,
+                                albumId = album.id,
+                                title = editedTitle.trim(),
+                                description = editedDescription
+                            )
+                            result.onSuccess {
+                                shownAlbum = shownAlbum.copy(
+                                    title = editedTitle.trim(),
+                                    description = editedDescription
+                                )
+                                onAlbumUpdated(shownAlbum)
+                                showEditAlbumDialog = false
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    it.message ?: "Не удалось изменить плейлист",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            isSavingAlbum = false
+                        }
+                    }
+                ) {
+                    if (isSavingAlbum) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("Сохранить")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isSavingAlbum,
+                    onClick = { showEditAlbumDialog = false }
+                ) { Text("Отмена") }
+            }
+        )
+    }
+
+    if (showDeleteAlbumDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAlbumDialog = false },
+            title = { Text("Удалить плейлист?") },
+            text = {
+                Text("Плейлист «${shownAlbum.title}» будет удалён. Это действие нельзя отменить.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val token = accessToken
+                        val host = instanceUrl
+                        if (token.isNullOrBlank() || host.isNullOrBlank()) {
+                            Toast.makeText(context, "Необходимо войти в аккаунт", Toast.LENGTH_SHORT).show()
+                            return@TextButton
+                        }
+                        scope.launch {
+                            val result = OpenVkApiClient(host).deleteAudioAlbum(
+                                accessToken = token,
+                                albumId = album.id
+                            )
+                            result.onSuccess {
+                                showDeleteAlbumDialog = false
+                                onAlbumDeleted()
+                                Toast.makeText(context, "Плейлист удалён", Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    it.message ?: "Не удалось удалить плейлист",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                ) { Text("Удалить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAlbumDialog = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 
     if (showSortSheet) {
@@ -4200,6 +4386,7 @@ private val Cookie8Shape = object : Shape {
 private fun SearchScreen(
     accessToken: String?,
     instanceUrl: String?,
+    currentUserId: Long,
     mediaController: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
@@ -4397,6 +4584,11 @@ private fun SearchScreen(
 
         PlaylistScreen(
             album = album,
+            accessToken = accessToken,
+            instanceUrl = instanceUrl,
+            currentUserId = currentUserId,
+            onAlbumUpdated = { updated -> selectedAlbum = updated },
+            onAlbumDeleted = { selectedAlbum = null },
             tracks = visibleCollectionTracks,
             isLoading = isLoadingCollection,
             error = collectionError,
