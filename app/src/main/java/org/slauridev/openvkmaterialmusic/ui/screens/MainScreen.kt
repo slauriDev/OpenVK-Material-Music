@@ -2413,6 +2413,7 @@ private fun HomeScreen(
             if (
                 !isLoading &&
                 !isLoadingAllTracks &&
+                !isLoadingAllAlbums &&
                 !isLoadingPlaylist &&
                 !isRefreshing
             ) {
@@ -2422,7 +2423,7 @@ private fun HomeScreen(
                     try {
                         when {
                             selectedAlbum != null -> loadPlaylistTracks(reset = true)
-                            showAllTracks || showAllArtists -> loadAllTracks(reset = true)
+                            showAllTracks || showAllArtists || selectedArtist != null -> loadAllTracks(reset = true)
                             showAllPlaylists -> loadAllAlbums(reset = true)
                             else -> refreshHome()
                         }
