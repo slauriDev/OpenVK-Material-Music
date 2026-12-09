@@ -202,6 +202,8 @@ fun MainScreen(
     var selectedAlbum by remember {
         mutableStateOf<OpenVkAlbum?>(null)
     }
+    var nestedPageTitle by remember { mutableStateOf<String?>(null) }
+    var nestedPageBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showFullPlayer by rememberSaveable {
         mutableStateOf(false)
     }
@@ -339,6 +341,8 @@ fun MainScreen(
     LaunchedEffect(accessToken, instanceUrl) {
         showAllTracks = false
         selectedAlbum = null
+        nestedPageTitle = null
+        nestedPageBack = null
 
         val accounts = SessionManager.getAccounts(context)
         val activeId = SessionManager.getActiveAccountId(context)
@@ -477,16 +481,16 @@ fun MainScreen(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
-                showAllTracks = showAllTracks || selectedAlbum != null,
-                backTitle = selectedAlbum?.title ?: "Все треки",
+                showAllTracks = showAllTracks || selectedAlbum != null || nestedPageTitle != null,
+                backTitle = nestedPageTitle ?: selectedAlbum?.title ?: "Все треки",
                 onProfileClick = {
                     showProfileSheet = true
                 },
                 onBackClick = {
-                    if (selectedAlbum != null) {
-                        selectedAlbum = null
-                    } else {
-                        showAllTracks = false
+                    when {
+                        nestedPageBack != null -> nestedPageBack?.invoke()
+                        selectedAlbum != null -> selectedAlbum = null
+                        else -> showAllTracks = false
                     }
                 }
             )
@@ -565,7 +569,11 @@ fun MainScreen(
                                 instanceUrl = instanceUrl,
                                 mediaController = mediaController,
                                 currentMediaId = currentMediaId,
-                                playerIsPlaying = playerIsPlaying
+                                playerIsPlaying = playerIsPlaying,
+                                onNestedPageChanged = { title, onBack ->
+                                    nestedPageTitle = title
+                                    nestedPageBack = onBack
+                                }
                             )
                             MainTab.LIBRARY -> LibraryScreen()
                         }
@@ -3820,7 +3828,8 @@ private fun SearchScreen(
     instanceUrl: String?,
     mediaController: MediaController?,
     currentMediaId: String?,
-    playerIsPlaying: Boolean
+    playerIsPlaying: Boolean,
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -3867,6 +3876,22 @@ private fun SearchScreen(
                 )
             }
             .sortedBy { it.name.lowercase() }
+    }
+
+    val nestedPageBack = remember(selectedAlbum, selectedArtist) {
+        if (selectedAlbum != null || selectedArtist != null) {
+            {
+                selectedAlbum = null
+                selectedArtist = null
+            }
+        } else {
+            null
+        }
+    }
+
+    SideEffect {
+        val title = selectedAlbum?.title ?: selectedArtist?.name
+        onNestedPageChanged(title, nestedPageBack)
     }
 
     BackHandler(enabled = selectedAlbum != null || selectedArtist != null) {
@@ -4017,10 +4042,7 @@ private fun SearchScreen(
                 startPlayback(tracks, track)
             },
             isArtist = artist != null,
-            onBack = {
-                selectedAlbum = null
-                selectedArtist = null
-            }
+            onBack = null
         )
         return
     }
