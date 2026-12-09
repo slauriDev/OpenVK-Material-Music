@@ -37,7 +37,8 @@ data class OpenVkAlbum(
     val ownerId: Long,
     val title: String,
     val artist: String,
-    val coverUrl: String?
+    val coverUrl: String?,
+    val description: String? = null
 )
 
 data class OpenVkArtist(
@@ -430,7 +431,9 @@ class OpenVkApiClient(
                                 ownerId = item.optLong("owner_id"),
                                 title = item.optString("title"),
                                 artist = item.optString("artist"),
-                                coverUrl = cover
+                                coverUrl = cover,
+                                description = item.optString("description")
+                                    .takeIf { it.isNotBlank() && it != "null" }
                             )
                         )
                     }
@@ -452,13 +455,17 @@ class OpenVkApiClient(
 
     suspend fun createAudioAlbum(
         accessToken: String,
-        title: String
+        title: String,
+        description: String? = null
     ): Result<Long> = withContext(Dispatchers.IO) {
         try {
             val url = baseUrl.toHttpUrl().newBuilder()
                 .addPathSegment("method")
                 .addPathSegment("audio.addAlbum")
                 .addQueryParameter("title", title)
+                .apply {
+                    description?.let { addQueryParameter("description", it) }
+                }
                 .addQueryParameter("access_token", accessToken)
                 .build()
 
@@ -476,11 +483,16 @@ class OpenVkApiClient(
                     )
                 }
 
-                val albumId = json.optJSONObject("response")?.optLong("album_id")
-                    ?.takeIf { it > 0L }
-                    ?: return@withContext Result.failure(
-                        ApiException("Сервер не вернул идентификатор плейлиста")
-                    )
+                val responseValue = json.opt("response")
+                val albumId = when (responseValue) {
+                    is org.json.JSONObject -> responseValue.optLong("album_id")
+                        .takeIf { it > 0L }
+                    is Number -> responseValue.toLong().takeIf { it > 0L }
+                    is String -> responseValue.toLongOrNull()?.takeIf { it > 0L }
+                    else -> null
+                } ?: return@withContext Result.failure(
+                    ApiException("Сервер не вернул идентификатор плейлиста")
+                )
 
                 Result.success(albumId)
             }
@@ -493,6 +505,78 @@ class OpenVkApiClient(
                     cause = e
                 )
             )
+        }
+    }
+
+    suspend fun editAudioAlbum(
+        accessToken: String,
+        albumId: Long,
+        title: String,
+        description: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.editAlbum")
+                .addQueryParameter("album_id", albumId.toString())
+                .addQueryParameter("title", title)
+                .addQueryParameter("description", description)
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(
+                        ApiException("Некорректный ответ при редактировании плейлиста")
+                    )
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(ApiException(parseError(json, body)))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(ApiException(
+                "Ошибка редактирования плейлиста: ${e.message ?: "неизвестная ошибка"}",
+                cause = e
+            ))
+        }
+    }
+
+    suspend fun deleteAudioAlbum(
+        accessToken: String,
+        albumId: Long
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.deleteAlbum")
+                .addQueryParameter("album_id", albumId.toString())
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(
+                        ApiException("Некорректный ответ при удалении плейлиста")
+                    )
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(ApiException(parseError(json, body)))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(ApiException(
+                "Ошибка удаления плейлиста: ${e.message ?: "неизвестная ошибка"}",
+                cause = e
+            ))
         }
     }
 
