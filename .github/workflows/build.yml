@@ -335,11 +335,11 @@ jobs:
           echo "=== Starting Telegram upload ==="
 
           curl --fail-with-body --silent --show-error \
-            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-            -F "chat_id=${TELEGRAM_CHAT_ID}" \
-            -F "document=@${ARCHIVE_PATH};filename=OpenVK-Material-Music.zip" \
-            -F "caption=${TELEGRAM_CAPTION}" \
-            -F "parse_mode=HTML"
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+            --form "document=@${ARCHIVE_PATH}" \
+            --form-string "caption=${TELEGRAM_CAPTION}" \
+            --form-string "parse_mode=HTML"
 
       - name: Mark Telegram status as complete
         if: success()
