@@ -450,6 +450,100 @@ class OpenVkApiClient(
         }
     }
 
+    suspend fun createAudioAlbum(
+        accessToken: String,
+        title: String
+    ): Result<Long> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.addAlbum")
+                .addQueryParameter("title", title)
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(
+                        ApiException("Некорректный ответ при создании плейлиста")
+                    )
+
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(
+                        ApiException(parseError(json, body))
+                    )
+                }
+
+                val albumId = json.optJSONObject("response")?.optLong("album_id")
+                    ?.takeIf { it > 0L }
+                    ?: return@withContext Result.failure(
+                        ApiException("Сервер не вернул идентификатор плейлиста")
+                    )
+
+                Result.success(albumId)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    "Ошибка создания плейлиста: ${e.message ?: "неизвестная ошибка"}",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    suspend fun moveAudioToAlbum(
+        accessToken: String,
+        albumId: Long,
+        audioIds: List<Long>
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            if (audioIds.isEmpty()) {
+                return@withContext Result.failure(
+                    ApiException("Не выбраны аудиозаписи")
+                )
+            }
+
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("audio.moveToAlbum")
+                .addQueryParameter("album_id", albumId.toString())
+                .addQueryParameter("audio_ids", audioIds.distinct().joinToString(","))
+                .addQueryParameter("access_token", accessToken)
+                .build()
+
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(
+                        ApiException("Некорректный ответ при добавлении музыки")
+                    )
+
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(
+                        ApiException(parseError(json, body))
+                    )
+                }
+
+                Result.success(Unit)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(
+                ApiException(
+                    "Ошибка добавления музыки в плейлист: ${e.message ?: "неизвестная ошибка"}",
+                    cause = e
+                )
+            )
+        }
+    }
+
     private fun parseAudioItems(items: JSONArray?): List<OpenVkAudio> {
         val tracks = mutableListOf<OpenVkAudio>()
 
