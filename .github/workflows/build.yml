@@ -98,17 +98,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
-          TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
-          FAILED_STAGE: ${{ steps.setup_java.outcome == 'failure' && 'Настройка Java' || steps.setup_sdk.outcome == 'failure' && 'Настройка Android SDK' || steps.setup_install_sdk.outcome == 'failure' && 'Установка SDK-компонентов' || steps.setup_permissions.outcome == 'failure' && 'Подготовка Gradle' || steps.verify_environment.outcome == 'failure' && 'Подготовка Gradle' || steps.resolve_dependencies.outcome == 'failure' && 'Подготовка окружения' || 'Подготовка окружения' }}
+          FAILED_STAGE: ${{ steps.setup_java.outcome == 'failure' && 'Настройка Java' || steps.setup_sdk.outcome == 'failure' && 'Настройка Android SDK' || steps.setup_install_sdk.outcome == 'failure' && 'Установка SDK-компонентов' || steps.setup_permissions.outcome == 'failure' && 'Подготовка Gradle' || steps.verify_environment.outcome == 'failure' && 'Проверка окружения' || steps.resolve_dependencies.outcome == 'failure' && 'Подготовка окружения' || 'Подготовка окружения' }}
         run: |
           LOG="$RUNNER_TEMP/setup-dependencies.log"
           case "$FAILED_STAGE" in
             "Настройка Android SDK") LOG="$RUNNER_TEMP/setup-android-sdk.log" ;;
             "Установка SDK-компонентов") LOG="$RUNNER_TEMP/setup-install-sdk.log" ;;
             "Подготовка Gradle") LOG="$RUNNER_TEMP/setup-gradle-permissions.log" ;;
+            "Проверка окружения") LOG="$RUNNER_TEMP/verify-environment.log" ;;
             "Подготовка окружения") LOG="$RUNNER_TEMP/setup-dependencies.log" ;;
           esac
           python3 .github/scripts/telegram_status.py fail --stage "$FAILED_STAGE" --log "$LOG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
