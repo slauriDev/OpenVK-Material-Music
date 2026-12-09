@@ -74,7 +74,7 @@ def run_metadata():
 
 
 def render(current=None, failed=None):
-    workflow, run_number, run_url, commit_url, short_sha, subject = run_metadata()
+    workflow, run_number, run_url, short_sha, commit_url, subject = run_metadata()
     workflow_line = f"<b>{html.escape(workflow)}</b> · <b>#{html.escape(run_number)}</b>"
     if run_url:
         workflow_line = f'<a href="{html.escape(run_url, quote=True)}">{workflow_line}</a>'
