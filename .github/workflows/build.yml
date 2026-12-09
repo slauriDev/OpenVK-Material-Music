@@ -120,6 +120,15 @@ jobs:
           cd "$RUNNER_TEMP/telegram-release"
           zip -q OpenVK-Material-Music.zip OpenVK-Material-Music.apk
 
+      - name: Verify Telegram archive
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "Telegram release directory:"
+          ls -lah "$RUNNER_TEMP/telegram-release/"
+          test -s "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.apk"
+          test -s "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip"
+          unzip -t "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip"
+
       - name: Prepare Telegram caption
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
