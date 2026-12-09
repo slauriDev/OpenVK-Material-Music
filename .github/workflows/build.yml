@@ -23,14 +23,15 @@ jobs:
 
       - name: Start Telegram status
         id: telegram_status
-        if: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_DM_CHAT_ID != '' }}
         continue-on-error: true
+        if: ${{ env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_DM_CHAT_ID != '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
         run: python3 .github/scripts/telegram_status.py start
 
       - name: Setup Java
+        id: setup_java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -38,7 +39,9 @@ jobs:
           cache: gradle
 
       - name: Setup Android SDK
+        id: setup_sdk
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/setup-android-sdk.log") 2>&1
           SDK="$ANDROID_HOME"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
@@ -54,20 +57,30 @@ jobs:
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install Android SDK Components
+        id: setup_install_sdk
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/setup-install-sdk.log") 2>&1
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
       - name: Grant Gradle Wrapper Permissions
-        run: chmod +x gradlew
+        id: setup_permissions
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/setup-gradle-permissions.log") 2>&1
+          chmod +x gradlew
 
       - name: Verify Environment
+        id: verify_environment
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/verify-environment.log") 2>&1
           java -version
           sdkmanager --list_installed
           ./gradlew --version
 
       - name: Resolve Dependencies
-        run: ./gradlew dependencies 2>&1 | tee "$RUNNER_TEMP/setup-dependencies.log"
+        id: resolve_dependencies
+        run: |
+          set -o pipefail
+          ./gradlew dependencies 2>&1 | tee "$RUNNER_TEMP/setup-dependencies.log"
 
       - name: Update Telegram status
         if: ${{ steps.telegram_status.outputs.message_id != '' }}
@@ -85,7 +98,20 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
-        run: python3 .github/scripts/telegram_status.py fail --stage "Подготовка окружения" --log "$RUNNER_TEMP/setup-dependencies.log" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
+          FAILED_STAGE: ${{ steps.setup_java.outcome == 'failure' && 'Настройка Java' || steps.setup_sdk.outcome == 'failure' && 'Настройка Android SDK' || steps.setup_install_sdk.outcome == 'failure' && 'Установка SDK-компонентов' || steps.setup_permissions.outcome == 'failure' && 'Подготовка Gradle' || steps.verify_environment.outcome == 'failure' && 'Подготовка Gradle' || steps.resolve_dependencies.outcome == 'failure' && 'Подготовка окружения' || 'Подготовка окружения' }}
+        run: |
+          LOG="$RUNNER_TEMP/setup-dependencies.log"
+          case "$FAILED_STAGE" in
+            "Настройка Android SDK") LOG="$RUNNER_TEMP/setup-android-sdk.log" ;;
+            "Установка SDK-компонентов") LOG="$RUNNER_TEMP/setup-install-sdk.log" ;;
+            "Подготовка Gradle") LOG="$RUNNER_TEMP/setup-gradle-permissions.log" ;;
+            "Подготовка окружения") LOG="$RUNNER_TEMP/setup-dependencies.log" ;;
+          esac
+          python3 .github/scripts/telegram_status.py fail --stage "$FAILED_STAGE" --log "$LOG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
   build:
     name: Build & Upload APK
