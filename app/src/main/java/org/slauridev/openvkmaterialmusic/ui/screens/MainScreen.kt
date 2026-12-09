@@ -586,7 +586,18 @@ fun MainScreen(
                                     nestedPageBack = onBack
                                 }
                             )
-                            MainTab.LIBRARY -> LibraryScreen()
+                            MainTab.LIBRARY -> LibraryScreen(
+                                accessToken = accessToken,
+                                instanceUrl = instanceUrl,
+                                userId = userProfile?.id ?: 0L,
+                                controller = mediaController,
+                                currentMediaId = currentMediaId,
+                                playerIsPlaying = playerIsPlaying,
+                                onNestedPageChanged = { title, onBack ->
+                                    nestedPageTitle = title
+                                    nestedPageBack = onBack
+                                }
+                            )
                         }
                     }
                 }
@@ -4720,16 +4731,282 @@ private fun SearchCollectionRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LibraryScreen() {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+private fun LibraryScreen(
+    accessToken: String?,
+    instanceUrl: String?,
+    userId: Long,
+    controller: MediaController?,
+    currentMediaId: String?,
+    playerIsPlaying: Boolean,
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
+) {
+    val context = LocalContext.current
+    var savedTracks by remember(accessToken, instanceUrl, userId) {
+        mutableStateOf<List<OpenVkAudio>>(emptyList())
+    }
+    var albums by remember(accessToken, instanceUrl, userId) {
+        mutableStateOf<List<OpenVkAlbum>>(emptyList())
+    }
+    var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
+    var playlistTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var isLoadingPlaylist by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var playlistError by remember { mutableStateOf<String?>(null) }
+
+    val nestedBack = remember(selectedAlbum) {
+        if (selectedAlbum == null) null
+        else ({ selectedAlbum = null })
+    }
+    SideEffect {
+        onNestedPageChanged(selectedAlbum?.title, nestedBack)
+    }
+    BackHandler(enabled = selectedAlbum != null) {
+        selectedAlbum = null
+    }
+
+    LaunchedEffect(accessToken, instanceUrl, userId) {
+        savedTracks = emptyList()
+        albums = emptyList()
+        loadError = null
+        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank() || userId <= 0L) {
+            loadError = "Не удалось определить текущий аккаунт"
+            return@LaunchedEffect
+        }
+
+        isLoading = true
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+            val loadedTracks = mutableListOf<OpenVkAudio>()
+            var trackOffset = 0
+            while (true) {
+                val result = api.getRecentAudio(
+                    accessToken = accessToken,
+                    count = 100,
+                    offset = trackOffset,
+                    ownerId = userId
+                )
+                if (result.isFailure) {
+                    loadError = result.exceptionOrNull()?.message ?: "Не удалось загрузить сохранённую музыку"
+                    break
+                }
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) break
+                loadedTracks += page
+                trackOffset += page.size
+                if (page.size < 100) break
+            }
+            savedTracks = loadedTracks.distinctBy { it.ownerId to it.id }
+
+            val loadedAlbums = mutableListOf<OpenVkAlbum>()
+            var albumOffset = 0
+            while (true) {
+                val result = api.getAlbums(
+                    accessToken = accessToken,
+                    count = 50,
+                    offset = albumOffset
+                )
+                if (result.isFailure) {
+                    if (loadError == null) {
+                        loadError = result.exceptionOrNull()?.message ?: "Не удалось загрузить плейлисты"
+                    }
+                    break
+                }
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) break
+                loadedAlbums += page
+                albumOffset += page.size
+                if (page.size < 50) break
+            }
+            albums = loadedAlbums.distinctBy { it.ownerId to it.id }
+        } finally {
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl) {
+        val album = selectedAlbum ?: return@LaunchedEffect
+        if (album.id == 0L) {
+            playlistTracks = savedTracks
+            playlistError = null
+            return@LaunchedEffect
+        }
+        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
+            playlistError = "Необходимо войти в аккаунт"
+            return@LaunchedEffect
+        }
+
+        isLoadingPlaylist = true
+        playlistTracks = emptyList()
+        playlistError = null
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+            val loaded = mutableListOf<OpenVkAudio>()
+            var offset = 0
+            while (true) {
+                val result = api.getRecentAudio(
+                    accessToken = accessToken,
+                    count = 100,
+                    offset = offset,
+                    ownerId = album.ownerId,
+                    albumId = album.id
+                )
+                if (result.isFailure) {
+                    playlistError = result.exceptionOrNull()?.message ?: "Не удалось загрузить плейлист"
+                    break
+                }
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) break
+                loaded += page
+                offset += page.size
+                if (page.size < 100) break
+            }
+            playlistTracks = loaded.distinctBy { it.ownerId to it.id }
+        } finally {
+            isLoadingPlaylist = false
+        }
+    }
+
+    val activeAlbum = selectedAlbum
+    if (activeAlbum != null) {
+        PlaylistScreen(
+            album = activeAlbum,
+            tracks = playlistTracks,
+            isLoading = isLoadingPlaylist,
+            error = playlistError,
+            currentMediaId = currentMediaId,
+            playerIsPlaying = playerIsPlaying,
+            controller = controller,
+            onPlay = { queue ->
+                val first = queue.firstOrNull()
+                if (first != null && controller?.playTracks(queue, first) != true) {
+                    Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onShuffle = { queue ->
+                val first = queue.firstOrNull()
+                if (first != null && controller?.playTracks(queue, first, shuffle = true) != true) {
+                    Toast.makeText(context, "Не удалось перемешать плейлист", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDisableShuffle = { controller?.shuffleModeEnabled = false },
+            onTrackClick = { queue, track ->
+                if (controller?.playTracks(queue, track) != true) {
+                    Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Медиатека", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(1000.dp))
+        item {
+            Text(
+                "Сохранённая музыка",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+
+        item {
+            Surface(
+                onClick = {
+                    selectedAlbum = OpenVkAlbum(
+                        id = 0L,
+                        ownerId = userId,
+                        title = "Любимые треки",
+                        artist = "Сохранённая музыка",
+                        coverUrl = null
+                    )
+                },
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Favorite,
+                            contentDescription = null,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Любимые треки", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (isLoading) "Загрузка…" else "${savedTracks.size} треков",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        )
+                    }
+                    Icon(Icons.Default.ChevronRight, contentDescription = null)
+                }
+            }
+        }
+
+        item {
+            Text(
+                "Плейлисты",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+            )
+        }
+
+        if (albums.isEmpty() && isLoading) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+        } else if (albums.isEmpty()) {
+            item {
+                Text(
+                    "Плейлистов пока нет",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+        }
+
+        items(albums, key = { "${it.ownerId}_${it.id}" }) { album ->
+            SearchCollectionRow(
+                title = album.title.ifBlank { "Без названия" },
+                subtitle = album.artist.ifBlank { "Плейлист" },
+                coverUrl = album.coverUrl,
+                circular = false,
+                onClick = { selectedAlbum = album }
+            )
+        }
+
+        if (loadError != null) {
+            item {
+                Text(
+                    loadError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        }
     }
 }
 
