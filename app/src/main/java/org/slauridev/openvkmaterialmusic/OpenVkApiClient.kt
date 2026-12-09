@@ -375,7 +375,8 @@ class OpenVkApiClient(
 
     suspend fun getAlbums(
         accessToken: String,
-        count: Int = 10
+        count: Int = 10,
+        offset: Int = 0
     ): Result<List<OpenVkAlbum>> = withContext(Dispatchers.IO) {
         try {
             val url = baseUrl.toHttpUrl()
@@ -383,6 +384,7 @@ class OpenVkApiClient(
                 .addPathSegment("method")
                 .addPathSegment("audio.getAlbums")
                 .addQueryParameter("count", count.toString())
+                .addQueryParameter("offset", offset.toString())
                 .addQueryParameter("access_token", accessToken)
                 .build()
     
