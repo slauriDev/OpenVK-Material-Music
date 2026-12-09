@@ -93,6 +93,10 @@ if args.action == "start":
     if output:
         with open(output, "a") as stream:
             stream.write(f"message_id={message_id}\n")
+    env_file = os.environ.get("GITHUB_ENV")
+    if env_file:
+        with open(env_file, "a") as stream:
+            stream.write(f"TELEGRAM_STATUS_MESSAGE_ID={message_id}\n")
     print(message_id)
 elif args.action == "update":
     edit(render(args.stage))
