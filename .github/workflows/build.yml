@@ -12,20 +12,43 @@ jobs:
   setup:
     name: Setup Environment
     runs-on: ubuntu-latest
+    outputs:
+      telegram_status_message_id: ${{ steps.telegram_status.outputs.message_id }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
             fetch-depth: 0
+
+      - name: Start Telegram status
+        id: telegram_status
+        if: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_DM_CHAT_ID != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+        run: python3 .github/scripts/telegram_status.py start
+
       - name: Setup Java
+        id: build_java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Java"
+
       - name: Setup Android SDK
+        id: build_sdk
         run: |
           SDK="$ANDROID_HOME"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
@@ -41,11 +64,31 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Android SDK"
+
       - name: Install Android SDK Components
+        id: build_install_sdk
         run: |
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Установка SDK-компонентов"
+
       - name: Grant Gradle Wrapper Permissions
+        id: build_permissions
         run: chmod +x gradlew
 
       - name: Verify Environment
@@ -55,7 +98,25 @@ jobs:
           ./gradlew --version
 
       - name: Resolve Dependencies
-        run: ./gradlew dependencies
+        run: ./gradlew dependencies 2>&1 | tee "$RUNNER_TEMP/setup-dependencies.log"
+
+      - name: Update Telegram status
+        if: ${{ steps.telegram_status.outputs.message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Checkout исходников"
+
+      - name: Notify Telegram about setup failure
+        if: ${{ failure() && steps.telegram_status.outputs.message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ steps.telegram_status.outputs.message_id }}
+        run: python3 .github/scripts/telegram_status.py fail --stage "Подготовка окружения" --log "$RUNNER_TEMP/setup-dependencies.log" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
   build:
     name: Build & Upload APK
@@ -64,9 +125,28 @@ jobs:
 
     steps:
       - name: Checkout
+        id: build_checkout
         uses: actions/checkout@v4
         with:
             fetch-depth: 0
+
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Java"
+
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Checkout исходников"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -98,21 +178,53 @@ jobs:
       - name: Grant Gradle Wrapper Permissions
         run: chmod +x gradlew
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка Gradle"
+
       - name: Restore Signing Key
+        id: restore_signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ovkmusic.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/ovkmusic.jks" >> "$GITHUB_ENV"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Восстановление ключа подписи"
+
       - name: Build APK
+        id: build_apk
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleDebug
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug 2>&1 | tee "$RUNNER_TEMP/build-apk.log"
+
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Сборка APK"
 
       - name: Package APK
+        id: package_apk
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p "$RUNNER_TEMP/telegram-release"
@@ -120,7 +232,17 @@ jobs:
           cd "$RUNNER_TEMP/telegram-release"
           zip -q OpenVK-Material-Music.zip OpenVK-Material-Music.apk
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Упаковка APK"
+
       - name: Verify Telegram archive
+        id: verify_archive
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "Telegram release directory:"
@@ -129,7 +251,17 @@ jobs:
           test -s "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip"
           unzip -t "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Проверка ZIP-архива"
+
       - name: Prepare Telegram caption
+        id: prepare_caption
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           REPOSITORY: ${{ github.repository }}
@@ -201,7 +333,17 @@ jobs:
               env.write("TELEGRAM_CAPTION<<EOF\n" + caption + "\nEOF\n")
           PY
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка описания релиза"
+
       - name: Publish APK to Telegram
+        id: publish_telegram
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -213,3 +355,28 @@ jobs:
             -F "document=@$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip" \
             -F "caption=${TELEGRAM_CAPTION}" \
             -F "parse_mode=HTML"
+
+      - name: Mark Telegram status as complete
+        if: ${{ always() && needs.setup.outputs.telegram_status_message_id != '' && !cancelled() && !failure() }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py finish
+
+      - name: Notify Telegram about build failure
+        if: ${{ failure() && needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+          FAILED_STAGE: ${{ steps.build_checkout.outcome == 'failure' && 'Checkout исходников' || steps.build_java.outcome == 'failure' && 'Настройка Java' || steps.build_sdk.outcome == 'failure' && 'Настройка Android SDK' || steps.build_install_sdk.outcome == 'failure' && 'Установка SDK-компонентов' || steps.build_permissions.outcome == 'failure' && 'Подготовка Gradle' || steps.restore_signing.outcome == 'failure' && 'Восстановление ключа подписи' || steps.build_apk.outcome == 'failure' && 'Сборка APK' || steps.package_apk.outcome == 'failure' && 'Упаковка APK' || steps.verify_archive.outcome == 'failure' && 'Проверка ZIP-архива' || steps.prepare_caption.outcome == 'failure' && 'Подготовка описания релиза' || steps.publish_telegram.outcome == 'failure' && 'Публикация в канал' || 'Сборка')}
+        run: |
+          LOG="$RUNNER_TEMP/failed-step.log"
+          case "$FAILED_STAGE" in
+            "Сборка APK") LOG="$RUNNER_TEMP/build-apk.log" ;;
+            "Подготовка окружения") LOG="$RUNNER_TEMP/setup-dependencies.log" ;;
+          esac
+          python3 .github/scripts/telegram_status.py fail --stage "$FAILED_STAGE" --log "$LOG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
