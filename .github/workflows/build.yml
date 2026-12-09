@@ -24,7 +24,6 @@ jobs:
       - name: Start Telegram status
         id: telegram_status
         continue-on-error: true
-        if: ${{ env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_DM_CHAT_ID != '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
