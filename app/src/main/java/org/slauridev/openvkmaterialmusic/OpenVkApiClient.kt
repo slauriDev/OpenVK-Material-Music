@@ -583,7 +583,7 @@ class OpenVkApiClient(
     suspend fun moveAudioToAlbum(
         accessToken: String,
         albumId: Long,
-        audioIds: List<Long>
+        audioIds: List<OpenVkAudio>
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             if (audioIds.isEmpty()) {
@@ -596,7 +596,11 @@ class OpenVkApiClient(
                 .addPathSegment("method")
                 .addPathSegment("audio.moveToAlbum")
                 .addQueryParameter("album_id", albumId.toString())
-                .addQueryParameter("audio_ids", audioIds.distinct().joinToString(","))
+                .addQueryParameter(
+                    "audio_ids",
+                    audioIds.distinctBy { it.ownerId to it.id }
+                        .joinToString(",") { "${it.ownerId}_${it.id}" }
+                )
                 .addQueryParameter("access_token", accessToken)
                 .build()
 
