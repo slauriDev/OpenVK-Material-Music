@@ -570,6 +570,7 @@ fun MainScreen(
                                 mediaController = mediaController,
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
+                                currentUserId = userProfile?.id ?: 0L,
                                 currentMediaId = currentMediaId,
                                 playerIsPlaying = playerIsPlaying,
                                 onNestedPageChanged = { title, onBack ->
@@ -5065,6 +5066,11 @@ private fun LibraryScreen(
     if (activeAlbum != null) {
         PlaylistScreen(
             album = activeAlbum,
+            accessToken = accessToken,
+            instanceUrl = instanceUrl,
+            currentUserId = userId,
+            onAlbumUpdated = { selectedAlbum = it },
+            onAlbumDeleted = { selectedAlbum = null },
             tracks = playlistTracks,
             isLoading = isLoadingPlaylist,
             error = playlistError,
