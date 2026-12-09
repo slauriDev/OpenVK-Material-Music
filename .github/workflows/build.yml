@@ -155,6 +155,7 @@ jobs:
         run: python3 .github/scripts/telegram_status.py update --stage "Сборка APK"
 
       - name: Build APK
+        id: build_apk
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -171,6 +172,7 @@ jobs:
         run: python3 .github/scripts/telegram_status.py update --stage "Упаковка APK"
 
       - name: Package APK
+        id: package_apk
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           exec > >(tee -a "$RUNNER_TEMP/package-apk.log") 2>&1
@@ -187,6 +189,7 @@ jobs:
         run: python3 .github/scripts/telegram_status.py update --stage "Проверка ZIP-архива"
 
       - name: Verify Telegram archive
+        id: verify_archive
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           exec > >(tee -a "$RUNNER_TEMP/verify-archive.log") 2>&1
@@ -204,6 +207,7 @@ jobs:
         run: python3 .github/scripts/telegram_status.py update --stage "Подготовка описания релиза"
 
       - name: Prepare Telegram caption
+        id: prepare_caption
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           REPOSITORY: ${{ github.repository }}
@@ -284,6 +288,7 @@ jobs:
         run: python3 .github/scripts/telegram_status.py update --stage "Публикация в канал"
 
       - name: Publish APK to Telegram
+        id: publish_telegram
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
