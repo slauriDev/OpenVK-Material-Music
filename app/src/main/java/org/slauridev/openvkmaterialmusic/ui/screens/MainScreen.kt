@@ -511,32 +511,36 @@ fun MainScreen(
                         }
                     )
             
-                    NavigationBar(
+                    ShortNavigationBar(
                         containerColor = Color.Transparent,
                         contentColor = colors.onSurface,
-                        tonalElevation = 0.dp
+                        arrangement = ShortNavigationBarArrangement.EqualWeight
                     ) {
                         MainTab.entries.forEachIndexed { index, tab ->
-                            NavigationBarItem(
+                            ShortNavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = {
                                     selectedTab = index
                                     scrollOffset = 0f
                                 },
                                 icon = {
-                                    Icon(tab.icon, contentDescription = tab.title)
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = null
+                                    )
                                 },
                                 label = {
                                     Text(tab.title)
                                 },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.secondaryContainer,
+                                iconPosition = NavigationItemIconPosition.Top,
+                                colors = ShortNavigationBarItemDefaults.colors(
                                     selectedIconColor = colors.onSecondaryContainer,
-                                    selectedTextColor = colors.onSecondaryContainer,
+                                    selectedTextColorTopIconPosition = colors.onSecondaryContainer,
+                                    selectedTextColorStartIconPosition = colors.onSecondaryContainer,
+                                    selectedIndicatorColor = colors.secondaryContainer,
                                     unselectedIconColor = colors.onSurfaceVariant,
                                     unselectedTextColor = colors.onSurfaceVariant
-                                ),
-                                alwaysShowLabel = true
+                                )
                             )
                         }
                     }
