@@ -471,6 +471,8 @@ fun MainScreen(
         if (currentTab != MainTab.HOME) {
             showAllTracks = false
             selectedAlbum = null
+            nestedPageTitle = null
+            nestedPageBack = null
         }
     }
 
@@ -562,7 +564,11 @@ fun MainScreen(
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
                                 currentMediaId = currentMediaId,
-                                playerIsPlaying = playerIsPlaying
+                                playerIsPlaying = playerIsPlaying,
+                                onNestedPageChanged = { title, onBack ->
+                                    nestedPageTitle = title
+                                    nestedPageBack = onBack
+                                }
                             )
                             MainTab.SEARCH -> SearchScreen(
                                 accessToken = accessToken,
@@ -1901,7 +1907,8 @@ private fun HomeScreen(
     instanceUrl: String?,
     mediaController: MediaController?,
     currentMediaId: String?,
-    playerIsPlaying: Boolean
+    playerIsPlaying: Boolean,
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
 ) {
     val context = LocalContext.current
     val coverSearchManager = remember(context) {
@@ -1937,6 +1944,14 @@ private fun HomeScreen(
     var allTracksError by remember {
         mutableStateOf<String?>(null)
     }
+
+    var showAllPlaylists by rememberSaveable { mutableStateOf(false) }
+    var showAllArtists by rememberSaveable { mutableStateOf(false) }
+    var selectedArtist by remember { mutableStateOf<OpenVkArtist?>(null) }
+    var allAlbums by remember { mutableStateOf<List<OpenVkAlbum>>(emptyList()) }
+    var isLoadingAllAlbums by remember { mutableStateOf(false) }
+    var allAlbumsError by remember { mutableStateOf<String?>(null) }
+    var hasMoreAllAlbums by remember { mutableStateOf(true) }
 
     var playlistTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -2168,6 +2183,63 @@ private fun HomeScreen(
         }
     }
 
+    suspend fun loadAllAlbums(reset: Boolean = false) {
+        if (
+            accessToken.isNullOrBlank() ||
+            instanceUrl.isNullOrBlank() ||
+            isLoadingAllAlbums
+        ) {
+            return
+        }
+
+        if (!reset && !hasMoreAllAlbums) return
+
+        if (reset) {
+            allAlbums = emptyList()
+            hasMoreAllAlbums = true
+            allAlbumsError = null
+        }
+
+        isLoadingAllAlbums = true
+
+        try {
+            val api = OpenVkApiClient(instanceUrl)
+            var offset = if (reset) 0 else allAlbums.size
+
+            while (hasMoreAllAlbums) {
+                val result = api.getAlbums(
+                    accessToken = accessToken,
+                    count = 50,
+                    offset = offset
+                )
+
+                if (result.isFailure) {
+                    allAlbumsError = result.exceptionOrNull()?.message
+                        ?: "Не удалось загрузить плейлисты"
+                    break
+                }
+
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) {
+                    hasMoreAllAlbums = false
+                    break
+                }
+
+                val previousSize = allAlbums.size
+                allAlbums = (allAlbums + page).distinctBy { it.ownerId to it.id }
+                offset += page.size
+                allAlbumsError = null
+
+                if (page.size < 50 || allAlbums.size == previousSize) {
+                    hasMoreAllAlbums = false
+                    break
+                }
+            }
+        } finally {
+            isLoadingAllAlbums = false
+        }
+    }
+
     suspend fun loadPlaylistTracks(reset: Boolean = false) {
         val album = selectedAlbum ?: return
         if (
@@ -2242,6 +2314,12 @@ private fun HomeScreen(
         resolvedCoverUrls = emptyMap()
         tracks = emptyList()
         albums = emptyList()
+        allAlbums = emptyList()
+        hasMoreAllAlbums = true
+        allAlbumsError = null
+        showAllPlaylists = false
+        showAllArtists = false
+        selectedArtist = null
         loadError = null
 
         allTracks = emptyList()
@@ -2252,9 +2330,19 @@ private fun HomeScreen(
         refreshHome()
     }
 
-    LaunchedEffect(showAllTracks, accessToken, instanceUrl) {
-        if (showAllTracks && allTracks.isEmpty() && allTracksError == null) {
+    LaunchedEffect(showAllTracks, showAllArtists, accessToken, instanceUrl) {
+        if ((showAllTracks || showAllArtists) && allTracks.isEmpty() && allTracksError == null) {
             loadAllTracks(reset = true)
+        } else if (showAllArtists && hasMoreAllTracks) {
+            loadAllTracks(reset = false)
+        }
+    }
+
+    LaunchedEffect(showAllPlaylists, accessToken, instanceUrl) {
+        if (showAllPlaylists && allAlbums.isEmpty() && allAlbumsError == null) {
+            loadAllAlbums(reset = true)
+        } else if (showAllPlaylists && hasMoreAllAlbums) {
+            loadAllAlbums(reset = false)
         }
     }
 
@@ -2272,6 +2360,48 @@ private fun HomeScreen(
             .filter { it.artist.isNotBlank() }
             .distinctBy { it.artist.lowercase() }
             .take(10)
+    }
+    val allArtists = remember(allTracks) {
+        allTracks
+            .filter { it.artist.isNotBlank() }
+            .groupBy { it.artist.trim() }
+            .map { (name, artistTracks) ->
+                OpenVkArtist(
+                    name = name,
+                    coverUrl = artistTracks.firstNotNullOfOrNull { it.coverUrl }
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }
+    val selectedArtistTracks = remember(allTracks, selectedArtist) {
+        val name = selectedArtist?.name
+        if (name.isNullOrBlank()) emptyList()
+        else allTracks.filter { it.artist.contains(name, ignoreCase = true) }
+    }
+    val homeNestedTitle = when {
+        selectedArtist != null -> selectedArtist?.name
+        showAllPlaylists -> "Все плейлисты"
+        showAllArtists -> "Все исполнители"
+        else -> null
+    }
+    val homeNestedBack = remember(homeNestedTitle, selectedArtist) {
+        if (homeNestedTitle == null) {
+            null
+        } else {
+            {
+                when {
+                    selectedArtist != null -> selectedArtist = null
+                    showAllPlaylists -> showAllPlaylists = false
+                    showAllArtists -> showAllArtists = false
+                }
+            }
+        }
+    }
+    SideEffect {
+        onNestedPageChanged(homeNestedTitle, homeNestedBack)
+    }
+    BackHandler(enabled = homeNestedTitle != null) {
+        homeNestedBack?.invoke()
     }
 
     PullToRefreshBox(
@@ -2291,7 +2421,8 @@ private fun HomeScreen(
                     try {
                         when {
                             selectedAlbum != null -> loadPlaylistTracks(reset = true)
-                            showAllTracks -> loadAllTracks(reset = true)
+                            showAllTracks || showAllArtists -> loadAllTracks(reset = true)
+                            showAllPlaylists -> loadAllAlbums(reset = true)
                             else -> refreshHome()
                         }
                     } finally {
@@ -2392,6 +2523,62 @@ private fun HomeScreen(
                         ).show()
                     }
                 }
+            )
+        } else if (selectedArtist != null) {
+            PlaylistScreen(
+                album = OpenVkAlbum(
+                    id = 0L,
+                    ownerId = 0L,
+                    title = selectedArtist!!.name,
+                    artist = "",
+                    coverUrl = selectedArtist!!.coverUrl
+                ),
+                tracks = selectedArtistTracks,
+                isLoading = isLoadingAllTracks,
+                error = allTracksError,
+                currentMediaId = currentMediaId,
+                playerIsPlaying = playerIsPlaying,
+                controller = mediaController,
+                onPlay = { queue ->
+                    queue.firstOrNull()?.let { selected ->
+                        if (mediaController?.playTracks(queue, selected) != true) {
+                            Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                onShuffle = { queue ->
+                    queue.firstOrNull()?.let { selected ->
+                        if (mediaController?.playTracks(queue, selected, shuffle = true) != true) {
+                            Toast.makeText(context, "Не удалось перемешать треки", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                onDisableShuffle = { mediaController?.shuffleModeEnabled = false },
+                onTrackClick = { queue, selected ->
+                    if (mediaController?.playTracks(queue, selected) != true) {
+                        Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                isArtist = true
+            )
+        } else if (showAllPlaylists) {
+            AllPlaylistsScreen(
+                albums = allAlbums,
+                isLoading = isLoadingAllAlbums,
+                hasMore = hasMoreAllAlbums,
+                error = allAlbumsError,
+                onAlbumClick = { album ->
+                    showAllPlaylists = false
+                    onOpenPlaylist(album)
+                }
+            )
+        } else if (showAllArtists) {
+            AllArtistsScreen(
+                artists = allArtists,
+                isLoading = isLoadingAllTracks,
+                hasMore = hasMoreAllTracks,
+                error = allTracksError,
+                onArtistClick = { selectedArtist = it }
             )
         } else if (showAllTracks) {
             AllTracksScreen(
@@ -2514,11 +2701,9 @@ private fun HomeScreen(
                     PlaylistsSection(
                         albums = albums,
                         onOpenAll = {
-                            Toast.makeText(
-                                context,
-                                "Все плейлисты",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showAllPlaylists = true
+                            showAllArtists = false
+                            selectedArtist = null
                         },
                         onAlbumClick = onOpenPlaylist
                     )
@@ -2529,18 +2714,15 @@ private fun HomeScreen(
                     ArtistsSection(
                         artists = artists,
                         onOpenAll = {
-                            Toast.makeText(
-                                context,
-                                "Все исполнители",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showAllArtists = true
+                            showAllPlaylists = false
+                            selectedArtist = null
                         },
                         onArtistClick = {
-                            Toast.makeText(
-                                context,
-                                it.artist,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            selectedArtist = OpenVkArtist(
+                                name = it.artist,
+                                coverUrl = it.coverUrl
+                            )
                         }
                     )
                 }
