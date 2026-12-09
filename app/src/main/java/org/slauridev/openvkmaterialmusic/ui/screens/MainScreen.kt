@@ -2330,10 +2330,11 @@ private fun HomeScreen(
         refreshHome()
     }
 
-    LaunchedEffect(showAllTracks, showAllArtists, accessToken, instanceUrl) {
-        if ((showAllTracks || showAllArtists) && allTracks.isEmpty() && allTracksError == null) {
+    LaunchedEffect(showAllTracks, showAllArtists, selectedArtist, accessToken, instanceUrl) {
+        val needsFullLibrary = showAllTracks || showAllArtists || selectedArtist != null
+        if (needsFullLibrary && allTracks.isEmpty() && allTracksError == null) {
             loadAllTracks(reset = true)
-        } else if (showAllArtists && hasMoreAllTracks) {
+        } else if (needsFullLibrary && hasMoreAllTracks) {
             loadAllTracks(reset = false)
         }
     }
@@ -3043,6 +3044,168 @@ private fun MiniPlayer(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllPlaylistsScreen(
+    albums: List<OpenVkAlbum>,
+    isLoading: Boolean,
+    hasMore: Boolean,
+    error: String?,
+    onAlbumClick: (OpenVkAlbum) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (albums.isEmpty() && isLoading) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (albums.isEmpty() && !isLoading) {
+            item {
+                Text(
+                    text = error ?: "Плейлистов пока нет",
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        items(albums, key = { "${it.ownerId}_${it.id}" }) { album ->
+            SearchCollectionRow(
+                title = album.title.ifBlank { "Без названия" },
+                subtitle = album.artist.ifBlank { "Плейлист" },
+                coverUrl = album.coverUrl,
+                circular = false,
+                onClick = { onAlbumClick(album) }
+            )
+        }
+
+        if (isLoading && albums.isNotEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (!hasMore && albums.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Все плейлисты загружены",
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        if (error != null && albums.isNotEmpty()) {
+            item {
+                Text(
+                    text = error,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllArtistsScreen(
+    artists: List<OpenVkArtist>,
+    isLoading: Boolean,
+    hasMore: Boolean,
+    error: String?,
+    onArtistClick: (OpenVkArtist) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (artists.isEmpty() && isLoading) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (artists.isEmpty() && !isLoading) {
+            item {
+                Text(
+                    text = error ?: "Исполнителей пока нет",
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        items(artists, key = { it.name }) { artist ->
+            SearchCollectionRow(
+                title = artist.name,
+                subtitle = "Исполнитель",
+                coverUrl = artist.coverUrl,
+                circular = true,
+                onClick = { onArtistClick(artist) }
+            )
+        }
+
+        if (isLoading && artists.isNotEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        if (!hasMore && artists.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Все исполнители загружены",
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        if (error != null && artists.isNotEmpty()) {
+            item {
+                Text(
+                    text = error,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun AllTracksScreen(
     tracks: List<OpenVkAudio>,
