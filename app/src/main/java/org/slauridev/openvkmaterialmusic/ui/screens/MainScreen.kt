@@ -4031,38 +4031,52 @@ private fun SearchScreen(
             .padding(horizontal = 16.dp)
             .padding(top = 12.dp)
     ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+        DockedSearchBar(
+            query = query,
+            onQueryChange = { query = it },
+            onSearch = {},
+            active = false,
+            onActiveChange = {},
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
             placeholder = { Text("Поиск музыки") },
             leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = null)
+                Icon(Icons.Default.Search, contentDescription = "Поиск")
             },
             trailingIcon = {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 4.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = { hideExplicit = !hideExplicit },
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Text(
-                            text = "Explicit",
-                            style = MaterialTheme.typography.labelSmall,
-                            textDecoration = if (hideExplicit) {
-                                TextDecoration.LineThrough
-                            } else {
-                                TextDecoration.None
-                            },
-                            color = if (hideExplicit) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.primary
+                    IconButton(onClick = { hideExplicit = !hideExplicit }) {
+                        Box(
+                            modifier = Modifier.size(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_explicit),
+                                contentDescription = if (hideExplicit) {
+                                    "Показывать Explicit"
+                                } else {
+                                    "Скрывать Explicit"
+                                },
+                                tint = if (hideExplicit) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            if (hideExplicit) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawLine(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        start = Offset(size.width * 0.12f, size.height * 0.88f),
+                                        end = Offset(size.width * 0.88f, size.height * 0.12f),
+                                        strokeWidth = 2.dp.toPx(),
+                                        cap = StrokeCap.Round
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
@@ -4070,7 +4084,8 @@ private fun SearchScreen(
                         }
                     }
                 }
-            }
+            },
+            content = {}
         )
 
         Spacer(Modifier.height(12.dp))
