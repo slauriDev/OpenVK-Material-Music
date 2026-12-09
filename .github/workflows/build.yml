@@ -128,6 +128,7 @@ jobs:
       - name: Setup Android SDK
         id: build_sdk
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/build-android-sdk.log") 2>&1
           SDK="$ANDROID_HOME"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
@@ -154,6 +155,7 @@ jobs:
       - name: Install Android SDK Components
         id: build_install_sdk
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/build-install-sdk.log") 2>&1
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
       - name: Update Telegram status
@@ -167,7 +169,9 @@ jobs:
 
       - name: Grant Gradle Wrapper Permissions
         id: build_permissions
-        run: chmod +x gradlew
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/build-gradle-permissions.log") 2>&1
+          chmod +x gradlew
 
       - name: Update Telegram status
         if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
@@ -176,13 +180,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка Gradle"
+        run: python3 .github/scripts/telegram_status.py update --stage "Восстановление ключа подписи"
 
       - name: Restore Signing Key
         id: restore_signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/restore-signing.log") 2>&1
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ovkmusic.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/ovkmusic.jks" >> "$GITHUB_ENV"
 
@@ -212,12 +217,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Сборка APK"
+        run: python3 .github/scripts/telegram_status.py update --stage "Упаковка APK"
 
       - name: Package APK
         id: package_apk
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/package-apk.log") 2>&1
           mkdir -p "$RUNNER_TEMP/telegram-release"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.apk"
           cd "$RUNNER_TEMP/telegram-release"
@@ -230,12 +236,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Упаковка APK"
+        run: python3 .github/scripts/telegram_status.py update --stage "Проверка ZIP-архива"
 
       - name: Verify Telegram archive
         id: verify_archive
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/verify-archive.log") 2>&1
           echo "Telegram release directory:"
           ls -lah "$RUNNER_TEMP/telegram-release/"
           test -s "$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.apk"
@@ -249,7 +256,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Проверка ZIP-архива"
+        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка описания релиза"
 
       - name: Prepare Telegram caption
         id: prepare_caption
@@ -262,6 +269,7 @@ jobs:
           COMMIT_BEFORE: ${{ github.event.before }}
           SERVER_URL: ${{ github.server_url }}
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/prepare-caption.log") 2>&1
           python3 - <<'PY'
           import html
           import os
@@ -331,7 +339,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка описания релиза"
+        run: python3 .github/scripts/telegram_status.py update --stage "Публикация в канал"
 
       - name: Publish APK to Telegram
         id: publish_telegram
@@ -340,6 +348,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/publish-telegram.log") 2>&1
           curl --fail-with-body --silent --show-error \
             -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F "chat_id=${TELEGRAM_CHAT_ID}" \
@@ -367,7 +376,15 @@ jobs:
         run: |
           LOG="$RUNNER_TEMP/failed-step.log"
           case "$FAILED_STAGE" in
+            "Настройка Android SDK") LOG="$RUNNER_TEMP/build-android-sdk.log" ;;
+            "Установка SDK-компонентов") LOG="$RUNNER_TEMP/build-install-sdk.log" ;;
+            "Подготовка Gradle") LOG="$RUNNER_TEMP/build-gradle-permissions.log" ;;
+            "Восстановление ключа подписи") LOG="$RUNNER_TEMP/restore-signing.log" ;;
             "Сборка APK") LOG="$RUNNER_TEMP/build-apk.log" ;;
+            "Упаковка APK") LOG="$RUNNER_TEMP/package-apk.log" ;;
+            "Проверка ZIP-архива") LOG="$RUNNER_TEMP/verify-archive.log" ;;
+            "Подготовка описания релиза") LOG="$RUNNER_TEMP/prepare-caption.log" ;;
+            "Публикация в канал") LOG="$RUNNER_TEMP/publish-telegram.log" ;;
             "Подготовка окружения") LOG="$RUNNER_TEMP/setup-dependencies.log" ;;
           esac
           python3 .github/scripts/telegram_status.py fail --stage "$FAILED_STAGE" --log "$LOG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
