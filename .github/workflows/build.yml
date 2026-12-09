@@ -31,24 +31,13 @@ jobs:
         run: python3 .github/scripts/telegram_status.py start
 
       - name: Setup Java
-        id: build_java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
-      - name: Update Telegram status
-        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
-          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Java"
-
       - name: Setup Android SDK
-        id: build_sdk
         run: |
           SDK="$ANDROID_HOME"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
@@ -64,31 +53,11 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Update Telegram status
-        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
-          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Android SDK"
-
       - name: Install Android SDK Components
-        id: build_install_sdk
         run: |
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
-      - name: Update Telegram status
-        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
-          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Установка SDK-компонентов"
-
       - name: Grant Gradle Wrapper Permissions
-        id: build_permissions
         run: chmod +x gradlew
 
       - name: Verify Environment
@@ -139,6 +108,14 @@ jobs:
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
         run: python3 .github/scripts/telegram_status.py update --stage "Настройка Java"
 
+      - name: Setup Java
+        id: build_java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
       - name: Update Telegram status
         if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
         continue-on-error: true
@@ -146,16 +123,10 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Checkout исходников"
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
+        run: python3 .github/scripts/telegram_status.py update --stage "Настройка Android SDK"
 
       - name: Setup Android SDK
+        id: build_sdk
         run: |
           SDK="$ANDROID_HOME"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
@@ -171,11 +142,31 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Установка SDK-компонентов"
+
       - name: Install Android SDK Components
+        id: build_install_sdk
         run: |
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
+      - name: Update Telegram status
+        if: ${{ needs.setup.outputs.telegram_status_message_id != '' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
+          TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
+        run: python3 .github/scripts/telegram_status.py update --stage "Подготовка Gradle"
+
       - name: Grant Gradle Wrapper Permissions
+        id: build_permissions
         run: chmod +x gradlew
 
       - name: Update Telegram status
@@ -202,7 +193,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DM_CHAT_ID: ${{ secrets.TELEGRAM_DM_CHAT_ID }}
           TELEGRAM_STATUS_MESSAGE_ID: ${{ needs.setup.outputs.telegram_status_message_id }}
-        run: python3 .github/scripts/telegram_status.py update --stage "Восстановление ключа подписи"
+        run: python3 .github/scripts/telegram_status.py update --stage "Сборка APK"
 
       - name: Build APK
         id: build_apk
