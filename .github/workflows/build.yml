@@ -304,10 +304,40 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/publish-telegram.log") 2>&1
+
+          ARCHIVE_PATH="$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip"
+
+          echo "=== Telegram upload diagnostics ==="
+          printf 'RUNNER_TEMP=<%s>\n' "$RUNNER_TEMP"
+          printf 'Archive path=<%s>\n' "$ARCHIVE_PATH"
+          printf 'Working directory=<%s>\n' "$PWD"
+          ls -ld "$RUNNER_TEMP" "$RUNNER_TEMP/telegram-release" || true
+          ls -lah "$RUNNER_TEMP/telegram-release" || true
+
+          if [ ! -f "$ARCHIVE_PATH" ]; then
+            echo "::error::Telegram ZIP does not exist: $ARCHIVE_PATH"
+            exit 1
+          fi
+
+          if [ ! -r "$ARCHIVE_PATH" ]; then
+            echo "::error::Telegram ZIP is not readable: $ARCHIVE_PATH"
+            exit 1
+          fi
+
+          if [ ! -s "$ARCHIVE_PATH" ]; then
+            echo "::error::Telegram ZIP is empty: $ARCHIVE_PATH"
+            exit 1
+          fi
+
+          stat "$ARCHIVE_PATH"
+          file "$ARCHIVE_PATH"
+          sha256sum "$ARCHIVE_PATH"
+          echo "=== Starting Telegram upload ==="
+
           curl --fail-with-body --silent --show-error \
             -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F "chat_id=${TELEGRAM_CHAT_ID}" \
-            -F "document=@$RUNNER_TEMP/telegram-release/OpenVK-Material-Music.zip" \
+            -F "document=@${ARCHIVE_PATH};filename=OpenVK-Material-Music.zip" \
             -F "caption=${TELEGRAM_CAPTION}" \
             -F "parse_mode=HTML"
 
