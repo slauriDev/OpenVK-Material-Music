@@ -118,6 +118,7 @@ fun LoginScreen(
     var showTwoFactorDialog by remember { mutableStateOf(false) }
 
     var twoFactorCode by remember { mutableStateOf("") }
+    var twoFactorError by remember { mutableStateOf("") }
     val twoFactorFieldState = rememberTextFieldState(
         initialText = twoFactorCode,
         onTextChanged = {
@@ -125,7 +126,6 @@ fun LoginScreen(
             twoFactorError = ""
         }
     )
-    var twoFactorError by remember { mutableStateOf("") }
 
     var statusMessage by remember { mutableStateOf("") }
     var statusIsError by remember { mutableStateOf(false) }
