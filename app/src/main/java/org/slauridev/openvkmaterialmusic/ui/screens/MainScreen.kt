@@ -14,8 +14,6 @@ import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -188,9 +186,6 @@ private fun TabIndicatorScope.FancySearchTabIndicator(index: Int) {
         MaterialTheme.colorScheme.secondary,
         MaterialTheme.colorScheme.tertiary
     )
-    var startAnimatable by remember { mutableStateOf<Animatable<Dp, AnimationVector1D>?>(null) }
-    var endAnimatable by remember { mutableStateOf<Animatable<Dp, AnimationVector1D>?>(null) }
-    val coroutineScope = rememberCoroutineScope()
     val indicatorColor by animateColorAsState(
         indicatorColors[index % indicatorColors.size],
         label = "search-tab-indicator"
@@ -198,45 +193,11 @@ private fun TabIndicatorScope.FancySearchTabIndicator(index: Int) {
 
     Box(
         Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
-            val newStart = tabPositions[index].left
-            val newEnd = tabPositions[index].right
-            val startAnim = startAnimatable
-                ?: Animatable(newStart, Dp.VectorConverter).also { startAnimatable = it }
-            val endAnim = endAnimatable
-                ?: Animatable(newEnd, Dp.VectorConverter).also { endAnimatable = it }
-
-            if (endAnim.targetValue != newEnd) {
-                coroutineScope.launch {
-                    endAnim.animateTo(
-                        newEnd,
-                        animationSpec = if (endAnim.targetValue < newEnd) {
-                            spring(dampingRatio = 1f, stiffness = 1000f)
-                        } else {
-                            spring(dampingRatio = 1f, stiffness = 50f)
-                        }
-                    )
-                }
-            }
-            if (startAnim.targetValue != newStart) {
-                coroutineScope.launch {
-                    startAnim.animateTo(
-                        newStart,
-                        animationSpec = if (startAnim.targetValue < newStart) {
-                            spring(dampingRatio = 1f, stiffness = 50f)
-                        } else {
-                            spring(dampingRatio = 1f, stiffness = 1000f)
-                        }
-                    )
-                }
-            }
-
-            val indicatorEnd = endAnim.value.roundToPx()
-            val indicatorStart = startAnim.value.roundToPx()
+            val indicatorStart = tabPositions[index].left.roundToPx()
+            val indicatorEnd = tabPositions[index].right.roundToPx()
+            val indicatorWidth = (indicatorEnd - indicatorStart).coerceAtLeast(0)
             val placeable = measurable.measure(
-                constraints.copy(
-                    maxWidth = indicatorEnd - indicatorStart,
-                    minWidth = indicatorEnd - indicatorStart
-                )
+                constraints.copy(maxWidth = indicatorWidth, minWidth = indicatorWidth)
             )
             layout(constraints.maxWidth, constraints.maxHeight) {
                 placeable.place(indicatorStart, 0)
@@ -3619,6 +3580,7 @@ private fun PlaylistScreen(
                                 Box {
                                     DropdownMenuItem(
                                         interactionSource = albumMenuItemInteractionSource,
+                                        shape = MaterialTheme.shapes.medium,
                                         text = { Text("Управление плейлистом") },
                                         trailingContent = {
                                             Icon(
@@ -3917,13 +3879,13 @@ private fun PlaylistScreen(
                             val result = OpenVkApiClient(host).editAudioAlbum(
                                 accessToken = token,
                                 albumId = album.id,
-                                title = editedTitleFieldState.text.trim(),
-                                description = editedDescriptionFieldState.text
+                                title = editedTitleFieldState.text.toString().trim(),
+                                description = editedDescriptionFieldState.text.toString()
                             )
                             result.onSuccess {
                                 shownAlbum = shownAlbum.copy(
-                                    title = editedTitleFieldState.text.trim(),
-                                    description = editedDescriptionFieldState.text
+                                    title = editedTitleFieldState.text.toString().trim(),
+                                    description = editedDescriptionFieldState.text.toString()
                                 )
                                 onAlbumUpdated(shownAlbum)
                                 showEditAlbumDialog = false
