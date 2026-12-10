@@ -3,6 +3,8 @@ package org.slauridev.openvkmaterialmusic.web
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -12,8 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.util.Locale
@@ -21,9 +25,9 @@ import java.util.Locale
 /**
  * Hosts an OpenVK page without displaying its website UI.
  *
- * The WebView remains attached to the view hierarchy (1dp, nearly transparent)
- * so JavaScript and page lifecycle callbacks continue to work. WebView cookies
- * are managed by Android's CookieManager and persist between WebView instances.
+ * The WebView stays attached to the view hierarchy (1dp, nearly transparent)
+ * so page scripts and lifecycle callbacks continue to run. Cookies are handled
+ * by Android's CookieManager and persist between WebView instances.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -34,16 +38,23 @@ fun OpenVkWebViewHost(
     onBridgeMessage: (String) -> Unit = {},
     onWebViewCreated: (WebView) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val currentOnPageFinished = rememberUpdatedState(onPageFinished)
+    val currentOnBridgeMessage = rememberUpdatedState(onBridgeMessage)
+    val currentOnWebViewCreated = rememberUpdatedState(onWebViewCreated)
+
     val initialHost = remember(pageUrl) {
         Uri.parse(pageUrl).host?.lowercase(Locale.ROOT)
     }
 
-    val bridge = remember(onBridgeMessage) {
-        OpenVkJavascriptBridge(onBridgeMessage)
+    val bridge = remember {
+        OpenVkJavascriptBridge { message ->
+            currentOnBridgeMessage.value(message)
+        }
     }
 
-    val webView = remember {
-        WebView(androidx.compose.ui.platform.LocalContext.current).apply {
+    val webView = remember(pageUrl) {
+        WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = false
@@ -52,16 +63,11 @@ fun OpenVkWebViewHost(
             settings.setSupportMultipleWindows(false)
 
             addJavascriptInterface(bridge, "OpenVkNative")
-
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
-                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                    super.onPageStarted(view, url, favicon)
-                }
-
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    onPageFinished(url)
+                    currentOnPageFinished.value(url)
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -69,7 +75,7 @@ fun OpenVkWebViewHost(
                     request: WebResourceRequest
                 ): Boolean {
                     val targetHost = request.url.host?.lowercase(Locale.ROOT)
-                    // Keep the bridge restricted to the configured OpenVK instance.
+                    // Do not navigate to another host with the native bridge attached.
                     return targetHost == null || targetHost != initialHost
                 }
             }
@@ -77,14 +83,11 @@ fun OpenVkWebViewHost(
     }
 
     AndroidView(
-        factory = {
-            onWebViewCreated(webView)
-            webView
-        },
+        factory = { webView },
         modifier = modifier.size(1.dp).alpha(0.01f),
         update = { view ->
             if (view.url != pageUrl) view.loadUrl(pageUrl)
-            onWebViewCreated(view)
+            currentOnWebViewCreated.value(view)
         }
     )
 
@@ -100,8 +103,10 @@ fun OpenVkWebViewHost(
 private class OpenVkJavascriptBridge(
     private val onMessage: (String) -> Unit
 ) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     @JavascriptInterface
     fun postMessage(message: String) {
-        onMessage(message)
+        mainHandler.post { onMessage(message) }
     }
 }
