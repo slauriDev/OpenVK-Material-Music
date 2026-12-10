@@ -21,7 +21,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -100,7 +99,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -3553,8 +3551,12 @@ private fun PlaylistScreen(
     var showAlbumMenu by remember { mutableStateOf(false) }
     var showEditAlbumDialog by remember { mutableStateOf(false) }
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
-    val editedTitleFieldState = rememberTextFieldState(initialText = album.title)
-    val editedDescriptionFieldState = rememberTextFieldState(initialText = album.description.orEmpty())
+    val editedTitleFieldState = key(album.id) {
+        rememberTextFieldState(initialText = album.title)
+    }
+    val editedDescriptionFieldState = key(album.id) {
+        rememberTextFieldState(initialText = album.description.orEmpty())
+    }
     var showAlbumSubmenu by remember { mutableStateOf(false) }
     val albumMenuItemInteractionSource = remember { MutableInteractionSource() }
     val albumMenuItemHovered by albumMenuItemInteractionSource.collectIsHoveredAsState()
