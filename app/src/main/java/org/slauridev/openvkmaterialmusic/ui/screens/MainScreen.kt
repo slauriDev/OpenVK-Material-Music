@@ -13,7 +13,11 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -24,6 +28,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -90,6 +97,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
@@ -113,9 +122,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
 
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -168,6 +183,79 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@Composable
+private fun TabIndicatorScope.FancySearchTabIndicator(index: Int) {
+    val indicatorColors = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.tertiary
+    )
+    var startAnimatable by remember { mutableStateOf<Animatable<Dp, AnimationVector1D>?>(null) }
+    var endAnimatable by remember { mutableStateOf<Animatable<Dp, AnimationVector1D>?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+    val indicatorColor by animateColorAsState(
+        indicatorColors[index % indicatorColors.size],
+        label = "search-tab-indicator"
+    )
+
+    Box(
+        Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
+            val newStart = tabPositions[index].left
+            val newEnd = tabPositions[index].right
+            val startAnim = startAnimatable
+                ?: Animatable(newStart, Dp.VectorConverter).also { startAnimatable = it }
+            val endAnim = endAnimatable
+                ?: Animatable(newEnd, Dp.VectorConverter).also { endAnimatable = it }
+
+            if (endAnim.targetValue != newEnd) {
+                coroutineScope.launch {
+                    endAnim.animateTo(
+                        newEnd,
+                        animationSpec = if (endAnim.targetValue < newEnd) {
+                            spring(dampingRatio = 1f, stiffness = 1000f)
+                        } else {
+                            spring(dampingRatio = 1f, stiffness = 50f)
+                        }
+                    )
+                }
+            }
+            if (startAnim.targetValue != newStart) {
+                coroutineScope.launch {
+                    startAnim.animateTo(
+                        newStart,
+                        animationSpec = if (startAnim.targetValue < newStart) {
+                            spring(dampingRatio = 1f, stiffness = 50f)
+                        } else {
+                            spring(dampingRatio = 1f, stiffness = 1000f)
+                        }
+                    )
+                }
+            }
+
+            val indicatorEnd = endAnim.value.roundToPx()
+            val indicatorStart = startAnim.value.roundToPx()
+            val placeable = measurable.measure(
+                constraints.copy(
+                    maxWidth = indicatorEnd - indicatorStart,
+                    minWidth = indicatorEnd - indicatorStart
+                )
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeable.place(indicatorStart, 0)
+            }
+        }
+            .padding(5.dp)
+            .fillMaxSize()
+            .drawWithContent {
+                drawRoundRect(
+                    color = indicatorColor,
+                    cornerRadius = CornerRadius(5.dp.toPx()),
+                    style = Stroke(width = 2.dp.toPx())
+                )
+            }
+    )
+}
+
 private enum class MainTab(
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
@@ -184,9 +272,9 @@ private enum class PlaylistSortMode(val title: String) {
 }
 
 private enum class GlobalSearchType(val title: String) {
-    PLAYLISTS("Плейлисты"),
     ARTISTS("Исполнители"),
-    TRACKS("Треки")
+    TRACKS("Музыка"),
+    PLAYLISTS("Плейлисты")
 }
 
 @Composable
@@ -3465,8 +3553,11 @@ private fun PlaylistScreen(
     var showAlbumMenu by remember { mutableStateOf(false) }
     var showEditAlbumDialog by remember { mutableStateOf(false) }
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
-    var editedTitle by remember(album.id) { mutableStateOf(album.title) }
-    var editedDescription by remember(album.id) { mutableStateOf(album.description.orEmpty()) }
+    val editedTitleFieldState = rememberTextFieldState(initialText = album.title)
+    val editedDescriptionFieldState = rememberTextFieldState(initialText = album.description.orEmpty())
+    var showAlbumSubmenu by remember { mutableStateOf(false) }
+    val albumMenuItemInteractionSource = remember { MutableInteractionSource() }
+    val albumMenuItemHovered by albumMenuItemInteractionSource.collectIsHoveredAsState()
     var isSavingAlbum by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -3512,26 +3603,69 @@ private fun PlaylistScreen(
                                 contentDescription = "Управление плейлистом"
                             )
                         }
-                        DropdownMenu(
+                        DropdownMenuPopup(
                             expanded = showAlbumMenu,
-                            onDismissRequest = { showAlbumMenu = false }
+                            onDismissRequest = {
+                                showAlbumMenu = false
+                                showAlbumSubmenu = false
+                            }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Редактировать") },
-                                onClick = {
-                                    showAlbumMenu = false
-                                    editedTitle = shownAlbum.title
-                                    editedDescription = shownAlbum.description.orEmpty()
-                                    showEditAlbumDialog = true
+                            DropdownMenuGroup(
+                                shapes = MenuDefaults.groupShape(0, 1),
+                                interactionSource = remember { MutableInteractionSource() }
+                            ) {
+                                Box {
+                                    DropdownMenuItem(
+                                        interactionSource = albumMenuItemInteractionSource,
+                                        text = { Text("Управление плейлистом") },
+                                        trailingContent = {
+                                            Icon(
+                                                Icons.AutoMirrored.Filled.ArrowRight,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(MenuDefaults.TrailingIconSize)
+                                            )
+                                        },
+                                        onClick = {
+                                            showAlbumSubmenu = !showAlbumSubmenu
+                                        }
+                                    )
+                                    DropdownMenuPopup(
+                                        popupPositionProvider =
+                                            MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+                                                MenuAnchorPosition.End
+                                            ),
+                                        expanded = showAlbumSubmenu || albumMenuItemHovered,
+                                        onDismissRequest = { showAlbumSubmenu = false },
+                                        properties = PopupProperties(focusable = false)
+                                    ) {
+                                        DropdownMenuGroup(
+                                            shapes = MenuDefaults.groupShape(0, 1),
+                                            interactionSource = remember { MutableInteractionSource() }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text("Редактировать") },
+                                                onClick = {
+                                                    showAlbumMenu = false
+                                                    showAlbumSubmenu = false
+                                                    editedTitleFieldState.setTextAndPlaceCursorAtEnd(shownAlbum.title)
+                                                    editedDescriptionFieldState.setTextAndPlaceCursorAtEnd(
+                                                        shownAlbum.description.orEmpty()
+                                                    )
+                                                    showEditAlbumDialog = true
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Удалить") },
+                                                onClick = {
+                                                    showAlbumMenu = false
+                                                    showAlbumSubmenu = false
+                                                    showDeleteAlbumDialog = true
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Удалить") },
-                                onClick = {
-                                    showAlbumMenu = false
-                                    showDeleteAlbumDialog = true
-                                }
-                            )
+                            }
                         }
                     }
                 }
@@ -3750,25 +3884,25 @@ private fun PlaylistScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
-                        value = editedTitle,
-                        onValueChange = { editedTitle = it },
+                        state = editedTitleFieldState,
                         label = { Text("Название") },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         enabled = !isSavingAlbum
                     )
                     OutlinedTextField(
-                        value = editedDescription,
-                        onValueChange = { editedDescription = it },
+                        state = editedDescriptionFieldState,
                         label = { Text("Описание") },
-                        minLines = 2,
-                        maxLines = 4,
+                        lineLimits = TextFieldLineLimits.MultiLine(
+                            minHeightInLines = 2,
+                            maxHeightInLines = 4
+                        ),
                         enabled = !isSavingAlbum
                     )
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = editedTitle.isNotBlank() && !isSavingAlbum,
+                    enabled = editedTitleFieldState.text.isNotBlank() && !isSavingAlbum,
                     onClick = {
                         val token = accessToken
                         val host = instanceUrl
@@ -3781,13 +3915,13 @@ private fun PlaylistScreen(
                             val result = OpenVkApiClient(host).editAudioAlbum(
                                 accessToken = token,
                                 albumId = album.id,
-                                title = editedTitle.trim(),
-                                description = editedDescription
+                                title = editedTitleFieldState.text.trim(),
+                                description = editedDescriptionFieldState.text
                             )
                             result.onSuccess {
                                 shownAlbum = shownAlbum.copy(
-                                    title = editedTitle.trim(),
-                                    description = editedDescription
+                                    title = editedTitleFieldState.text.trim(),
+                                    description = editedDescriptionFieldState.text
                                 )
                                 onAlbumUpdated(shownAlbum)
                                 showEditAlbumDialog = false
@@ -4394,7 +4528,7 @@ private fun SearchScreen(
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedTypeIndex by rememberSaveable { mutableIntStateOf(2) }
+    var selectedTypeIndex by rememberSaveable { mutableIntStateOf(1) }
     var hideExplicit by rememberSaveable { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
@@ -4679,24 +4813,22 @@ private fun SearchScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
+        SecondaryTabRow(
+            selectedTabIndex = selectedTypeIndex,
+            indicator = { FancySearchTabIndicator(selectedTypeIndex) }
         ) {
             GlobalSearchType.entries.forEachIndexed { index, type ->
-                SegmentedButton(
+                Tab(
                     selected = selectedTypeIndex == index,
                     onClick = { selectedTypeIndex = index },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index,
-                        GlobalSearchType.entries.size
-                    )
-                ) {
-                    Text(
-                        text = type.title,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+                    text = {
+                        Text(
+                            text = type.title,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                )
             }
         }
 
@@ -5248,37 +5380,39 @@ private fun LibraryScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
+        FloatingActionButtonMenu(
+            expanded = showLibraryFabMenu,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 20.dp)
+                .padding(end = 20.dp, bottom = 20.dp),
+            button = {
+                ToggleFloatingActionButton(
+                    checked = showLibraryFabMenu,
+                    onCheckedChange = { showLibraryFabMenu = it }
+                ) {
+                    Icon(
+                        imageVector = if (showLibraryFabMenu) Icons.Default.Close else Icons.Default.Add,
+                        contentDescription = if (showLibraryFabMenu) "Закрыть меню" else "Добавить"
+                    )
+                }
+            }
         ) {
-            FloatingActionButton(
-                onClick = { showLibraryFabMenu = true }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Добавить")
-            }
-            DropdownMenu(
-                expanded = showLibraryFabMenu,
-                onDismissRequest = { showLibraryFabMenu = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Создать плейлист") },
-                    leadingIcon = { Icon(Icons.Default.QueueMusic, contentDescription = null) },
-                    onClick = {
-                        showLibraryFabMenu = false
-                        selectedLibraryPage = "create_playlist"
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Загрузить аудио") },
-                    leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
-                    onClick = {
-                        showLibraryFabMenu = false
-                        selectedLibraryPage = "upload_audio"
-                    }
-                )
-            }
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showLibraryFabMenu = false
+                    selectedLibraryPage = "create_playlist"
+                },
+                text = { Text("Создать плейлист") },
+                icon = { Icon(Icons.Default.QueueMusic, contentDescription = null) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showLibraryFabMenu = false
+                    selectedLibraryPage = "upload_audio"
+                },
+                text = { Text("Загрузить аудио") },
+                icon = { Icon(Icons.Default.MusicNote, contentDescription = null) }
+            )
         }
     }
 }
