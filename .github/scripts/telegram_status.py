@@ -192,6 +192,7 @@ elif args.action == "fail":
     failed = args.stage or "Подготовка окружения"
     state = load_state()
     finish_current(state)
+    state["completed"].pop(failed, None)
     state["failed"] = failed
     state["current"] = None
     save_state(state)
