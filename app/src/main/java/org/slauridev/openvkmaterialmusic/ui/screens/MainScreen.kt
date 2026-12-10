@@ -5248,35 +5248,37 @@ private fun LibraryScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        FloatingActionButton(
-            onClick = { showLibraryFabMenu = true },
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 20.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Добавить")
-        }
-        DropdownMenu(
-            expanded = showLibraryFabMenu,
-            onDismissRequest = { showLibraryFabMenu = false },
-            modifier = Modifier
-        ) {
-            DropdownMenuItem(
-                text = { Text("Создать плейлист") },
-                leadingIcon = { Icon(Icons.Default.QueueMusic, contentDescription = null) },
-                onClick = {
-                    showLibraryFabMenu = false
-                    selectedLibraryPage = "create_playlist"
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("Загрузить аудио") },
-                leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
-                onClick = {
-                    showLibraryFabMenu = false
-                    selectedLibraryPage = "upload_audio"
-                }
-            )
+            FloatingActionButton(
+                onClick = { showLibraryFabMenu = true }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Добавить")
+            }
+            DropdownMenu(
+                expanded = showLibraryFabMenu,
+                onDismissRequest = { showLibraryFabMenu = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Создать плейлист") },
+                    leadingIcon = { Icon(Icons.Default.QueueMusic, contentDescription = null) },
+                    onClick = {
+                        showLibraryFabMenu = false
+                        selectedLibraryPage = "create_playlist"
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Загрузить аудио") },
+                    leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
+                    onClick = {
+                        showLibraryFabMenu = false
+                        selectedLibraryPage = "upload_audio"
+                    }
+                )
+            }
         }
     }
 }
