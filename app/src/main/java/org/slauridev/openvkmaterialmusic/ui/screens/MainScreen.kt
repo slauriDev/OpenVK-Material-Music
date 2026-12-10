@@ -3504,36 +3504,35 @@ private fun PlaylistScreen(
 
         if (canManageAlbum) {
             item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    IconButton(onClick = { showAlbumMenu = true }) {
-                        Icon(
-                            Icons.Default.MoreHoriz,
-                            contentDescription = "Управление плейлистом"
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showAlbumMenu,
-                        onDismissRequest = { showAlbumMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Редактировать") },
-                            onClick = {
-                                showAlbumMenu = false
-                                editedTitle = shownAlbum.title
-                                editedDescription = shownAlbum.description.orEmpty()
-                                showEditAlbumDialog = true
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Удалить") },
-                            onClick = {
-                                showAlbumMenu = false
-                                showDeleteAlbumDialog = true
-                            }
-                        )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+                        IconButton(onClick = { showAlbumMenu = true }) {
+                            Icon(
+                                Icons.Default.MoreHoriz,
+                                contentDescription = "Управление плейлистом"
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showAlbumMenu,
+                            onDismissRequest = { showAlbumMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Редактировать") },
+                                onClick = {
+                                    showAlbumMenu = false
+                                    editedTitle = shownAlbum.title
+                                    editedDescription = shownAlbum.description.orEmpty()
+                                    showEditAlbumDialog = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Удалить") },
+                                onClick = {
+                                    showAlbumMenu = false
+                                    showDeleteAlbumDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             }
