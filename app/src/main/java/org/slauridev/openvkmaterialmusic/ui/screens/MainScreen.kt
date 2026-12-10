@@ -4942,21 +4942,32 @@ private fun LibraryScreen(
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
     }
     var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
+    var selectedLibraryPage by remember { mutableStateOf<String?>(null) }
+    var showLibraryFabMenu by remember { mutableStateOf(false) }
     var playlistTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var isLoadingPlaylist by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var playlistError by remember { mutableStateOf<String?>(null) }
 
-    val nestedBack = remember(selectedAlbum) {
-        if (selectedAlbum == null) null
-        else ({ selectedAlbum = null })
+    val nestedBack = remember(selectedAlbum, selectedLibraryPage) {
+        when {
+            selectedAlbum != null -> ({ selectedAlbum = null })
+            selectedLibraryPage != null -> ({ selectedLibraryPage = null })
+            else -> null
+        }
     }
     SideEffect {
-        onNestedPageChanged(selectedAlbum?.title, nestedBack)
+        val pageTitle = when (selectedLibraryPage) {
+            "create_playlist" -> "Создать плейлист"
+            "upload_audio" -> "Загрузить аудио"
+            else -> selectedAlbum?.title
+        }
+        onNestedPageChanged(pageTitle, nestedBack)
     }
-    BackHandler(enabled = selectedAlbum != null) {
+    BackHandler(enabled = selectedAlbum != null || selectedLibraryPage != null) {
         selectedAlbum = null
+        selectedLibraryPage = null
     }
 
     LaunchedEffect(accessToken, instanceUrl, userId) {
@@ -5061,6 +5072,31 @@ private fun LibraryScreen(
     }
 
     val activeAlbum = selectedAlbum
+    if (selectedLibraryPage != null) {
+        val pageTitle = if (selectedLibraryPage == "create_playlist") {
+            "Создать плейлист"
+        } else {
+            "Загрузить аудио"
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                pageTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                "Раздел подготовлен. Следующим шагом подключим сюда форму и логику.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
     if (activeAlbum != null) {
         PlaylistScreen(
             album = activeAlbum,
@@ -5209,7 +5245,39 @@ private fun LibraryScreen(
                 onClick = { selectedAlbum = album }
             )
         }
+    }
 
+    Box(modifier = Modifier.fillMaxSize()) {
+        FloatingActionButton(
+            onClick = { showLibraryFabMenu = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Добавить")
+        }
+        DropdownMenu(
+            expanded = showLibraryFabMenu,
+            onDismissRequest = { showLibraryFabMenu = false },
+            modifier = Modifier
+        ) {
+            DropdownMenuItem(
+                text = { Text("Создать плейлист") },
+                leadingIcon = { Icon(Icons.Default.QueueMusic, contentDescription = null) },
+                onClick = {
+                    showLibraryFabMenu = false
+                    selectedLibraryPage = "create_playlist"
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Загрузить аудио") },
+                leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
+                onClick = {
+                    showLibraryFabMenu = false
+                    selectedLibraryPage = "upload_audio"
+                }
+            )
+        }
     }
 }
 
