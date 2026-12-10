@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.snapshotFlow
 import org.slauridev.openvkmaterialmusic.ApiException
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
@@ -142,15 +141,6 @@ fun LoginScreen(
             .distinctUntilChanged()
             .collect { token = it }
     }
-    LaunchedEffect(twoFactorFieldState) {
-        snapshotFlow { twoFactorFieldState.text.toString() }
-            .distinctUntilChanged()
-            .collect {
-                twoFactorCode = it
-                twoFactorError = ""
-            }
-    }
-
 
     var showTokenDialog by remember { mutableStateOf(false) }
     var showCustomInstanceDialog by remember { mutableStateOf(false) }
@@ -162,6 +152,16 @@ fun LoginScreen(
     val twoFactorFieldState = rememberTextFieldState(
         initialText = twoFactorCode
     )
+
+    LaunchedEffect(twoFactorFieldState) {
+        snapshotFlow { twoFactorFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect {
+                twoFactorCode = it
+                twoFactorError = ""
+            }
+    }
+
 
     var statusMessage by remember { mutableStateOf("") }
     var statusIsError by remember { mutableStateOf(false) }
