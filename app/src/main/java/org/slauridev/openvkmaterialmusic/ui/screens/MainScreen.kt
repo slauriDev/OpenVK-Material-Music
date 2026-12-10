@@ -4978,8 +4978,7 @@ private fun LibraryScreen(
                 val result = api.getRecentAudio(
                     accessToken = accessToken,
                     count = 100,
-                    offset = trackOffset,
-                    ownerId = userId
+                    offset = trackOffset
                 )
                 if (result.isFailure) {
                     loadError = result.exceptionOrNull()?.message ?: "Не удалось загрузить сохранённую музыку"
@@ -5113,6 +5112,23 @@ private fun LibraryScreen(
             )
         }
 
+        if (isLoading) {
+            item {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+
+        if (loadError != null) {
+            item {
+                Text(
+                    loadError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        }
+
         item {
             Surface(
                 onClick = {
@@ -5195,16 +5211,6 @@ private fun LibraryScreen(
             )
         }
 
-        if (loadError != null) {
-            item {
-                Text(
-                    loadError.orEmpty(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            }
-        }
     }
 }
 
