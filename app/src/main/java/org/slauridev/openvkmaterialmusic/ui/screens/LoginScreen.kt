@@ -41,7 +41,6 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -597,7 +596,7 @@ fun LoginScreen(
                 OutlinedButton(
                     onClick = {
                         showTwoFactorDialog = false
-                        twoFactorCode = ""
+                        twoFactorFieldState.clearText()
                         twoFactorError = ""
                     },
                     enabled = !isLoading,
