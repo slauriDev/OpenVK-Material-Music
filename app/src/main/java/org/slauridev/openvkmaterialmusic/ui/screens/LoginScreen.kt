@@ -24,6 +24,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PersonAdd
@@ -33,6 +38,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedButton
@@ -42,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,8 +67,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,6 +89,27 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
 
     var token by remember { mutableStateOf("") }
+
+    val selectedInstanceFieldState = rememberTextFieldState(
+        initialText = selectedInstance,
+        onTextChanged = { selectedInstance = it.toString() }
+    )
+    val customInstanceFieldState = rememberTextFieldState(
+        initialText = customInstance,
+        onTextChanged = { customInstance = it.toString() }
+    )
+    val emailFieldState = rememberTextFieldState(
+        initialText = email,
+        onTextChanged = { email = it.toString() }
+    )
+    val passwordFieldState = rememberTextFieldState(
+        initialText = password,
+        onTextChanged = { password = it.toString() }
+    )
+    val tokenFieldState = rememberTextFieldState(
+        initialText = token,
+        onTextChanged = { token = it.toString() }
+    )
     var accessToken by remember { mutableStateOf<String?>(null) }
 
     var showTokenDialog by remember { mutableStateOf(false) }
@@ -90,6 +118,13 @@ fun LoginScreen(
     var showTwoFactorDialog by remember { mutableStateOf(false) }
 
     var twoFactorCode by remember { mutableStateOf("") }
+    val twoFactorFieldState = rememberTextFieldState(
+        initialText = twoFactorCode,
+        onTextChanged = {
+            twoFactorCode = it.toString()
+            twoFactorError = ""
+        }
+    )
     var twoFactorError by remember { mutableStateOf("") }
 
     var statusMessage by remember { mutableStateOf("") }
@@ -141,7 +176,7 @@ fun LoginScreen(
                     onSuccess = { receivedToken ->
                         accessToken = receivedToken
                         showTwoFactorDialog = false
-                        twoFactorCode = ""
+                        twoFactorFieldState.clearText()
                     
                         onLoginSuccess(
                             receivedToken,
@@ -245,26 +280,28 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(28.dp))
 
                     // Instance selector
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { showInstanceMenu = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            shapes = ButtonDefaults.shapes(),
+                    ExposedDropdownMenuBox(
+                        expanded = showInstanceMenu,
+                        onExpandedChange = { showInstanceMenu = it },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            state = selectedInstanceFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                            readOnly = true,
+                            label = { Text("Инстанс") },
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = showInstanceMenu)
+                            },
                             enabled = !isLoading
-                        ) {
-                            Text(
-                                text = selectedInstance,
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Start
-                            )
-                            Text("⌄")
-                        }
+                        )
 
-                        DropdownMenu(
+                        ExposedDropdownMenu(
                             expanded = showInstanceMenu,
-                            onDismissRequest = {
-                                showInstanceMenu = false
-                            }
+                            onDismissRequest = { showInstanceMenu = false }
                         ) {
                             listOf(
                                 "openvk.org",
@@ -275,7 +312,7 @@ fun LoginScreen(
                                 DropdownMenuItem(
                                     text = { Text(instance) },
                                     onClick = {
-                                        selectedInstance = instance
+                                        selectedInstanceFieldState.setTextAndPlaceCursorAtEnd(instance)
                                         showInstanceMenu = false
                                         statusMessage = ""
                                     }
@@ -297,30 +334,26 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(18.dp))
 
                     OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
+                        state = emailFieldState,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Email или логин") },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email
                         ),
-                        shape = RoundedCornerShape(18.dp),
                         enabled = !isLoading
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                    SecureTextField(
+                        state = passwordFieldState,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Пароль") },
-                        singleLine = true,
-                        visualTransformation = if (passwordVisible) {
-                            VisualTransformation.None
+                        textObfuscationMode = if (passwordVisible) {
+                            TextObfuscationMode.Visible
                         } else {
-                            PasswordVisualTransformation()
+                            TextObfuscationMode.Hidden
                         },
                         trailingIcon = {
                             TextButton(
@@ -329,13 +362,9 @@ fun LoginScreen(
                                 },
                                 enabled = !isLoading
                             ) {
-                                Text(
-                                    if (passwordVisible) "Скрыть"
-                                    else "Показать"
-                                )
+                                Text(if (passwordVisible) "Скрыть" else "Показать")
                             }
                         },
-                        shape = RoundedCornerShape(18.dp),
                         enabled = !isLoading
                     )
 
@@ -453,11 +482,10 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
-                        value = customInstance,
-                        onValueChange = { customInstance = it },
+                        state = customInstanceFieldState,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("https://example.com") },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri
                         )
@@ -467,12 +495,12 @@ fun LoginScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val normalized = customInstance
+                        val normalized = customInstanceFieldState.text
                             .trim()
                             .removeSuffix("/")
 
                         if (normalized.isNotBlank()) {
-                            selectedInstance = normalized
+                            selectedInstanceFieldState.setTextAndPlaceCursorAtEnd(normalized)
                             showCustomInstanceDialog = false
                             statusMessage = ""
                             statusIsError = false
@@ -502,7 +530,7 @@ fun LoginScreen(
             onDismissRequest = {
                 if (!isLoading) {
                     showTwoFactorDialog = false
-                    twoFactorCode = ""
+                    twoFactorFieldState.clearText()
                     twoFactorError = ""
                 }
             },
@@ -519,14 +547,14 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
-                        value = twoFactorCode,
-                        onValueChange = {
-                            twoFactorCode = it.filter(Char::isDigit).take(8)
-                            twoFactorError = ""
-                        },
+                        state = twoFactorFieldState,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Код подтверждения") },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        inputTransformation = InputTransformation {
+                            if (length > 8) delete(8, length)
+                            if (!asCharSequence().all(Char::isDigit)) revertAllChanges()
+                        },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
                         ),
@@ -592,11 +620,10 @@ fun LoginScreen(
             },
             text = {
                 OutlinedTextField(
-                    value = token,
-                    onValueChange = { token = it },
+                    state = tokenFieldState,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Токен") },
-                    singleLine = true
+                    lineLimits = TextFieldLineLimits.SingleLine
                 )
             },
             confirmButton = {
