@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.edit
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -38,6 +39,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -54,6 +56,7 @@ import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +74,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.snapshotFlow
 import org.slauridev.openvkmaterialmusic.ApiException
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 
@@ -94,26 +101,56 @@ fun LoginScreen(
     var token by remember { mutableStateOf("") }
 
     val selectedInstanceFieldState = rememberTextFieldState(
-        initialText = selectedInstance,
-        onTextChanged = { selectedInstance = it.toString() }
+        initialText = selectedInstance
     )
     val customInstanceFieldState = rememberTextFieldState(
-        initialText = customInstance,
-        onTextChanged = { customInstance = it.toString() }
+        initialText = customInstance
     )
     val emailFieldState = rememberTextFieldState(
-        initialText = email,
-        onTextChanged = { email = it.toString() }
+        initialText = email
     )
     val passwordFieldState = rememberTextFieldState(
-        initialText = password,
-        onTextChanged = { password = it.toString() }
+        initialText = password
     )
     val tokenFieldState = rememberTextFieldState(
-        initialText = token,
-        onTextChanged = { token = it.toString() }
+        initialText = token
     )
     var accessToken by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedInstanceFieldState) {
+        snapshotFlow { selectedInstanceFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { selectedInstance = it }
+    }
+    LaunchedEffect(customInstanceFieldState) {
+        snapshotFlow { customInstanceFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { customInstance = it }
+    }
+    LaunchedEffect(emailFieldState) {
+        snapshotFlow { emailFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { email = it }
+    }
+    LaunchedEffect(passwordFieldState) {
+        snapshotFlow { passwordFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { password = it }
+    }
+    LaunchedEffect(tokenFieldState) {
+        snapshotFlow { tokenFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { token = it }
+    }
+    LaunchedEffect(twoFactorFieldState) {
+        snapshotFlow { twoFactorFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect {
+                twoFactorCode = it
+                twoFactorError = ""
+            }
+    }
+
 
     var showTokenDialog by remember { mutableStateOf(false) }
     var showCustomInstanceDialog by remember { mutableStateOf(false) }
@@ -123,11 +160,7 @@ fun LoginScreen(
     var twoFactorCode by remember { mutableStateOf("") }
     var twoFactorError by remember { mutableStateOf("") }
     val twoFactorFieldState = rememberTextFieldState(
-        initialText = twoFactorCode,
-        onTextChanged = {
-            twoFactorCode = it.toString()
-            twoFactorError = ""
-        }
+        initialText = twoFactorCode
     )
 
     var statusMessage by remember { mutableStateOf("") }
@@ -179,7 +212,7 @@ fun LoginScreen(
                     onSuccess = { receivedToken ->
                         accessToken = receivedToken
                         showTwoFactorDialog = false
-                        twoFactorFieldState.clearText()
+                        twoFactorFieldState.edit { replace(0, length, "") }
                     
                         onLoginSuccess(
                             receivedToken,
@@ -498,7 +531,7 @@ fun LoginScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val normalized = customInstanceFieldState.text
+                        val normalized = customInstanceFieldState.text.toString()
                             .trim()
                             .removeSuffix("/")
 
@@ -533,7 +566,7 @@ fun LoginScreen(
             onDismissRequest = {
                 if (!isLoading) {
                     showTwoFactorDialog = false
-                    twoFactorFieldState.clearText()
+                    twoFactorFieldState.edit { replace(0, length, "") }
                     twoFactorError = ""
                 }
             },
@@ -554,10 +587,7 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Код подтверждения") },
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation {
-                            if (length > 8) delete(8, length)
-                            if (!asCharSequence().all(Char::isDigit)) revertAllChanges()
-                        },
+                        inputTransformation = InputTransformation.maxLength(8),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
                         ),
@@ -600,7 +630,7 @@ fun LoginScreen(
                 OutlinedButton(
                     onClick = {
                         showTwoFactorDialog = false
-                        twoFactorFieldState.clearText()
+                        twoFactorFieldState.edit { replace(0, length, "") }
                         twoFactorError = ""
                     },
                     enabled = !isLoading,
