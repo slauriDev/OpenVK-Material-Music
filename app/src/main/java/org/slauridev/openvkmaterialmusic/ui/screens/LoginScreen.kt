@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.edit
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -157,7 +155,11 @@ fun LoginScreen(
         snapshotFlow { twoFactorFieldState.text.toString() }
             .distinctUntilChanged()
             .collect {
-                twoFactorCode = it
+                val normalizedCode = it.filter(Char::isDigit).take(8)
+                if (normalizedCode != it) {
+                    twoFactorFieldState.setTextAndPlaceCursorAtEnd(normalizedCode)
+                }
+                twoFactorCode = normalizedCode
                 twoFactorError = ""
             }
     }
@@ -212,7 +214,7 @@ fun LoginScreen(
                     onSuccess = { receivedToken ->
                         accessToken = receivedToken
                         showTwoFactorDialog = false
-                        twoFactorFieldState.edit { replace(0, length, "") }
+                        twoFactorFieldState.setTextAndPlaceCursorAtEnd("")
                     
                         onLoginSuccess(
                             receivedToken,
@@ -566,7 +568,7 @@ fun LoginScreen(
             onDismissRequest = {
                 if (!isLoading) {
                     showTwoFactorDialog = false
-                    twoFactorFieldState.edit { replace(0, length, "") }
+                    twoFactorFieldState.setTextAndPlaceCursorAtEnd("")
                     twoFactorError = ""
                 }
             },
@@ -587,7 +589,6 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Код подтверждения") },
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLength(8),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
                         ),
@@ -630,7 +631,7 @@ fun LoginScreen(
                 OutlinedButton(
                     onClick = {
                         showTwoFactorDialog = false
-                        twoFactorFieldState.edit { replace(0, length, "") }
+                        twoFactorFieldState.setTextAndPlaceCursorAtEnd("")
                         twoFactorError = ""
                     },
                     enabled = !isLoading,
