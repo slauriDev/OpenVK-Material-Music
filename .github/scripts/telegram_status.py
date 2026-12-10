@@ -30,15 +30,15 @@ def request(method, fields, file_path=None):
         boundary = "----OpenVKTelegramBoundary"
         body = bytearray()
         for key, value in fields.items():
-            body.extend(f"--{boundary}\\r\\n".encode())
-            body.extend(f'Content-Disposition: form-data; name="{key}"\\r\\n\\r\\n'.encode())
+            body.extend(f"--{boundary}\r\n".encode())
+            body.extend(f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode())
             body.extend(str(value).encode())
-            body.extend(b"\\r\\n")
-        body.extend(f"--{boundary}\\r\\n".encode())
-        body.extend(f'Content-Disposition: form-data; name="document"; filename="{Path(file_path).name}"\\r\\n'.encode())
-        body.extend(b"Content-Type: text/plain\\r\\n\\r\\n")
+            body.extend(b"\r\n")
+        body.extend(f"--{boundary}\r\n".encode())
+        body.extend(f'Content-Disposition: form-data; name="document"; filename="{Path(file_path).name}"\r\n'.encode())
+        body.extend(b"Content-Type: text/plain\r\n\r\n")
         body.extend(Path(file_path).read_bytes())
-        body.extend(f"\\r\\n--{boundary}--\\r\\n".encode())
+        body.extend(f"\r\n--{boundary}--\r\n".encode())
         req = urllib.request.Request(API + method, data=bytes(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     else:
         req = urllib.request.Request(API + method, data=urllib.parse.urlencode(fields).encode())
@@ -98,7 +98,7 @@ def render(state, frame=0):
         else:
             mark, elapsed = "[WAITING]", ""
         lines.append(f"{mark} {html.escape(stage)}{elapsed}")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def edit(text):
     request("editMessageText", {"chat_id": CHAT_ID, "message_id": MESSAGE_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"})
@@ -158,11 +158,11 @@ elif args.action == "start":
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a") as stream:
-            stream.write(f"message_id={message_id}\\n")
+            stream.write(f"message_id={message_id}\n")
     env_file = os.environ.get("GITHUB_ENV")
     if env_file:
         with open(env_file, "a") as stream:
-            stream.write(f"TELEGRAM_STATUS_MESSAGE_ID={message_id}\\n")
+            stream.write(f"TELEGRAM_STATUS_MESSAGE_ID={message_id}\n")
     start_spinner(STAGES[0], state["started"])
     print(message_id)
 elif args.action == "update":
@@ -186,7 +186,7 @@ elif args.action == "finish":
         state["completed"].setdefault(stage, 0)
     state["failed"] = None
     save_state(state)
-    edit("<b>OpenVK Material Music · Android CI</b>\\n\\n" + render(state).split("\\n\\n", 1)[1] + "\\n\\n<b>Сборка успешно завершена.</b>")
+    edit("<b>OpenVK Material Music · Android CI</b>\n\n" + render(state).split("\n\n", 1)[1] + "\n\n<b>Сборка успешно завершена.</b>")
 elif args.action == "fail":
     stop_spinner()
     failed = args.stage or "Подготовка окружения"
@@ -197,15 +197,15 @@ elif args.action == "fail":
     state["current"] = None
     save_state(state)
     log_text = Path(args.log).read_text(errors="replace") if args.log and Path(args.log).is_file() else ""
-    prefix = render(state) + f"\\n\\n<b>Ошибка на шаге:</b> {html.escape(failed)}"
+    prefix = render(state) + f"\n\n<b>Ошибка на шаге:</b> {html.escape(failed)}"
     if args.run_url:
-        prefix += f'\\n<a href="{html.escape(args.run_url, quote=True)}">Открыть запуск GitHub Actions</a>'
+        prefix += f'\n<a href="{html.escape(args.run_url, quote=True)}">Открыть запуск GitHub Actions</a>'
     if log_text and len(log_text) <= 2600:
-        text = prefix + "\\n\\n<pre>" + html.escape(log_text[-2600:]) + "</pre>"
+        text = prefix + "\n\n<pre>" + html.escape(log_text[-2600:]) + "</pre>"
     elif log_text:
-        text = prefix + "\\n\\nПолный вывод шага приложен отдельным LOG-файлом."
+        text = prefix + "\n\nПолный вывод шага приложен отдельным LOG-файлом."
     else:
-        text = prefix + "\\n\\nПодробный вывод доступен в журнале GitHub Actions."
+        text = prefix + "\n\nПодробный вывод доступен в журнале GitHub Actions."
     edit(text[:4000])
     if log_text and len(log_text) > 2600:
         request("sendDocument", {"chat_id": CHAT_ID, "reply_to_message_id": MESSAGE_ID, "caption": "Полный лог шага: " + failed}, args.log)
