@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
@@ -34,7 +35,7 @@ fun SnowfallOverlay(
 ) {
     val random = remember { Random(20261211) }
     val density = LocalDensity.current
-    val snowColor = Color.White
+    val snowColor = MaterialTheme.colorScheme.onBackground
 
     var flakes by remember {
         mutableStateOf(
