@@ -725,9 +725,6 @@ fun MainScreen(
                     )
                 }
 
-            }
-        }
-
         // Draw above the Scaffold so snow also crosses the top and bottom bars.
         SnowfallOverlay()
     }
