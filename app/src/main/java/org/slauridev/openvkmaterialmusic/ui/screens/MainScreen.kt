@@ -524,7 +524,8 @@ fun MainScreen(
         }
     }
 
-    Scaffold(
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
         containerColor = colors.background,
         topBar = {
             MainTopBar(
@@ -724,9 +725,12 @@ fun MainScreen(
                     )
                 }
 
-                // Subtle seasonal snowfall over the main screen content.
-                SnowfallOverlay()
             }
+        }
+
+        // Draw above the Scaffold so snow also crosses the top and bottom bars.
+        SnowfallOverlay()
+    }
 }
 
 @Composable
