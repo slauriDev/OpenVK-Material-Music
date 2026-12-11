@@ -725,6 +725,9 @@ fun MainScreen(
                 }
             }
 
+            // Subtle seasonal snowfall above the entire app UI.
+            SnowfallOverlay()
+
 @Composable
 private fun MainTopBar(
     title: String,
