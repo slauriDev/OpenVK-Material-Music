@@ -723,10 +723,11 @@ fun MainScreen(
                         }
                     )
                 }
-            }
 
-            // Subtle seasonal snowfall above the entire app UI.
-            SnowfallOverlay()
+                // Subtle seasonal snowfall over the main screen content.
+                SnowfallOverlay()
+            }
+}
 
 @Composable
 private fun MainTopBar(
