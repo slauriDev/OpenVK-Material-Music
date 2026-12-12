@@ -31,9 +31,13 @@ private data class Snowflake(
 @Composable
 fun SnowfallOverlay(
     modifier: Modifier = Modifier,
-    flakeCount: Int = 26
+    flakeCount: Int = 26,
+    averageSize: Float = 2.35f,
+    intensity: Float = 1f
 ) {
     val random = remember { Random(20261211) }
+    val safeIntensity = intensity.coerceIn(1f, 3f)
+    val sizeScale = (averageSize.coerceIn(2.35f, 8f) / 2.35f)
     val density = LocalDensity.current
     val snowColor = MaterialTheme.colorScheme.onBackground
 
@@ -43,17 +47,17 @@ fun SnowfallOverlay(
                 Snowflake(
                     x = random.nextFloat(),
                     y = random.nextFloat(),
-                    speed = random.nextFloat() * 0.0009f + 0.00065f,
-                    drift = random.nextFloat() * 0.00045f + 0.00015f,
+                    speed = (random.nextFloat() * 0.0009f + 0.00065f) * safeIntensity,
+                    drift = (random.nextFloat() * 0.00045f + 0.00015f) * safeIntensity,
                     phase = random.nextFloat() * 6.28f,
-                    radius = random.nextFloat() * 1.3f + 1.7f,
+                    radius = (random.nextFloat() * 1.3f + 1.7f) * sizeScale,
                     alpha = random.nextFloat() * 0.18f + 0.20f
                 )
             }
         )
     }
 
-    LaunchedEffect(flakeCount) {
+    LaunchedEffect(flakeCount, safeIntensity, sizeScale) {
         while (true) {
             delay(33L)
             flakes = flakes.map { flake ->
