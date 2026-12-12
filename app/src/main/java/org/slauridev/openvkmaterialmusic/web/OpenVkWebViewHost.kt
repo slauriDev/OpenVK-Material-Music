@@ -3,6 +3,7 @@ package org.slauridev.openvkmaterialmusic.web
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.CookieManager
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -58,6 +59,7 @@ fun OpenVkWebViewHost(
     val hasStartedLoading = remember(pageUrl) { mutableStateOf(false) }
 
     val webView = remember(pageUrl) {
+        CookieManager.getInstance().setAcceptCookie(true)
         WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
