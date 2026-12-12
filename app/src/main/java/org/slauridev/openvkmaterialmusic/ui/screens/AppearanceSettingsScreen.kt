@@ -131,6 +131,46 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 }
             }
 
+            AppearanceGroup("Цвет") {
+                Text(
+                    "Акцент приложения",
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp)
+                ) {
+                    items(accentPresets) { preset ->
+                        AccentCircle(
+                            color = Color(android.graphics.Color.parseColor(preset.hex)),
+                            iconUrl = preset.iconUrl,
+                            description = preset.name,
+                            selected = settings.accentHex.equals(preset.hex, true),
+                            enabled = !settings.materialYou,
+                            onClick = { update(settings.copy(accentHex = preset.hex)) }
+                        )
+                    }
+                    item {
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape)
+                                .background(colors.surfaceContainerHighest)
+                                .clickable(enabled = !settings.materialYou) { showColorPicker = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Свой цвет", tint = colors.onSurface.copy(alpha = if (settings.materialYou) 0.38f else 1f))
+                        }
+                    }
+                }
+                AppearanceSwitch(
+                    title = "Material You",
+                    subtitle = "Использовать динамическую палитру устройства вместо выбранного акцента",
+                    checked = settings.materialYou,
+                    onCheckedChange = { update(settings.copy(materialYou = it)) }
+                )
+            }
+
             AppearanceGroup("Частицы") {
                 AppearanceSwitch(
                     title = "Включить снежинки",
@@ -186,46 +226,6 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-            }
-
-            AppearanceGroup("Цвет") {
-                Text(
-                    "Акцент приложения",
-                    color = colors.onSurface,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
-                ) {
-                    items(accentPresets) { preset ->
-                        AccentCircle(
-                            color = Color(android.graphics.Color.parseColor(preset.hex)),
-                            iconUrl = preset.iconUrl,
-                            description = preset.name,
-                            selected = settings.accentHex.equals(preset.hex, true),
-                            enabled = !settings.materialYou,
-                            onClick = { update(settings.copy(accentHex = preset.hex)) }
-                        )
-                    }
-                    item {
-                        Box(
-                            Modifier.size(48.dp).clip(CircleShape)
-                                .background(colors.surfaceContainerHighest)
-                                .clickable(enabled = !settings.materialYou) { showColorPicker = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Свой цвет", tint = colors.onSurface.copy(alpha = if (settings.materialYou) 0.38f else 1f))
-                        }
-                    }
-                }
-                AppearanceSwitch(
-                    title = "Material You",
-                    subtitle = "Использовать динамическую палитру устройства вместо выбранного акцента",
-                    checked = settings.materialYou,
-                    onCheckedChange = { update(settings.copy(materialYou = it)) }
-                )
             }
         }
     }
