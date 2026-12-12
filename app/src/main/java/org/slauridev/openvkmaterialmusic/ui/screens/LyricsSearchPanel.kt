@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -59,10 +58,10 @@ internal fun LyricsSearchPanel(
     var query by remember(trackTitle, artist) {
         mutableStateOf("$trackTitle — $artist")
     }
-    var results by remember { mutableStateOf<List<LyricsSearchResult>>(emptyList()) }
-    var selected by remember { mutableStateOf<LyricsSearchResult?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var results by remember(trackTitle, artist) { mutableStateOf<List<LyricsSearchResult>>(emptyList()) }
+    var selected by remember(trackTitle, artist) { mutableStateOf<LyricsSearchResult?>(null) }
+    var isLoading by remember(trackTitle, artist) { mutableStateOf(false) }
+    var error by remember(trackTitle, artist) { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
@@ -91,10 +90,13 @@ internal fun LyricsSearchPanel(
                         error = null
                         results = emptyList()
                         scope.launch {
+                            val queryParts = query.split("—", limit = 2).map { it.trim() }
+                            val searchTitle = queryParts.firstOrNull().orEmpty().ifBlank { trackTitle }
+                            val searchArtist = queryParts.getOrNull(1).orEmpty().ifBlank { artist }
                             repository.search(
                                 query = query.trim(),
-                                trackTitle = trackTitle,
-                                artist = artist,
+                                trackTitle = searchTitle,
+                                artist = searchArtist,
                                 album = album,
                                 durationSeconds = durationSeconds
                             ).onSuccess {
