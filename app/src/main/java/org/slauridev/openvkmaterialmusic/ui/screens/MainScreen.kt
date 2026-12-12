@@ -149,6 +149,8 @@ import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
 import org.slauridev.openvkmaterialmusic.data.PlayerSettings
 import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
+import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
+import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
 
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 import android.content.ComponentName
@@ -281,6 +283,8 @@ fun MainScreen(
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val appearanceSettings by AppearanceSettingsManager.observe(context)
+        .collectAsState(initial = AppearanceSettings())
 
     LaunchedEffect(context) {
         playerSettings = PlayerSettingsManager.load(context)
@@ -726,7 +730,13 @@ fun MainScreen(
                 }
 
         // Draw above the Scaffold so snow also crosses the top and bottom bars.
-        SnowfallOverlay()
+        if (appearanceSettings.snowfallEnabled) {
+            SnowfallOverlay(
+                flakeCount = appearanceSettings.snowfallCount,
+                averageSize = appearanceSettings.snowfallSize,
+                intensity = appearanceSettings.snowfallIntensity
+            )
+        }
     }
 }
 
