@@ -111,37 +111,43 @@ fun OpenVkLoginDiagnostics(
                         onBridgeMessage = { message ->
                             result = message
                             val report = runCatching { JSONObject(message) }.getOrNull()
-                            when (report?.optString("type")) {
+                            val messageType = report?.optString("type").orEmpty()
+                            status = "Получено сообщение: ${messageType.ifBlank { "не удалось разобрать JSON" }}"
+                            when (messageType) {
                                 "auth_status" -> {
-                                    val authenticated =
-                                        !report.optBoolean("loginFormStillPresent", true) &&
-                                            report.optBoolean("logoutLinkDetected", false)
+                                    val loginFormPresent =
+                                        report?.optBoolean("loginFormStillPresent", true) ?: true
+                                    val logoutDetected =
+                                        report?.optBoolean("logoutLinkDetected", false) ?: false
+                                    val authenticated = !loginFormPresent && logoutDetected
                                     if (authenticated) {
                                         if (!authConfirmed) {
                                             authConfirmed = true
                                             CookieManager.getInstance().flush()
-                                            status = "Авторизация подтверждена. Открываю загрузку…"
+                                            status = "Вход подтверждён. Отправляю WebView на: $uploadUrl"
                                             val targetWebView = webView
                                             if (targetWebView != null) {
                                                 targetWebView.post {
                                                     targetWebView.loadUrl(uploadUrl)
                                                 }
                                             } else {
-                                                status = "Сессия подтверждена, но WebView недоступен."
+                                                status = "Вход подтверждён, но WebView недоступен."
                                             }
+                                        } else {
+                                            status = "Вход уже подтверждён; ожидаю загрузку."
                                         }
                                     } else {
-                                        status = "Ожидаю вход в OpenVK…"
+                                        status = "Сессия не подтверждена: login=$loginFormPresent, logout=$logoutDetected"
                                     }
                                 }
 
                                 "upload_form_diagnostics" -> {
                                     val hasUploadForm =
-                                        report.optBoolean("uploadFormDetected", false)
+                                        report?.optBoolean("uploadFormDetected", false) ?: false
                                     status = if (hasUploadForm) {
                                         "Сессия активна. Форма загрузки найдена."
                                     } else {
-                                        "Страница открылась, но форма загрузки не обнаружена."
+                                        "Страница загрузки открылась, форма пока не найдена."
                                     }
                                 }
                             }
