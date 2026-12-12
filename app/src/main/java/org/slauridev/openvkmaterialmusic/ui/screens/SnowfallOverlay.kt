@@ -50,7 +50,7 @@ fun SnowfallOverlay(
                     speed = random.nextFloat() * 0.0009f + 0.00065f,
                     drift = random.nextFloat() * 0.00045f + 0.00015f,
                     phase = random.nextFloat() * 6.28f,
-                    radius = (random.nextFloat() * 1.3f + 1.7f) * sizeScale,
+                    radius = random.nextFloat() * 1.3f + 1.7f,
                     alpha = random.nextFloat() * 0.18f + 0.20f
                 )
             }
