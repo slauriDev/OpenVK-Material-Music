@@ -1,6 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import android.webkit.CookieManager
+import android.webkit.WebView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,15 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.json.JSONObject
 import org.slauridev.openvkmaterialmusic.web.OpenVkWebViewHost
 
 @Composable
@@ -34,22 +35,23 @@ fun OpenVkLoginDiagnostics(
     modifier: Modifier = Modifier
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Ожидание запуска…") }
     var result by remember { mutableStateOf("") }
-    var cookieCount by remember { mutableIntStateOf(0) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
     val clipboardManager = LocalClipboardManager.current
+    val uploadUrl = pageUrl.substringBeforeLast("/") + "/player/upload"
 
     Column(modifier = modifier) {
         TextButton(
             onClick = {
                 result = ""
-                cookieCount = 0
-                isLoading = true
+                status = "Открываю страницу входа…"
+                webView = null
                 isOpen = true
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Войти через WebView")
+            Text("Войти и открыть загрузку")
         }
     }
 
@@ -75,11 +77,11 @@ fun OpenVkLoginDiagnostics(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Вход через OpenVK",
+                        text = "OpenVK — загрузка аудио",
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "Войди на сайте обычным способом. После перехода со страницы входа приложение проверит состояние страницы и наличие cookies. Их значения не читаются и не показываются.",
+                        text = "Войди на сайте. После подтверждения авторизации приложение автоматически откроет страницу загрузки. Веб-сессия хранится в CookieManager отдельно от API-токена.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -90,30 +92,53 @@ fun OpenVkLoginDiagnostics(
                             .fillMaxWidth()
                             .weight(1f),
                         visible = true,
-                        onPageFinished = { webView, url ->
-                            val cookies = CookieManager.getInstance().getCookie(url)
-                            cookieCount = cookies
-                                ?.split(";")
-                                ?.count { it.substringBefore("=").isNotBlank() }
-                                ?: 0
-                            isLoading = true
-                            webView.evaluateJavascript(
-                                LOGIN_RESULT_DIAGNOSTICS_SCRIPT,
-                                null
-                            )
+                        onWebViewCreated = { view ->
+                            webView = view
+                        },
+                        onPageFinished = { view, url ->
+                            status = "Проверяю веб-сессию…"
+                            val script = if (
+                                url.substringBefore("?").trimEnd('/')
+                                    .endsWith("/player/upload")
+                            ) {
+                                UPLOAD_FORM_DIAGNOSTICS_SCRIPT
+                            } else {
+                                AUTH_STATUS_SCRIPT
+                            }
+                            view.evaluateJavascript(script, null)
                         },
                         onBridgeMessage = { message ->
                             result = message
-                            isLoading = false
+                            val report = runCatching { JSONObject(message) }.getOrNull()
+                            when (report?.optString("type")) {
+                                "auth_status" -> {
+                                    val authenticated =
+                                        !report.optBoolean("loginFormStillPresent", true) &&
+                                            report.optBoolean("logoutLinkDetected", false)
+                                    if (authenticated) {
+                                        CookieManager.getInstance().flush()
+                                        status = "Авторизация подтверждена. Открываю загрузку…"
+                                        webView?.loadUrl(uploadUrl)
+                                    } else {
+                                        status = "Ожидаю вход в OpenVK…"
+                                    }
+                                }
+
+                                "upload_form_diagnostics" -> {
+                                    val hasUploadForm =
+                                        report.optBoolean("uploadFormDetected", false)
+                                    status = if (hasUploadForm) {
+                                        "Сессия активна. Форма загрузки найдена."
+                                    } else {
+                                        "Страница открылась, но форма загрузки не обнаружена."
+                                    }
+                                }
+                            }
                         }
                     )
 
                     Text(
-                        text = when {
-                            isLoading -> "Проверяю состояние страницы…"
-                            result.isNotBlank() -> "Проверка обновлена. Cookies на текущем адресе: $cookieCount"
-                            else -> "Ожидание загрузки…"
-                        },
+                        text = status,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -122,7 +147,7 @@ fun OpenVkLoginDiagnostics(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 140.dp)
+                                .heightIn(max = 120.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
                             Text(
@@ -157,51 +182,60 @@ fun OpenVkLoginDiagnostics(
     }
 }
 
-private val LOGIN_RESULT_DIAGNOSTICS_SCRIPT = """
+private val AUTH_STATUS_SCRIPT = """
+(function() {
+    const fields = Array.from(document.forms).flatMap(form =>
+        Array.from(form.elements).filter(element => element.name)
+            .map(element => element.name)
+    );
+    const report = {
+        type: 'auth_status',
+        url: location.href,
+        title: document.title,
+        readyState: document.readyState,
+        loginFormStillPresent:
+            fields.includes('login') && fields.includes('password'),
+        logoutLinkDetected: Array.from(
+            document.querySelectorAll('a[href]')
+        ).some(link =>
+            /logout|signout|log_out/i.test(link.href + ' ' + link.textContent)
+        )
+    };
+    window.OpenVkNative?.postMessage(JSON.stringify(report));
+    return true;
+})()
+""".trimIndent()
+
+private val UPLOAD_FORM_DIAGNOSTICS_SCRIPT = """
 (function() {
     const forms = Array.from(document.forms).map((form, index) => ({
         index: index,
         action: form.getAttribute('action') || location.href,
         method: (form.method || 'get').toUpperCase(),
+        enctype: form.enctype,
         fields: Array.from(form.elements)
             .filter(element => element.name)
             .map(element => ({
                 name: element.name,
-                type: element.type || element.tagName.toLowerCase()
+                type: element.type || element.tagName.toLowerCase(),
+                required: !!element.required
             }))
     }));
-
-    const allFieldNames = forms.flatMap(form =>
-        form.fields.map(field => field.name)
+    const uploadFormDetected = forms.some(form =>
+        /player\/upload/.test(form.action) &&
+        form.method === 'POST' &&
+        form.fields.some(field => field.name === 'blob' && field.type === 'file')
     );
-    const loginFormStillPresent =
-        allFieldNames.includes('login') &&
-        allFieldNames.includes('password');
-    const twoFactorFieldDetected = allFieldNames.some(name =>
-        /code|otp|2fa|second/i.test(name)
-    );
-    const logoutLinkDetected = Array.from(
-        document.querySelectorAll('a[href]')
-    ).some(link =>
-        /logout|signout|log_out/i.test(
-            link.href + ' ' + link.textContent
-        )
-    );
-
     const report = {
-        type: 'webview_login_status',
+        type: 'upload_form_diagnostics',
         url: location.href,
         title: document.title,
         readyState: document.readyState,
-        loginFormStillPresent: loginFormStillPresent,
-        twoFactorFieldDetected: twoFactorFieldDetected,
-        logoutLinkDetected: logoutLinkDetected,
+        uploadFormDetected: uploadFormDetected,
+        csrfMetaPresent: !!document.querySelector('meta[name="csrf"]'),
         forms: forms
     };
-
-    if (window.OpenVkNative) {
-        window.OpenVkNative.postMessage(JSON.stringify(report));
-    }
+    window.OpenVkNative?.postMessage(JSON.stringify(report));
     return true;
 })()
 """.trimIndent()
