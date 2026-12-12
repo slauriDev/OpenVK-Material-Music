@@ -34,7 +34,7 @@ import java.util.Locale
 fun OpenVkWebViewHost(
     pageUrl: String,
     modifier: Modifier = Modifier,
-    onPageFinished: (String) -> Unit = {},
+    onPageFinished: (WebView, String) -> Unit = {},
     onBridgeMessage: (String) -> Unit = {},
     onWebViewCreated: (WebView) -> Unit = {}
 ) {
@@ -67,7 +67,7 @@ fun OpenVkWebViewHost(
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    currentOnPageFinished.value(url)
+                    currentOnPageFinished.value(view, url)
                 }
 
                 override fun shouldOverrideUrlLoading(
