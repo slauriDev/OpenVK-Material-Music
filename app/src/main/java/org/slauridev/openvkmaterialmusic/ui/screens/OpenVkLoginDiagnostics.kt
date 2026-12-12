@@ -208,6 +208,13 @@ private val AUTH_STATUS_SCRIPT = """
 
 private val UPLOAD_FORM_DIAGNOSTICS_SCRIPT = """
 (function() {
+    const describe = element => ({
+        tag: element.tagName.toLowerCase(),
+        id: element.id || null,
+        name: element.name || null,
+        type: element.type || null,
+        text: (element.innerText || element.textContent || '').trim().slice(0, 160)
+    });
     const forms = Array.from(document.forms).map((form, index) => ({
         index: index,
         action: form.getAttribute('action') || location.href,
@@ -221,11 +228,21 @@ private val UPLOAD_FORM_DIAGNOSTICS_SCRIPT = """
                 required: !!element.required
             }))
     }));
+    const fileInputs = Array.from(
+        document.querySelectorAll('input[type="file"]')
+    ).map(describe);
+    const uploadRelated = Array.from(
+        document.querySelectorAll('[id*="upload" i], [class*="upload" i], [name*="upload" i]')
+    ).slice(0, 30).map(describe);
+    const iframes = Array.from(document.querySelectorAll('iframe')).map(frame => ({
+        src: frame.getAttribute('src'),
+        title: frame.title || null
+    }));
     const uploadFormDetected = forms.some(form =>
-        /player\/upload/.test(form.action) &&
+        /player\\/upload/.test(form.action) &&
         form.method === 'POST' &&
         form.fields.some(field => field.name === 'blob' && field.type === 'file')
-    );
+    ) || fileInputs.some(input => input.name === 'blob');
     const report = {
         type: 'upload_form_diagnostics',
         url: location.href,
@@ -233,7 +250,11 @@ private val UPLOAD_FORM_DIAGNOSTICS_SCRIPT = """
         readyState: document.readyState,
         uploadFormDetected: uploadFormDetected,
         csrfMetaPresent: !!document.querySelector('meta[name="csrf"]'),
-        forms: forms
+        bodyText: (document.body?.innerText || '').trim().slice(0, 1800),
+        forms: forms,
+        fileInputs: fileInputs,
+        uploadRelatedElements: uploadRelated,
+        iframes: iframes
     };
     window.OpenVkNative?.postMessage(JSON.stringify(report));
     return true;
