@@ -34,7 +34,7 @@ import java.util.Locale
 fun OpenVkWebViewHost(
     pageUrl: String,
     modifier: Modifier = Modifier,
-    onPageFinished: (WebView, String) -> Unit = {},
+    onPageFinished: (WebView, String) -> Unit = { _, _ -> },
     onBridgeMessage: (String) -> Unit = {},
     onWebViewCreated: (WebView) -> Unit = {}
 ) {
