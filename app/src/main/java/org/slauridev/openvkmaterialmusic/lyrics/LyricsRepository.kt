@@ -68,7 +68,7 @@ class LyricsRepository {
             .get()
             .build()
 
-        client.newCall(request).execute().use { response ->
+        return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("LRCLIB: HTTP ${response.code}")
             }
