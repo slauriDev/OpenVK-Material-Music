@@ -1,0 +1,248 @@
+package org.slauridev.openvkmaterialmusic.ui.screens
+
+import android.util.Xml
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.slauridev.openvkmaterialmusic.lyrics.LyricsRepository
+import org.slauridev.openvkmaterialmusic.lyrics.LyricsSearchResult
+import org.xmlpull.v1.XmlPullParser
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun LyricsSearchPanel(
+    trackTitle: String,
+    artist: String,
+    album: String?,
+    durationSeconds: Int,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val repository = remember { LyricsRepository() }
+    var query by remember(trackTitle, artist) {
+        mutableStateOf("$trackTitle — $artist")
+    }
+    var results by remember { mutableStateOf<List<LyricsSearchResult>>(emptyList()) }
+    var selected by remember { mutableStateOf<LyricsSearchResult?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(340.dp)
+            .background(colors.surfaceContainerLow, RoundedCornerShape(28.dp))
+            .padding(16.dp)
+    ) {
+        if (selected == null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Исполнитель — название") }
+                )
+                IconButton(
+                    enabled = query.isNotBlank() && !isLoading,
+                    onClick = {
+                        isLoading = true
+                        error = null
+                        results = emptyList()
+                        scope.launch {
+                            repository.search(
+                                query = query.trim(),
+                                trackTitle = trackTitle,
+                                artist = artist,
+                                album = album,
+                                durationSeconds = durationSeconds
+                            ).onSuccess {
+                                results = it
+                                if (it.isEmpty()) error = "Тексты не найдены"
+                            }.onFailure {
+                                error = it.message ?: "Не удалось выполнить поиск"
+                            }
+                            isLoading = false
+                        }
+                    }
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = "Найти текст")
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            when {
+                isLoading -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+                error != null -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(error.orEmpty(), color = colors.onSurfaceVariant)
+                }
+                results.isEmpty() -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Найди подходящий текст песни",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(results, key = { "${it.source}_${it.id}" }) { result ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = colors.surfaceContainer
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .clickable { selected = result }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${result.artist} — ${result.title}",
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (result.isSynced) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Lyrics,
+                                            contentDescription = "Синхронизированный текст",
+                                            tint = colors.primary,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = result.source,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val current = selected!!
+            Column(Modifier.fillMaxSize()) {
+                Text(
+                    text = "${current.artist} — ${current.title}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = lyricsText(current),
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Источник текста: ${current.source}",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+private fun lyricsText(result: LyricsSearchResult): String {
+    result.plainLyrics?.takeIf { it.isNotBlank() }?.let { return it }
+    result.syncedLyrics?.takeIf { it.isNotBlank() }?.let { return stripLrcTimestamps(it) }
+    result.ttmlLyrics?.takeIf { it.isNotBlank() }?.let { return extractTtmlText(it) }
+    return "Текст недоступен"
+}
+
+private fun stripLrcTimestamps(value: String): String =
+    value.lineSequence().joinToString("\n") { line ->
+        line.replace(Regex("^\\s*\\[(?:\\d{1,2}:)?\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?\\]"), "").trim()
+    }
+
+private fun extractTtmlText(value: String): String {
+    return runCatching {
+        val parser = Xml.newPullParser()
+        parser.setInput(value.reader())
+        val lines = mutableListOf<String>()
+        var currentLine = StringBuilder()
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> if (parser.name == "p") currentLine = StringBuilder()
+                XmlPullParser.TEXT -> if (currentLine.isNotEmpty() || parser.depth > 0) {
+                    currentLine.append(parser.text)
+                }
+                XmlPullParser.END_TAG -> if (parser.name == "p") {
+                    val line = currentLine.toString().trim()
+                    if (line.isNotEmpty()) lines += line
+                    currentLine = StringBuilder()
+                }
+            }
+            event = parser.next()
+        }
+        lines.joinToString("\n").ifBlank { "Текст недоступен" }
+    }.getOrDefault("Не удалось прочитать синхронизированный текст")
+}
