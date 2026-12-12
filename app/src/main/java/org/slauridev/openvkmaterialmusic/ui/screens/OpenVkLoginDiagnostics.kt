@@ -116,11 +116,20 @@ fun OpenVkLoginDiagnostics(
                                     val authenticated =
                                         !report.optBoolean("loginFormStillPresent", true) &&
                                             report.optBoolean("logoutLinkDetected", false)
-                                    if (authenticated && !authConfirmed) {
-                                        authConfirmed = true
-                                        CookieManager.getInstance().flush()
-                                        status = "Авторизация подтверждена. Открываю загрузку…"
-                                        webView?.loadUrl(uploadUrl)
+                                    if (authenticated) {
+                                        if (!authConfirmed) {
+                                            authConfirmed = true
+                                            CookieManager.getInstance().flush()
+                                            status = "Авторизация подтверждена. Открываю загрузку…"
+                                            val targetWebView = webView
+                                            if (targetWebView != null) {
+                                                targetWebView.post {
+                                                    targetWebView.loadUrl(uploadUrl)
+                                                }
+                                            } else {
+                                                status = "Сессия подтверждена, но WebView недоступен."
+                                            }
+                                        }
                                     } else {
                                         status = "Ожидаю вход в OpenVK…"
                                     }
