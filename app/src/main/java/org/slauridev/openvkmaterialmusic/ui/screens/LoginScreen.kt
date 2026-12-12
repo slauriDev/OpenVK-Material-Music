@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.snapshotFlow
 import org.slauridev.openvkmaterialmusic.ApiException
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
+import org.slauridev.openvkmaterialmusic.ui.screens.OpenVkLoginDiagnostics
 
 @OptIn(
     ExperimentalMaterial3ExpressiveApi::class,
@@ -436,6 +437,10 @@ fun LoginScreen(
                             )
                         }
                     }
+
+                    OpenVkLoginDiagnostics(
+                        pageUrl = "${normalizeInstance(selectedInstance).trimEnd('/')}/login"
+                    )
 
                     if (statusMessage.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
