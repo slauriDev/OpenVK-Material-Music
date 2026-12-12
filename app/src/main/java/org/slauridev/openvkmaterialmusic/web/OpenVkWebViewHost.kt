@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -54,6 +55,8 @@ fun OpenVkWebViewHost(
         }
     }
 
+    val hasStartedLoading = remember(pageUrl) { mutableStateOf(false) }
+
     val webView = remember(pageUrl) {
         WebView(context).apply {
             settings.javaScriptEnabled = true
@@ -87,7 +90,10 @@ fun OpenVkWebViewHost(
         factory = { webView },
         modifier = if (visible) modifier else modifier.size(1.dp).alpha(0.01f),
         update = { view ->
-            if (view.url != pageUrl) view.loadUrl(pageUrl)
+            if (!hasStartedLoading.value) {
+                hasStartedLoading.value = true
+                view.loadUrl(pageUrl)
+            }
             currentOnWebViewCreated.value(view)
         }
     )
