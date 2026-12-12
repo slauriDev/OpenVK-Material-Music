@@ -34,6 +34,7 @@ import java.util.Locale
 fun OpenVkWebViewHost(
     pageUrl: String,
     modifier: Modifier = Modifier,
+    visible: Boolean = false,
     onPageFinished: (WebView, String) -> Unit = { _, _ -> },
     onBridgeMessage: (String) -> Unit = {},
     onWebViewCreated: (WebView) -> Unit = {}
@@ -84,7 +85,7 @@ fun OpenVkWebViewHost(
 
     AndroidView(
         factory = { webView },
-        modifier = modifier.size(1.dp).alpha(0.01f),
+        modifier = if (visible) modifier else modifier.size(1.dp).alpha(0.01f),
         update = { view ->
             if (view.url != pageUrl) view.loadUrl(pageUrl)
             currentOnWebViewCreated.value(view)
