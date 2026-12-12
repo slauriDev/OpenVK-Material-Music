@@ -31,7 +31,7 @@ private data class Snowflake(
 @Composable
 fun SnowfallOverlay(
     modifier: Modifier = Modifier,
-    flakeCount: Int = 18
+    flakeCount: Int = 26
 ) {
     val random = remember { Random(20261211) }
     val density = LocalDensity.current
@@ -46,7 +46,7 @@ fun SnowfallOverlay(
                     speed = random.nextFloat() * 0.0009f + 0.00065f,
                     drift = random.nextFloat() * 0.00045f + 0.00015f,
                     phase = random.nextFloat() * 6.28f,
-                    radius = random.nextFloat() * 0.65f + 0.85f,
+                    radius = random.nextFloat() * 1.3f + 1.7f,
                     alpha = random.nextFloat() * 0.18f + 0.20f
                 )
             }
