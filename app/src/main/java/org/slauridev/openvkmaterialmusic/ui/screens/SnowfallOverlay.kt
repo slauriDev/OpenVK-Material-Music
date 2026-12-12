@@ -10,12 +10,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
 import kotlin.random.Random
 
 private data class Snowflake(
@@ -81,14 +85,52 @@ fun SnowfallOverlay(
 
     Canvas(modifier = modifier.fillMaxSize()) {
         flakes.forEach { flake ->
-            drawCircle(
-                color = snowColor.copy(alpha = flake.alpha),
-                radius = with(density) { (flake.radius * sizeScale).dp.toPx() },
-                center = Offset(
-                    x = flake.x * size.width,
-                    y = flake.y * size.height
-                )
+            val radius = with(density) { (flake.radius * sizeScale).dp.toPx() }
+            val center = Offset(
+                x = flake.x * size.width,
+                y = flake.y * size.height
             )
+            val snowflakeColor = snowColor.copy(alpha = flake.alpha)
+            val strokeWidth = (radius * 0.16f).coerceAtLeast(with(density) { 0.55.dp.toPx() })
+
+            rotate(
+                degrees = flake.phase * (180f / PI.toFloat()),
+                pivot = center
+            ) {
+                repeat(6) { arm ->
+                    val angle = arm * (PI / 3.0)
+                    val armEnd = Offset(
+                        center.x + cos(angle).toFloat() * radius,
+                        center.y + sin(angle).toFloat() * radius
+                    )
+                    drawLine(
+                        color = snowflakeColor,
+                        start = center,
+                        end = armEnd,
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round
+                    )
+
+                    val branchStart = Offset(
+                        center.x + cos(angle).toFloat() * radius * 0.58f,
+                        center.y + sin(angle).toFloat() * radius * 0.58f
+                    )
+                    listOf(-1.0, 1.0).forEach { direction ->
+                        val branchAngle = angle + direction * PI * 0.72
+                        val branchEnd = Offset(
+                            branchStart.x + cos(branchAngle).toFloat() * radius * 0.34f,
+                            branchStart.y + sin(branchAngle).toFloat() * radius * 0.34f
+                        )
+                        drawLine(
+                            color = snowflakeColor,
+                            start = branchStart,
+                            end = branchEnd,
+                            strokeWidth = strokeWidth * 0.85f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
         }
     }
 }
