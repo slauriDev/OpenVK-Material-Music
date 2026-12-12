@@ -60,6 +60,15 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
     val settings by AppearanceSettingsManager.observe(context)
         .collectAsState(initial = AppearanceSettings())
     var showColorPicker by remember { mutableStateOf(false) }
+    var snowfallCountSlider by remember(settings.snowfallCount) {
+        mutableFloatStateOf(((settings.snowfallCount - 26) / 134f * 10f).coerceIn(0f, 10f))
+    }
+    var snowfallSizeSlider by remember(settings.snowfallSize) {
+        mutableFloatStateOf(settings.snowfallSize.coerceIn(2.35f, 8f))
+    }
+    var snowfallIntensitySlider by remember(settings.snowfallIntensity) {
+        mutableFloatStateOf(settings.snowfallIntensity.coerceIn(1f, 3f))
+    }
     val colors = MaterialTheme.colorScheme
     val darkMode = when (settings.themeMode) {
         "dark" -> true
@@ -134,13 +143,13 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Количество снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
-                                Text("${settings.snowfallCount}", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                                Text("${(26f + snowfallCountSlider / 10f * 134f).roundToInt()}", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
-                                value = ((settings.snowfallCount - 26) / 134f * 10f).coerceIn(0f, 10f),
-                                onValueChange = { position ->
-                                    val count = (26f + position / 10f * 134f).roundToInt()
-                                    update(settings.copy(snowfallCount = count))
+                                value = snowfallCountSlider,
+                                onValueChange = { snowfallCountSlider = it },
+                                onValueChangeFinished = {
+                                    update(settings.copy(snowfallCount = (26f + snowfallCountSlider / 10f * 134f).roundToInt()))
                                 },
                                 valueRange = 0f..10f,
                                 steps = 9,
@@ -150,11 +159,12 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Размер снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
-                                Text("${"%.1f".format(java.util.Locale.getDefault(), settings.snowfallSize)} dp", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                                Text("${"%.1f".format(java.util.Locale.getDefault(), snowfallSizeSlider)} dp", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
-                                value = settings.snowfallSize.coerceIn(2.35f, 8f),
-                                onValueChange = { update(settings.copy(snowfallSize = it)) },
+                                value = snowfallSizeSlider,
+                                onValueChange = { snowfallSizeSlider = it },
+                                onValueChangeFinished = { update(settings.copy(snowfallSize = snowfallSizeSlider)) },
                                 valueRange = 2.35f..8f,
                                 steps = 9,
                                 modifier = Modifier.fillMaxWidth()
@@ -163,11 +173,12 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Интенсивность", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
-                                Text("${"%.1f".format(java.util.Locale.getDefault(), settings.snowfallIntensity)}×", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                                Text("${"%.1f".format(java.util.Locale.getDefault(), snowfallIntensitySlider)}×", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
-                                value = settings.snowfallIntensity.coerceIn(1f, 3f),
-                                onValueChange = { update(settings.copy(snowfallIntensity = it)) },
+                                value = snowfallIntensitySlider,
+                                onValueChange = { snowfallIntensitySlider = it },
+                                onValueChangeFinished = { update(settings.copy(snowfallIntensity = snowfallIntensitySlider)) },
                                 valueRange = 1f..3f,
                                 steps = 9,
                                 modifier = Modifier.fillMaxWidth()
