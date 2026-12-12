@@ -118,22 +118,28 @@ class LyricsRepository {
             .get()
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val json = JSONObject(response.body?.string().orEmpty())
-            val ttml = json.optString("ttml").takeIf { it.isNotBlank() && it != "null" }
-                ?: return null
+        return client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                null
+            } else {
+                val json = JSONObject(response.body?.string().orEmpty())
+                val ttml = json.optString("ttml").takeIf { it.isNotBlank() && it != "null" }
 
-            return LyricsSearchResult(
-                id = "betterlyrics",
-                title = title,
-                artist = artist,
-                album = album.takeIf { it.isNotBlank() },
-                source = "Better Lyrics",
-                plainLyrics = null,
-                syncedLyrics = null,
-                ttmlLyrics = ttml
-            )
+                if (ttml == null) {
+                    null
+                } else {
+                    LyricsSearchResult(
+                        id = "betterlyrics",
+                        title = title,
+                        artist = artist,
+                        album = album.takeIf { it.isNotBlank() },
+                        source = "Better Lyrics",
+                        plainLyrics = null,
+                        syncedLyrics = null,
+                        ttmlLyrics = ttml
+                    )
+                }
+            }
         }
     }
 }
