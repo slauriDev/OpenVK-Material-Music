@@ -39,6 +39,7 @@ import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
 import kotlin.math.atan2
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private data class AccentPreset(val hex: String, val iconUrl: String, val name: String)
 
@@ -117,6 +118,61 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                             checked = settings.amoledBlack,
                             onCheckedChange = { update(settings.copy(amoledBlack = it)) }
                         )
+                    }
+                }
+            }
+
+            AppearanceGroup("Частицы") {
+                AppearanceSwitch(
+                    title = "Включить снежинки",
+                    subtitle = "Показывать анимированные снежинки поверх интерфейса",
+                    checked = settings.snowfallEnabled,
+                    onCheckedChange = { update(settings.copy(snowfallEnabled = it)) }
+                )
+                androidx.compose.animation.AnimatedVisibility(visible = settings.snowfallEnabled) {
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Количество снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text("${settings.snowfallCount}", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                            }
+                            Slider(
+                                value = ((settings.snowfallCount - 26) / 134f * 10f).coerceIn(0f, 10f),
+                                onValueChange = { position ->
+                                    val count = (26f + position / 10f * 134f).roundToInt()
+                                    update(settings.copy(snowfallCount = count))
+                                },
+                                valueRange = 0f..10f,
+                                steps = 9,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Размер снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text("${"%.1f".format(java.util.Locale.getDefault(), settings.snowfallSize)} dp", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                            }
+                            Slider(
+                                value = settings.snowfallSize.coerceIn(2.35f, 8f),
+                                onValueChange = { update(settings.copy(snowfallSize = it)) },
+                                valueRange = 2.35f..8f,
+                                steps = 9,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Интенсивность", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text("${"%.1f".format(java.util.Locale.getDefault(), settings.snowfallIntensity)}×", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                            }
+                            Slider(
+                                value = settings.snowfallIntensity.coerceIn(1f, 3f),
+                                onValueChange = { update(settings.copy(snowfallIntensity = it)) },
+                                valueRange = 1f..3f,
+                                steps = 9,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }
