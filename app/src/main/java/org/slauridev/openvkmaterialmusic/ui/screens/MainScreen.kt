@@ -5211,23 +5211,19 @@ private fun LibraryScreen(
                 }
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    "Создать плейлист",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    "Раздел подготовлен. Следующим шагом подключим сюда форму и логику.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            CreatePlaylistScreen(
+                tracks = savedTracks,
+                isLoadingTracks = isLoading,
+                tracksError = loadError,
+                accessToken = accessToken,
+                instanceUrl = instanceUrl,
+                userId = userId,
+                onCreated = { album ->
+                    albums = (albums + album).distinctBy { it.ownerId to it.id }
+                    selectedLibraryPage = null
+                    selectedAlbum = album
+                }
+            )
         }
         return
     }
