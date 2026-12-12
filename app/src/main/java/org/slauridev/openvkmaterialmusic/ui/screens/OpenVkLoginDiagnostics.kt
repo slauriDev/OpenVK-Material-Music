@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -32,6 +37,7 @@ fun OpenVkLoginDiagnostics(
     var isLoading by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     var cookieCount by remember { mutableIntStateOf(0) }
+    val clipboardManager = LocalClipboardManager.current
 
     Column(modifier = modifier) {
         TextButton(
@@ -112,22 +118,38 @@ fun OpenVkLoginDiagnostics(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
+                    if (result.isNotBlank()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 140.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            Text(
+                                text = result,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
+                        if (result.isNotBlank()) {
+                            TextButton(
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(result))
+                                }
+                            ) {
+                                Text("Скопировать диагностику")
+                            }
+                        }
                         TextButton(onClick = { isOpen = false }) {
                             Text("Закрыть")
                         }
-                    }
-
-                    if (result.isNotBlank()) {
-                        Text(
-                            text = result,
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
