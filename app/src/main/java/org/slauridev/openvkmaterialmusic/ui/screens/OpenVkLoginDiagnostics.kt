@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,20 +42,17 @@ fun OpenVkLoginDiagnostics(
         if (isOpen) {
             OpenVkWebViewHost(
                 pageUrl = pageUrl,
-                onPageFinished = { webView, url ->
+                onPageFinished = { webView, _ ->
                     isLoading = true
-                    if (url == pageUrl) {
-                        webView.evaluateJavascript(
-                            LOGIN_FORM_DIAGNOSTICS_SCRIPT,
-                            null
-                        )
-                    }
+                    webView.evaluateJavascript(
+                        LOGIN_FORM_DIAGNOSTICS_SCRIPT,
+                        null
+                    )
                 },
                 onBridgeMessage = { message ->
                     result = message
                     isLoading = false
-                },
-
+                }
             )
 
             AlertDialog(
