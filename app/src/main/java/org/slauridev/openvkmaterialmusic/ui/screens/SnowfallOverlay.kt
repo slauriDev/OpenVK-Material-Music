@@ -37,18 +37,18 @@ fun SnowfallOverlay(
 ) {
     val random = remember { Random(20261211) }
     val safeIntensity = intensity.coerceIn(1f, 3f)
-    val sizeScale = (averageSize.coerceIn(2.35f, 8f) / 2.35f)
+    val sizeScale = averageSize.coerceIn(2.35f, 8f) / 2.35f
     val density = LocalDensity.current
     val snowColor = MaterialTheme.colorScheme.onBackground
 
-    var flakes by remember {
+    var flakes by remember(flakeCount) {
         mutableStateOf(
             List(flakeCount) {
                 Snowflake(
                     x = random.nextFloat(),
                     y = random.nextFloat(),
-                    speed = (random.nextFloat() * 0.0009f + 0.00065f) * safeIntensity,
-                    drift = (random.nextFloat() * 0.00045f + 0.00015f) * safeIntensity,
+                    speed = random.nextFloat() * 0.0009f + 0.00065f,
+                    drift = random.nextFloat() * 0.00045f + 0.00015f,
                     phase = random.nextFloat() * 6.28f,
                     radius = (random.nextFloat() * 1.3f + 1.7f) * sizeScale,
                     alpha = random.nextFloat() * 0.18f + 0.20f
@@ -57,11 +57,11 @@ fun SnowfallOverlay(
         )
     }
 
-    LaunchedEffect(flakeCount, safeIntensity, sizeScale) {
+    LaunchedEffect(flakeCount, safeIntensity) {
         while (true) {
             delay(33L)
             flakes = flakes.map { flake ->
-                val nextY = flake.y + flake.speed
+                val nextY = flake.y + flake.speed * safeIntensity
                 if (nextY > 1.02f) {
                     flake.copy(
                         x = random.nextFloat(),
@@ -70,7 +70,7 @@ fun SnowfallOverlay(
                     )
                 } else {
                     flake.copy(
-                        x = (flake.x + sin(flake.phase) * flake.drift).coerceIn(0f, 1f),
+                        x = (flake.x + sin(flake.phase) * flake.drift * safeIntensity).coerceIn(0f, 1f),
                         y = nextY,
                         phase = flake.phase + 0.045f
                     )
@@ -83,7 +83,7 @@ fun SnowfallOverlay(
         flakes.forEach { flake ->
             drawCircle(
                 color = snowColor.copy(alpha = flake.alpha),
-                radius = with(density) { flake.radius.dp.toPx() },
+                radius = with(density) { (flake.radius * sizeScale).dp.toPx() },
                 center = Offset(
                     x = flake.x * size.width,
                     y = flake.y * size.height
