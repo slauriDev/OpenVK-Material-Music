@@ -38,6 +38,7 @@ fun OpenVkLoginDiagnostics(
     var status by remember { mutableStateOf("Ожидание запуска…") }
     var result by remember { mutableStateOf("") }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var authConfirmed by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val uploadUrl = pageUrl.substringBeforeLast("/") + "/player/upload"
 
@@ -46,6 +47,7 @@ fun OpenVkLoginDiagnostics(
             onClick = {
                 result = ""
                 status = "Открываю страницу входа…"
+                authConfirmed = false
                 webView = null
                 isOpen = true
             },
@@ -96,16 +98,15 @@ fun OpenVkLoginDiagnostics(
                             webView = view
                         },
                         onPageFinished = { view, url ->
-                            status = "Проверяю веб-сессию…"
-                            val script = if (
-                                url.substringBefore("?").trimEnd('/')
-                                    .endsWith("/player/upload")
-                            ) {
-                                UPLOAD_FORM_DIAGNOSTICS_SCRIPT
-                            } else {
-                                AUTH_STATUS_SCRIPT
+                            val isUploadPage = url.substringBefore("?").trimEnd('/')
+                                .endsWith("/player/upload")
+                            if (isUploadPage) {
+                                status = "Проверяю страницу загрузки…"
+                                view.evaluateJavascript(UPLOAD_FORM_DIAGNOSTICS_SCRIPT, null)
+                            } else if (!authConfirmed) {
+                                status = "Проверяю веб-сессию…"
+                                view.evaluateJavascript(AUTH_STATUS_SCRIPT, null)
                             }
-                            view.evaluateJavascript(script, null)
                         },
                         onBridgeMessage = { message ->
                             result = message
@@ -115,7 +116,8 @@ fun OpenVkLoginDiagnostics(
                                     val authenticated =
                                         !report.optBoolean("loginFormStillPresent", true) &&
                                             report.optBoolean("logoutLinkDetected", false)
-                                    if (authenticated) {
+                                    if (authenticated && !authConfirmed) {
+                                        authConfirmed = true
                                         CookieManager.getInstance().flush()
                                         status = "Авторизация подтверждена. Открываю загрузку…"
                                         webView?.loadUrl(uploadUrl)
