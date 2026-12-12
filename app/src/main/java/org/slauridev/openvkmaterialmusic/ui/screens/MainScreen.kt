@@ -5184,27 +5184,50 @@ private fun LibraryScreen(
 
     val activeAlbum = selectedAlbum
     if (selectedLibraryPage != null) {
-        val pageTitle = if (selectedLibraryPage == "create_playlist") {
-            "Создать плейлист"
+        if (selectedLibraryPage == "upload_audio") {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Загрузить аудио",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (instanceUrl.isNullOrBlank()) {
+                    Text(
+                        "Не удалось определить адрес OpenVK.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    OpenVkAudioUploadScreen(
+                        instanceUrl = instanceUrl,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                }
+            }
         } else {
-            "Загрузить аудио"
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                pageTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                "Раздел подготовлен. Следующим шагом подключим сюда форму и логику.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    "Создать плейлист",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Раздел подготовлен. Следующим шагом подключим сюда форму и логику.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         return
     }
