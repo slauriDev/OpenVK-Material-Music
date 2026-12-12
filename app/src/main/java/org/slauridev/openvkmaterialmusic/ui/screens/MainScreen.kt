@@ -5719,36 +5719,46 @@ private fun FullScreenPlayer(
             }
 
             item {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 0.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val coverSwipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
-                    val coverSwipeModifier = if (settings.swipeCoverToChangeTrack) {
-                        Modifier.pointerInput(controller, coverSwipeThreshold) {
-                            var dragDistance = 0f
-                            detectHorizontalDragGestures(
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    dragDistance += dragAmount
-                                },
-                                onDragEnd = {
-                                    if (dragDistance <= -coverSwipeThreshold) controller.seekToNextMediaItem()
-                                    if (dragDistance >= coverSwipeThreshold) controller.seekToPreviousMediaItem()
-                                    dragDistance = 0f
-                                },
-                                onDragCancel = { dragDistance = 0f }
-                            )
-                        }
-                    } else Modifier
-                    TrackCover(
-                        imageUrl = metadata.artworkUri?.toString(),
-                        size = minOf(maxWidth - 24.dp, coverSize),
-                        shape = RoundedCornerShape(48.dp),
-                        modifier = coverSwipeModifier
+                if (showLyricsSheet) {
+                    LyricsSearchPanel(
+                        trackTitle = title,
+                        artist = artist,
+                        album = metadata.albumTitle?.toString(),
+                        durationSeconds = (duration / 1000L).toInt(),
+                        modifier = Modifier.fillMaxWidth()
                     )
+                } else {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 0.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val coverSwipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+                        val coverSwipeModifier = if (settings.swipeCoverToChangeTrack) {
+                            Modifier.pointerInput(controller, coverSwipeThreshold) {
+                                var dragDistance = 0f
+                                detectHorizontalDragGestures(
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragDistance += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        if (dragDistance <= -coverSwipeThreshold) controller.seekToNextMediaItem()
+                                        if (dragDistance >= coverSwipeThreshold) controller.seekToPreviousMediaItem()
+                                        dragDistance = 0f
+                                    },
+                                    onDragCancel = { dragDistance = 0f }
+                                )
+                            }
+                        } else Modifier
+                        TrackCover(
+                            imageUrl = metadata.artworkUri?.toString(),
+                            size = minOf(maxWidth - 24.dp, coverSize),
+                            shape = RoundedCornerShape(48.dp),
+                            modifier = coverSwipeModifier
+                        )
+                    }
                 }
             }
 
@@ -6175,25 +6185,6 @@ private fun FullScreenPlayer(
                                 }
                             }
                         }
-                    }
-                }
-            }
-            if (showLyricsSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { showLyricsSheet = false },
-                    containerColor = colors.surfaceContainerLow,
-                    contentColor = colors.onSurface
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 36.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("Текст песни", style = MaterialTheme.typography.titleLarge, color = colors.primary)
-                        Text(
-                            "Отображение текста добавим позже",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant
-                        )
                     }
                 }
             }
