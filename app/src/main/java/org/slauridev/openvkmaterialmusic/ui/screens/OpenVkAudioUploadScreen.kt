@@ -26,6 +26,7 @@ fun OpenVkAudioUploadScreen(
     instanceUrl: String,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var pendingFileCallback by remember {
         mutableStateOf<ValueCallback<Array<Uri>>?>(null)
     }
@@ -49,7 +50,7 @@ fun OpenVkAudioUploadScreen(
 
     val webView = remember(uploadUrl) {
         CookieManager.getInstance().setAcceptCookie(true)
-        WebView(androidx.compose.ui.platform.LocalContext.current).apply {
+        WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
