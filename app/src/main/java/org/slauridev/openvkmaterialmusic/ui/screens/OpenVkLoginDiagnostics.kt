@@ -43,23 +43,20 @@ fun OpenVkLoginDiagnostics(
         if (isOpen) {
             OpenVkWebViewHost(
                 pageUrl = pageUrl,
-                onPageFinished = { url ->
-                    if (url.startsWith(pageUrl.substringBefore("/login"))) {
-                        isLoading = true
+                onPageFinished = { webView, url ->
+                    isLoading = true
+                    if (url == pageUrl) {
+                        webView.evaluateJavascript(
+                            LOGIN_FORM_DIAGNOSTICS_SCRIPT,
+                            null
+                        )
                     }
                 },
                 onBridgeMessage = { message ->
                     result = message
                     isLoading = false
                 },
-                onWebViewCreated = { webView ->
-                    if (webView.url == pageUrl && result.isEmpty()) {
-                        webView.evaluateJavascript(
-                            LOGIN_FORM_DIAGNOSTICS_SCRIPT,
-                            null
-                        )
-                    }
-                }
+
             )
 
             AlertDialog(
