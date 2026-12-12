@@ -81,7 +81,7 @@ internal fun LyricsSearchPanel(
                     onValueChange = { query = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    label = { Text("Исполнитель — название") }
+                    label = { Text("Название — исполнитель") }
                 )
                 IconButton(
                     enabled = query.isNotBlank() && !isLoading,
@@ -213,9 +213,9 @@ internal fun LyricsSearchPanel(
 }
 
 private fun lyricsText(result: LyricsSearchResult): String {
-    result.plainLyrics?.takeIf { it.isNotBlank() }?.let { return it }
     result.syncedLyrics?.takeIf { it.isNotBlank() }?.let { return stripLrcTimestamps(it) }
     result.ttmlLyrics?.takeIf { it.isNotBlank() }?.let { return extractTtmlText(it) }
+    result.plainLyrics?.takeIf { it.isNotBlank() }?.let { return it }
     return "Текст недоступен"
 }
 
