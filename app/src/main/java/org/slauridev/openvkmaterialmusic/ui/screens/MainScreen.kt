@@ -269,6 +269,12 @@ fun MainScreen(
     var showPlayerSettings by rememberSaveable { mutableStateOf(false) }
     var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
+    var selectedTrackForActions by remember { mutableStateOf<OpenVkAudio?>(null) }
+    var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
+    var favoriteUpdateInProgress by remember { mutableStateOf(false) }
+    var artistNavigationRequest by remember { mutableStateOf<OpenVkArtist?>(null) }
+
+    BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
 
     BackHandler(enabled = showFullPlayer) {
         showFullPlayer = false
@@ -292,11 +298,49 @@ fun MainScreen(
     val currentTab = MainTab.entries[selectedTab]
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val mainScope = rememberCoroutineScope()
     val appearanceSettings by AppearanceSettingsManager.observe(context)
         .collectAsState(initial = AppearanceSettings())
 
     LaunchedEffect(context) {
         playerSettings = PlayerSettingsManager.load(context)
+    }
+
+    LaunchedEffect(accessToken, instanceUrl) {
+        savedAudioKeys = emptySet()
+        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) return@LaunchedEffect
+        val api = OpenVkApiClient(instanceUrl)
+        var offset = 0
+        val loaded = mutableSetOf<String>()
+        while (true) {
+            val page = api.getRecentAudio(accessToken, count = 20, offset = offset).getOrNull() ?: break
+            if (page.isEmpty()) break
+            val before = loaded.size
+            page.forEach { loaded.add("${it.ownerId}_${it.id}") }
+            savedAudioKeys = loaded.toSet()
+            offset += page.size
+            if (page.size < 20 || loaded.size == before) break
+        }
+    }
+
+    fun toggleSavedAudio(track: OpenVkAudio) {
+        val token = accessToken
+        val host = instanceUrl
+        if (token.isNullOrBlank() || host.isNullOrBlank() || favoriteUpdateInProgress) return
+        val key = "${track.ownerId}_${track.id}"
+        val wasSaved = key in savedAudioKeys
+        favoriteUpdateInProgress = true
+        mainScope.launch {
+            val api = OpenVkApiClient(host)
+            val result = if (wasSaved) api.deleteAudio(token, track.ownerId, track.id)
+            else api.addAudio(token, track.ownerId, track.id)
+            result.onSuccess {
+                savedAudioKeys = if (wasSaved) savedAudioKeys - key else savedAudioKeys + key
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
+            }
+            favoriteUpdateInProgress = false
+        }
     }
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
@@ -637,7 +681,10 @@ fun MainScreen(
                                 onNestedPageChanged = { title, onBack ->
                                     nestedPageTitle = title
                                     nestedPageBack = onBack
-                                }
+                                },
+                                onTrackMenu = { selectedTrackForActions = it },
+                                artistNavigationRequest = artistNavigationRequest,
+                                onArtistNavigationHandled = { artistNavigationRequest = null }
                             )
                             MainTab.SEARCH -> SearchScreen(
                                 accessToken = accessToken,
@@ -649,7 +696,8 @@ fun MainScreen(
                                 onNestedPageChanged = { title, onBack ->
                                     nestedPageTitle = title
                                     nestedPageBack = onBack
-                                }
+                                },
+                                onTrackMenu = { selectedTrackForActions = it }
                             )
                             MainTab.LIBRARY -> LibraryScreen(
                                 accessToken = accessToken,
@@ -661,7 +709,8 @@ fun MainScreen(
                                 onNestedPageChanged = { title, onBack ->
                                     nestedPageTitle = title
                                     nestedPageBack = onBack
-                                }
+                                },
+                                onTrackMenu = { selectedTrackForActions = it }
                             )
                         }
                     }
@@ -674,11 +723,63 @@ fun MainScreen(
                             settings = playerSettings,
                             accessToken = accessToken,
                             instanceUrl = instanceUrl,
+                            savedAudioKeys = savedAudioKeys,
+                            favoriteUpdateInProgress = favoriteUpdateInProgress,
+                            onToggleSavedAudio = ::toggleSavedAudio,
+                            onTrackMenu = { selectedTrackForActions = it },
                             onClose = {
                                 showFullPlayer = false
                             }
                         )
                     }
+                }
+
+                selectedTrackForActions?.let { track ->
+                    TrackActionsBottomSheet(
+                        track = track,
+                        isSavedAudio = "${track.ownerId}_${track.id}" in savedAudioKeys,
+                        favoriteUpdateInProgress = favoriteUpdateInProgress,
+                        onDismiss = { selectedTrackForActions = null },
+                        onPlay = {
+                            val controller = mediaController
+                            if (controller == null) {
+                                Toast.makeText(context, "Плеер ещё подключается", Toast.LENGTH_SHORT).show()
+                            } else if (!controller.playTracks(listOf(track), track)) {
+                                Toast.makeText(context, "Нет доступных аудиоссылок", Toast.LENGTH_SHORT).show()
+                            }
+                            selectedTrackForActions = null
+                        },
+                        onToggleSavedAudio = { toggleSavedAudio(track) },
+                        onOpenAlbum = {
+                            val albumId = track.albumId
+                            val albumTitle = track.albumTitle?.takeIf { it.isNotBlank() }
+                            if (albumId != null && albumTitle != null) {
+                                selectedAlbum = OpenVkAlbum(
+                                    id = albumId,
+                                    ownerId = track.ownerId,
+                                    title = albumTitle,
+                                    artist = track.artist,
+                                    coverUrl = track.coverUrl
+                                )
+                                selectedTab = 0
+                                showAllTracks = false
+                                artistNavigationRequest = null
+                            }
+                            selectedTrackForActions = null
+                        },
+                        onOpenArtist = {
+                            artistNavigationRequest = OpenVkArtist(track.artist, track.coverUrl)
+                            selectedAlbum = null
+                            selectedTab = 0
+                            showAllTracks = false
+                            selectedTrackForActions = null
+                        },
+                        onDeleteLyrics = {
+                            context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
+                                .edit().remove("selected_${track.ownerId}_${track.id}").apply()
+                            selectedTrackForActions = null
+                        }
+                    )
                 }
 
                 AnimatedVisibility(
@@ -2002,7 +2103,10 @@ private fun HomeScreen(
     mediaController: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
-    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit,
+    artistNavigationRequest: OpenVkArtist?,
+    onArtistNavigationHandled: () -> Unit
 ) {
     val context = LocalContext.current
     val coverSearchManager = remember(context) {
@@ -2042,6 +2146,12 @@ private fun HomeScreen(
     var showAllPlaylists by rememberSaveable { mutableStateOf(false) }
     var showAllArtists by rememberSaveable { mutableStateOf(false) }
     var selectedArtist by remember { mutableStateOf<OpenVkArtist?>(null) }
+    LaunchedEffect(artistNavigationRequest) {
+        artistNavigationRequest?.let {
+            selectedArtist = it
+            onArtistNavigationHandled()
+        }
+    }
     var allAlbums by remember { mutableStateOf<List<OpenVkAlbum>>(emptyList()) }
     var isLoadingAllAlbums by remember { mutableStateOf(false) }
     var allAlbumsError by remember { mutableStateOf<String?>(null) }
@@ -2709,13 +2819,7 @@ private fun HomeScreen(
                         ).show()
                     }
                 },
-                onTrackMenu = {
-                    Toast.makeText(
-                        context,
-                        "Меню трека",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                onTrackMenu = onTrackMenu
             )
         } else {
             LazyColumn(
@@ -2787,13 +2891,7 @@ private fun HomeScreen(
                                 ).show()
                             }
                         },
-                        onTrackMenu = {
-                            Toast.makeText(
-                                context,
-                                "Меню трека",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                        onTrackMenu = onTrackMenu
                     )
                 }
     
