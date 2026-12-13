@@ -2,6 +2,8 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 
 import android.util.Xml
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -302,22 +304,33 @@ internal fun LyricsSearchPanel(
                             }
                         }
                         enhancedLines.isNotEmpty() -> {
-                            val activeIndex = enhancedLines.indexOfLast {
-                                it.startMs <= positionMs
-                            }
+                            val activeIndex = enhancedLines.indexOfLast { it.startMs <= positionMs }
                             val listState = rememberLazyListState()
-                            LaunchedEffect(activeIndex) {
+                            var activeLineHeightPx by remember(activeIndex) { mutableStateOf(0) }
+                            val estimatedLineHeightPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+
+                            LaunchedEffect(activeIndex, activeLineHeightPx) {
                                 if (activeIndex >= 0) {
-                                    listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                                    val viewportHeight = listState.layoutInfo.viewportSize.height
+                                    val lineHeight = activeLineHeightPx.takeIf { it > 0 } ?: estimatedLineHeightPx
+                                    val centerOffset = ((viewportHeight - lineHeight) / 2).coerceAtLeast(0)
+                                    listState.animateScrollToItem(
+                                        index = activeIndex + 1,
+                                        scrollOffset = -centerOffset
+                                    )
                                 }
                             }
+
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                items(enhancedLines.size) { index ->
+                                item(key = "ttml_top_space") {
+                                    Spacer(Modifier.height(contentHeight / 2))
+                                }
+                                items(enhancedLines.size, key = { "ttml_line_$it" }) { index ->
                                     val line = enhancedLines[index]
                                     val active = index == activeIndex
                                     val textSize by animateFloatAsState(
@@ -334,6 +347,7 @@ internal fun LyricsSearchPanel(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .onSizeChanged { if (active) activeLineHeightPx = it.height }
                                             .clickable { onSeekTo(line.startMs) }
                                             .padding(vertical = 3.dp),
                                         style = MaterialTheme.typography.headlineMedium.copy(
@@ -342,6 +356,9 @@ internal fun LyricsSearchPanel(
                                             lineHeight = (textSize * 1.16f).sp
                                         )
                                     )
+                                }
+                                item(key = "ttml_bottom_space") {
+                                    Spacer(Modifier.height(contentHeight / 2))
                                 }
                             }
                         }
@@ -707,7 +724,7 @@ private fun buildEnhancedLine(
         }
         withStyle(
             SpanStyle(
-                brush = verticalProgressBrush(progress, activeColor, inactiveColor)
+                brush = horizontalProgressBrush(progress, activeColor, inactiveColor)
             )
         ) {
             append(word.text)
@@ -724,6 +741,21 @@ private fun buildVerticalHighlight(
     withStyle(SpanStyle(brush = verticalProgressBrush(progress, activeColor, inactiveColor))) {
         append(text)
     }
+}
+
+private fun horizontalProgressBrush(progress: Float, activeColor: Color, inactiveColor: Color): Brush {
+    val p = progress.coerceIn(0f, 1f)
+    if (p <= 0f) return Brush.horizontalGradient(listOf(inactiveColor, inactiveColor))
+    if (p >= 1f) return Brush.horizontalGradient(listOf(activeColor, activeColor))
+    val edge = (p + 0.10f).coerceAtMost(1f)
+    return Brush.horizontalGradient(
+        colorStops = arrayOf(
+            0f to activeColor,
+            p to activeColor,
+            edge to inactiveColor,
+            1f to inactiveColor
+        )
+    )
 }
 
 private fun verticalProgressBrush(progress: Float, activeColor: Color, inactiveColor: Color): Brush {
