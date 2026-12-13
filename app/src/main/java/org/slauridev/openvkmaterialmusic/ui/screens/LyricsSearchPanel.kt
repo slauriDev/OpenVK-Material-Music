@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONObject
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsRepository
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsSearchResult
 import org.xmlpull.v1.XmlPullParser
@@ -51,19 +53,43 @@ import kotlinx.coroutines.launch
 internal fun LyricsSearchPanel(
     trackTitle: String,
     artist: String,
+    trackKey: String,
     album: String?,
     durationSeconds: Int,
     contentHeight: Dp,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current.applicationContext
+    val preferences = remember(context) {
+        context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
+    }
+    val cacheKey = remember(trackKey) { "selected_$trackKey" }
     val scope = rememberCoroutineScope()
     val repository = remember { LyricsRepository() }
     var query by remember(trackTitle, artist) {
         mutableStateOf("$trackTitle — $artist")
     }
     var results by remember(trackTitle, artist) { mutableStateOf<List<LyricsSearchResult>>(emptyList()) }
-    var selected by remember(trackTitle, artist) { mutableStateOf<LyricsSearchResult?>(null) }
+    var selected by remember(trackKey) {
+        mutableStateOf(
+            runCatching {
+                preferences.getString(cacheKey, null)?.let { raw ->
+                    val json = JSONObject(raw)
+                    LyricsSearchResult(
+                        id = json.getString("id"),
+                        title = json.getString("title"),
+                        artist = json.getString("artist"),
+                        album = json.optString("album").takeIf { it.isNotBlank() },
+                        source = json.getString("source"),
+                        plainLyrics = json.optString("plainLyrics").takeIf { it.isNotBlank() },
+                        syncedLyrics = json.optString("syncedLyrics").takeIf { it.isNotBlank() },
+                        ttmlLyrics = json.optString("ttmlLyrics").takeIf { it.isNotBlank() }
+                    )
+                }
+            }.getOrNull()
+        )
+    }
     var isLoading by remember(trackTitle, artist) { mutableStateOf(false) }
     var error by remember(trackTitle, artist) { mutableStateOf<String?>(null) }
 
@@ -153,7 +179,20 @@ internal fun LyricsSearchPanel(
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .clickable { selected = result }
+                                    .clickable {
+                                        selected = result
+                                        val cached = JSONObject().apply {
+                                            put("id", result.id)
+                                            put("title", result.title)
+                                            put("artist", result.artist)
+                                            put("album", result.album)
+                                            put("source", result.source)
+                                            put("plainLyrics", result.plainLyrics)
+                                            put("syncedLyrics", result.syncedLyrics)
+                                            put("ttmlLyrics", result.ttmlLyrics)
+                                        }
+                                        preferences.edit().putString(cacheKey, cached.toString()).apply()
+                                    }
                                     .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
                                 Row(
@@ -194,8 +233,8 @@ internal fun LyricsSearchPanel(
                     Text(
                         text = lyricsText(current),
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                        lineHeight = MaterialTheme.typography.headlineSmall.lineHeight * 1.18f
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                        lineHeight = MaterialTheme.typography.headlineMedium.lineHeight * 1.16f
                     )
                     Box(
                         modifier = Modifier.align(Alignment.BottomCenter)
