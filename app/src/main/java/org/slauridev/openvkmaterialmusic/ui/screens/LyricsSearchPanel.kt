@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import org.json.JSONObject
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsRepository
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsSearchResult
@@ -76,6 +77,7 @@ internal fun LyricsSearchPanel(
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current.applicationContext
+    val uriHandler = LocalUriHandler.current
     val preferences = remember(context) {
         context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
     }
@@ -101,7 +103,10 @@ internal fun LyricsSearchPanel(
                         syncedLyrics = json.optString("syncedLyrics").takeIf { it.isNotBlank() },
                         ttmlLyrics = json.optString("ttmlLyrics").takeIf { it.isNotBlank() },
                         lrcmuxJson = json.optString("lrcmuxJson").takeIf { it.isNotBlank() },
-                        syncLevel = json.optString("syncLevel").takeIf { it.isNotBlank() }
+                        syncLevel = json.optString("syncLevel").takeIf { it.isNotBlank() },
+                        durationSeconds = json.optInt("durationSeconds").takeIf { it > 0 },
+                        submitterName = json.optString("submitterName").takeIf { it.isNotBlank() },
+                        submitterKeyId = json.optString("submitterKeyId").takeIf { it.isNotBlank() }
                     )
                 }
             }.getOrNull()
@@ -136,16 +141,7 @@ internal fun LyricsSearchPanel(
                         error = null
                         results = emptyList()
                         scope.launch {
-                            val queryParts = query.split("—", limit = 2).map { it.trim() }
-                            val searchTitle = queryParts.firstOrNull().orEmpty().ifBlank { trackTitle }
-                            val searchArtist = queryParts.getOrNull(1).orEmpty().ifBlank { artist }
-                            repository.search(
-                                query = query.trim(),
-                                trackTitle = searchTitle,
-                                artist = searchArtist,
-                                album = album,
-                                durationSeconds = durationSeconds
-                            ).onSuccess {
+                            repository.search(query.trim()).onSuccess {
                                 results = it
                                 if (it.isEmpty()) error = "Тексты не найдены"
                             }.onFailure {
@@ -194,8 +190,9 @@ internal fun LyricsSearchPanel(
                             shape = RoundedCornerShape(18.dp),
                             color = colors.surfaceContainer
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .clickable {
                                         selected = result
                                         val cached = JSONObject().apply {
@@ -209,37 +206,52 @@ internal fun LyricsSearchPanel(
                                             put("ttmlLyrics", result.ttmlLyrics)
                                             put("lrcmuxJson", result.lrcmuxJson)
                                             put("syncLevel", result.syncLevel)
+                                            put("durationSeconds", result.durationSeconds)
+                                            put("submitterName", result.submitterName)
+                                            put("submitterKeyId", result.submitterKeyId)
                                         }
                                         preferences.edit().putString(cacheKey, cached.toString()).apply()
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "${result.artist} — ${result.title}",
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (result.isSynced) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Lyrics,
-                                            contentDescription = "Синхронизированный текст",
-                                            tint = colors.primary,
-                                            modifier = Modifier.size(19.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "${result.artist} — ${result.title}",
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
+                                        if (result.isSynced) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Lyrics,
+                                                contentDescription = "Синхронизированный текст",
+                                                tint = colors.primary,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
                                     }
+                                    Text(
+                                        text = result.source,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant
+                                    )
                                 }
-                                Text(
-                                    text = result.source,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant
-                                )
+                                result.durationSeconds?.let { duration ->
+                                    Text(
+                                        text = formatLyricsDuration(duration),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = colors.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -456,12 +468,35 @@ internal fun LyricsSearchPanel(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Источник текста: ${current.source}",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant
-                )
+                if (current.source == "Unison") {
+                    Text(
+                        text = "Lyrics from Unison",
+                        modifier = Modifier.clickable {
+                            uriHandler.openUri("https://unison.betterlyrics.org/song/${current.id}")
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.primary
+                    )
+                    current.submitterName?.let { submitter ->
+                        Text(
+                            text = "Submitted by $submitter",
+                            modifier = Modifier.clickable {
+                                current.submitterKeyId?.let { key ->
+                                    uriHandler.openUri("https://unison.betterlyrics.org/curator/$key")
+                                }
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "Источник текста: ${current.source}",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -767,4 +802,11 @@ private fun verticalProgressBrush(progress: Float, activeColor: Color, inactiveC
             1f to inactiveColor
         )
     )
+}
+
+
+private fun formatLyricsDuration(durationSeconds: Int): String {
+    val minutes = durationSeconds / 60
+    val seconds = durationSeconds % 60
+    return "%d:%02d".format(minutes, seconds)
 }
