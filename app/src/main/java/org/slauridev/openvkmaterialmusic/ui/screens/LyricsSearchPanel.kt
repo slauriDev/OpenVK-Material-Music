@@ -3,6 +3,7 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 import android.util.Xml
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,20 +190,24 @@ internal fun LyricsSearchPanel(
         } else {
             val current = selected!!
             Column(Modifier.fillMaxSize()) {
-                Text(
-                    text = "${current.artist} — ${current.title}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = lyricsText(current),
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                    lineHeight = MaterialTheme.typography.headlineSmall.lineHeight * 1.18f
-                )
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Text(
+                        text = lyricsText(current),
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                        lineHeight = MaterialTheme.typography.headlineSmall.lineHeight * 1.18f
+                    )
+                    Box(
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, colors.background)
+                                )
+                            )
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Источник текста: ${current.source}",
