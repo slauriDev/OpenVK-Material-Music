@@ -42,7 +42,7 @@ class OvkAudioDataSource : BaseDataSource(false) {
 
             sourceFile.seek(header.payloadOffset + dataSpec.position)
 
-            bytesRemaining = if (dataSpec.length == C.LENGTH_UNSET) {
+            bytesRemaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) {
                 payloadLength - dataSpec.position
             } else {
                 minOf(dataSpec.length, payloadLength - dataSpec.position)
