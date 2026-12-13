@@ -312,10 +312,14 @@ internal fun LyricsSearchPanel(
                                     val active = index == activeIndex
                                     val nextTime = lrcLines.getOrNull(index + 1)?.timeMs
                                         ?: (line.timeMs + 5000L)
-                                    val fill = if (active && nextTime > line.timeMs) {
-                                        ((positionMs - line.timeMs).toFloat() /
-                                            (nextTime - line.timeMs).toFloat()).coerceIn(0f, 1f)
-                                    } else if (positionMs >= nextTime && active) 1f else 0f
+                                    val fill = when {
+                                        index < activeIndex -> 1f
+                                        active && nextTime > line.timeMs -> (
+                                            (positionMs - line.timeMs).toFloat() /
+                                                (nextTime - line.timeMs).toFloat()
+                                            ).coerceIn(0f, 1f)
+                                        else -> 0f
+                                    }
                                     val textSize by animateFloatAsState(
                                         targetValue = if (active) 30f else 25f,
                                         animationSpec = tween(280),
