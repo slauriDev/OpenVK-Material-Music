@@ -721,8 +721,6 @@ fun MainScreen(
                         FullScreenPlayer(
                             controller = controller,
                             settings = playerSettings,
-                            accessToken = accessToken,
-                            instanceUrl = instanceUrl,
                             savedAudioKeys = savedAudioKeys,
                             favoriteUpdateInProgress = favoriteUpdateInProgress,
                             onToggleSavedAudio = ::toggleSavedAudio,
@@ -5707,8 +5705,6 @@ private fun TrackActionsBottomSheet(
 private fun FullScreenPlayer(
     controller: MediaController,
     settings: PlayerSettings = PlayerSettings(),
-    accessToken: String?,
-    instanceUrl: String?,
     savedAudioKeys: Set<String>,
     favoriteUpdateInProgress: Boolean,
     onToggleSavedAudio: (OpenVkAudio) -> Unit,
@@ -5813,7 +5809,7 @@ private fun FullScreenPlayer(
             duration = (duration / 1000L).toInt(),
             url = mediaItem.localConfiguration?.uri?.toString(),
             albumTitle = metadata.albumTitle?.toString(),
-            albumId = null,
+            albumId = metadata.extras?.getLong("album_id")?.takeIf { it > 0L },
             coverUrl = metadata.artworkUri?.toString()
         )
     } else null
