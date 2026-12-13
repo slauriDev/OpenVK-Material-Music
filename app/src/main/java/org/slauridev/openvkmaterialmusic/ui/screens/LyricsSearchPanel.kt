@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -227,8 +228,14 @@ internal fun LyricsSearchPanel(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        if (result.isSynced) {
-                                            Icon(
+                                        when {
+                                            !result.ttmlLyrics.isNullOrBlank() -> Icon(
+                                                imageVector = Icons.Rounded.AutoAwesome,
+                                                contentDescription = "Текст TTML",
+                                                tint = colors.primary,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                            result.isSynced -> Icon(
                                                 imageVector = Icons.Rounded.Lyrics,
                                                 contentDescription = "Синхронизированный текст",
                                                 tint = colors.primary,
