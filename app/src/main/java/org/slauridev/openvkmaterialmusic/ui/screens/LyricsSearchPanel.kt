@@ -258,7 +258,11 @@ internal fun LyricsSearchPanel(
                 current.syncedLyrics?.let(::parseLrcLines).orEmpty()
             }
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                var lyricsViewportHeightPx by remember(current.id) { mutableStateOf(0) }
+                Box(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .onSizeChanged { lyricsViewportHeightPx = it.height }
+                ) {
                     when {
                         muxLines.isNotEmpty() -> {
                             val activeIndex = muxLines.indexOfLast { it.startMs <= positionMs }
@@ -308,11 +312,12 @@ internal fun LyricsSearchPanel(
                             val listState = rememberLazyListState()
                             var activeLineHeightPx by remember(activeIndex) { mutableStateOf(0) }
                             val density = LocalDensity.current
-                            val viewportHeightPx = with(density) { contentHeight.roundToPx() }
+                            val viewportHeightPx = lyricsViewportHeightPx
+                            val halfViewportHeight = with(density) { (viewportHeightPx / 2).toDp() }
                             val estimatedLineHeightPx = with(density) { 40.dp.roundToPx() }
 
                             LaunchedEffect(activeIndex, activeLineHeightPx, viewportHeightPx) {
-                                if (activeIndex >= 0) {
+                                if (activeIndex >= 0 && viewportHeightPx > 0) {
                                     val lineHeight = activeLineHeightPx.takeIf { it > 0 } ?: estimatedLineHeightPx
                                     val centerOffset = ((viewportHeightPx - lineHeight) / 2).coerceAtLeast(0)
                                     listState.animateScrollToItem(
@@ -329,7 +334,7 @@ internal fun LyricsSearchPanel(
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
                                 item(key = "ttml_top_space") {
-                                    Spacer(Modifier.height(contentHeight / 2))
+                                    Spacer(Modifier.height(halfViewportHeight))
                                 }
                                 items(enhancedLines.size, key = { "ttml_line_$it" }) { index ->
                                     val line = enhancedLines[index]
@@ -359,7 +364,7 @@ internal fun LyricsSearchPanel(
                                     )
                                 }
                                 item(key = "ttml_bottom_space") {
-                                    Spacer(Modifier.height(contentHeight / 2))
+                                    Spacer(Modifier.height(halfViewportHeight))
                                 }
                             }
                         }
