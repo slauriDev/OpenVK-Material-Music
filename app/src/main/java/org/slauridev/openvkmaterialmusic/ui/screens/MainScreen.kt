@@ -5875,6 +5875,7 @@ private fun FullScreenPlayer(
                 LyricsSearchPanel(
                     trackTitle = title,
                     artist = artist,
+                    trackKey = mediaKey,
                     album = metadata.albumTitle?.toString(),
                     durationSeconds = (duration / 1000L).toInt(),
                     contentHeight = coverSize,
@@ -6137,7 +6138,7 @@ private fun FullScreenPlayer(
                 }
                 Surface(
                     onClick = {
-                        showLyricsSheet = true
+                        showLyricsSheet = !showLyricsSheet
                         showEffectsSheet = false
                         showQueueSheet = false
                     },
