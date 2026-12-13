@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import coil3.compose.AsyncImage
 import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
@@ -92,7 +94,7 @@ fun DownloadCenterScreen(
 
                 1 -> DownloadHistoryContent(
                     history = history,
-                    onDelete = manager::deleteDownloaded
+                    onDelete = { entry -> manager.deleteDownloaded(entry.key) }
                 )
             }
         }
@@ -227,7 +229,6 @@ private fun DownloadQueueRow(
             when (item.status) {
                 DownloadStatus.DOWNLOADING -> {
                     LinearWavyProgressIndicator(
-                        progress = { item.progress },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
