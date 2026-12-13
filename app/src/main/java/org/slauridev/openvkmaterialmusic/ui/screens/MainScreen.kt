@@ -30,6 +30,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -5747,6 +5749,14 @@ private fun FullScreenPlayer(
                         ),
                         label = "player_cover_x"
                     )
+                    val coverAnimatedCorner by animateDpAsState(
+                        targetValue = if (showLyricsSheet) 14.dp else 48.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "player_cover_corner"
+                    )
                     val coverAnimatedHeight by animateDpAsState(
                         targetValue = if (showLyricsSheet) 72.dp else coverSize,
                         animationSpec = spring(
@@ -5780,7 +5790,7 @@ private fun FullScreenPlayer(
                         TrackCover(
                             imageUrl = metadata.artworkUri?.toString(),
                             size = coverAnimatedSize,
-                            shape = RoundedCornerShape(if (showLyricsSheet) 14.dp else 48.dp),
+                            shape = RoundedCornerShape(coverAnimatedCorner),
                             modifier = Modifier.offset(x = coverAnimatedX).then(coverSwipeModifier)
                         )
                         AnimatedVisibility(
