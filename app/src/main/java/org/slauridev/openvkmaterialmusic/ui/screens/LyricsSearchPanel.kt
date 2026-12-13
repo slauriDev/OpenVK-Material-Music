@@ -385,7 +385,7 @@ internal fun LyricsSearchPanel(
                                                 )
                                             )
                                         }
-                                    )
+                                    }
                                 }
                                 item(key = "ttml_bottom_space") {
                                     Spacer(Modifier.height(halfViewportHeight))
