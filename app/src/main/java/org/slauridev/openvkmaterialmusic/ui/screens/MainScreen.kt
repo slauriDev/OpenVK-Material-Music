@@ -5522,7 +5522,7 @@ private fun FullScreenPlayer(
         }
     }
 
-    LaunchedEffect(controller, currentMediaItem) {
+    LaunchedEffect(controller, currentMediaItem, showLyricsSheet) {
         while (currentMediaItem != null) {
             if (!isSeeking) {
                 currentPosition = controller.currentPosition.coerceAtLeast(0L)
