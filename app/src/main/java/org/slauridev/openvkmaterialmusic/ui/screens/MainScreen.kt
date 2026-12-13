@@ -5799,6 +5799,7 @@ private fun FullScreenPlayer(
                         )
                     }
                 }
+                }
             }
 
             if (!showLyricsSheet) item {
