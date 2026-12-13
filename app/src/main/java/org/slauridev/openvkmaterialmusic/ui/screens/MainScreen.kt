@@ -5545,30 +5545,13 @@ private fun FullScreenPlayer(
     settings: PlayerSettings = PlayerSettings(),
     accessToken: String?,
     instanceUrl: String?,
+    savedAudioKeys: Set<String>,
+    favoriteUpdateInProgress: Boolean,
+    onToggleSavedAudio: (OpenVkAudio) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val playerScope = rememberCoroutineScope()
-    var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
-    var favoriteUpdateInProgress by remember { mutableStateOf(false) }
-
-    LaunchedEffect(accessToken, instanceUrl) {
-        savedAudioKeys = emptySet()
-        if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) return@LaunchedEffect
-        val api = OpenVkApiClient(instanceUrl)
-        var offset = 0
-        val loaded = mutableSetOf<String>()
-        while (true) {
-            val result = api.getRecentAudio(accessToken, count = 20, offset = offset)
-            val page = result.getOrNull() ?: break
-            if (page.isEmpty()) break
-            val before = loaded.size
-            page.forEach { loaded.add("${it.ownerId}_${it.id}") }
-            savedAudioKeys = loaded.toSet()
-            offset += page.size
-            if (page.size < 20 || loaded.size == before) break
-        }
-    }
     var currentMediaItem by remember(controller) {
         mutableStateOf(controller.currentMediaItem)
     }
@@ -5603,9 +5586,6 @@ private fun FullScreenPlayer(
         mutableStateOf(false)
     }
     var showLyricsSheet by rememberSaveable {
-        mutableStateOf(false)
-    }
-    var showTrackActionsSheet by rememberSaveable {
         mutableStateOf(false)
     }
     var queueRevision by remember { mutableIntStateOf(0) }
@@ -5660,6 +5640,19 @@ private fun FullScreenPlayer(
     val currentAudioParts = mediaKey.split("_")
     val currentOwnerId = currentAudioParts.getOrNull(0)?.toLongOrNull()
     val currentAudioId = currentAudioParts.getOrNull(1)?.toLongOrNull()
+    val currentTrack = if (currentOwnerId != null && currentAudioId != null) {
+        OpenVkAudio(
+            id = currentAudioId,
+            ownerId = currentOwnerId,
+            artist = artist,
+            title = title,
+            duration = (duration / 1000L).toInt(),
+            url = mediaItem.localConfiguration?.uri?.toString(),
+            albumTitle = metadata.albumTitle?.toString(),
+            albumId = null,
+            coverUrl = metadata.artworkUri?.toString()
+        )
+    } else null
     val isSavedAudio = mediaKey in savedAudioKeys
     val colors = MaterialTheme.colorScheme
     val progressTint = if (settings.progressColor == "theme") colors.secondary else colors.primary
@@ -5839,7 +5832,7 @@ private fun FullScreenPlayer(
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
-                    IconButton(onClick = { showTrackActionsSheet = true }) {
+                    IconButton(onClick = { currentTrack?.let(onTrackMenu) }, enabled = currentTrack != null) {
                         Icon(
                             Icons.Default.MoreHoriz,
                             contentDescription = "Действия с треком"
@@ -5997,30 +5990,7 @@ private fun FullScreenPlayer(
                         }
                         val favoriteShape = RoundedCornerShape(14.dp)
                         Surface(
-                            onClick = {
-                                if (favoriteUpdateInProgress || accessToken.isNullOrBlank() ||
-                                    instanceUrl.isNullOrBlank() || currentOwnerId == null || currentAudioId == null
-                                ) return@Surface
-                                favoriteUpdateInProgress = true
-                                playerScope.launch {
-                                    val api = OpenVkApiClient(instanceUrl)
-                                    val result = if (isSavedAudio) {
-                                        api.deleteAudio(accessToken, currentOwnerId, currentAudioId)
-                                    } else {
-                                        api.addAudio(accessToken, currentOwnerId, currentAudioId)
-                                    }
-                                    result.onSuccess {
-                                        savedAudioKeys = if (isSavedAudio) {
-                                            savedAudioKeys - mediaKey
-                                        } else {
-                                            savedAudioKeys + mediaKey
-                                        }
-                                    }.onFailure { error ->
-                                        Toast.makeText(context, error.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
-                                    }
-                                    favoriteUpdateInProgress = false
-                                }
-                            },
+                            onClick = { currentTrack?.let(onToggleSavedAudio) },
                             modifier = Modifier.size(48.dp).align(Alignment.CenterEnd),
                             shape = favoriteShape,
                             color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
@@ -6349,148 +6319,6 @@ private fun FullScreenPlayer(
                     }
                 }
             }
-            if (showTrackActionsSheet) {
-                val lyricsPreferences = remember(context) {
-                    context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
-                }
-                val hasSelectedLyrics = remember(mediaKey, showTrackActionsSheet, showLyricsSheet) {
-                    lyricsPreferences.contains("selected_$mediaKey")
-                }
-                ModalBottomSheet(
-                    onDismissRequest = { showTrackActionsSheet = false },
-                    containerColor = colors.surfaceContainerLow,
-                    contentColor = colors.onSurface
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TrackCover(
-                                imageUrl = metadata.artworkUri?.toString(),
-                                size = 64.dp,
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(artist, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() }?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        val actionShape = RoundedCornerShape(18.dp)
-                        @Composable
-                        fun TrackAction(
-                            icon: androidx.compose.ui.graphics.vector.ImageVector,
-                            label: String,
-                            modifier: Modifier = Modifier,
-                            enabled: Boolean = true,
-                            onClick: () -> Unit
-                        ) {
-                            Surface(
-                                onClick = onClick,
-                                enabled = enabled,
-                                modifier = modifier.fillMaxWidth().height(76.dp),
-                                shape = actionShape,
-                                color = colors.surfaceContainerHigh,
-                                contentColor = colors.onSurface
-                            ) {
-                                Column(
-                                    Modifier.fillMaxSize().padding(8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(icon, contentDescription = null, modifier = Modifier.size(23.dp))
-                                    Spacer(Modifier.height(5.dp))
-                                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center)
-                                }
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести", modifier = Modifier.weight(1f)) {
-                                controller.seekToDefaultPosition()
-                                controller.play()
-                                showTrackActionsSheet = false
-                            }
-                            TrackAction(
-                                if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                if (isSavedAudio) "В аудиозаписях" else "Добавить в аудиозаписи",
-                                modifier = Modifier.weight(1f),
-                                enabled = !favoriteUpdateInProgress && currentOwnerId != null &&
-                                    currentAudioId != null && !accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()
-                            ) {
-                                if (favoriteUpdateInProgress || currentOwnerId == null || currentAudioId == null ||
-                                    accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()
-                                ) return@TrackAction
-                                favoriteUpdateInProgress = true
-                                playerScope.launch {
-                                    val api = OpenVkApiClient(instanceUrl)
-                                    val result = if (isSavedAudio) {
-                                        api.deleteAudio(accessToken, currentOwnerId, currentAudioId)
-                                    } else {
-                                        api.addAudio(accessToken, currentOwnerId, currentAudioId)
-                                    }
-                                    result.onSuccess {
-                                        savedAudioKeys = if (isSavedAudio) savedAudioKeys - mediaKey else savedAudioKeys + mediaKey
-                                    }.onFailure { error ->
-                                        Toast.makeText(context, error.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
-                                    }
-                                    favoriteUpdateInProgress = false
-                                }
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.MusicNote, "Альбом", modifier = Modifier.weight(1f)) {
-                                Toast.makeText(context, "Переход к альбому добавим следующим этапом", Toast.LENGTH_SHORT).show()
-                                showTrackActionsSheet = false
-                            }
-                            TrackAction(Icons.Default.Person, "Автор", modifier = Modifier.weight(1f)) {
-                                Toast.makeText(context, "Переход к автору добавим следующим этапом", Toast.LENGTH_SHORT).show()
-                                showTrackActionsSheet = false
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f)) {
-                                Toast.makeText(context, "Скачивание появится позже", Toast.LENGTH_SHORT).show()
-                            }
-                            TrackAction(Icons.Default.MusicNote, "Сохранить как…", modifier = Modifier.weight(1f)) {
-                                Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
-                            }
-                            TrackAction(Icons.Default.MoreHoriz, "Поделиться", modifier = Modifier.weight(1f)) {
-                                Toast.makeText(context, "Поделиться треком можно будет позже", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        if (hasSelectedLyrics) {
-                            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
-                            Surface(
-                                onClick = {
-                                    lyricsPreferences.edit().remove("selected_$mediaKey").apply()
-                                    showLyricsSheet = false
-                                    showTrackActionsSheet = false
-                                    Toast.makeText(context, "Выбранный текст удалён", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                color = colors.errorContainer.copy(alpha = 0.55f),
-                                contentColor = colors.onErrorContainer
-                            ) {
-                                Row(
-                                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Default.Close, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Удалить выбранный текст")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             if (showEffectsSheet) {
                 ModalBottomSheet(
                     onDismissRequest = { showEffectsSheet = false },
