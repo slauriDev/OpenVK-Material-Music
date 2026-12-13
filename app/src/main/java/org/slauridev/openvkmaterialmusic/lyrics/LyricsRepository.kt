@@ -76,8 +76,8 @@ class LyricsRepository {
                         ?: IllegalStateException("Не удалось выполнить поиск текстов")
                 }
 
-                (lrclibResult.getOrDefault(emptyList()) +
-                    listOfNotNull(betterLyricsResult.getOrNull()))
+                (listOfNotNull(betterLyricsResult.getOrNull()) +
+                    lrclibResult.getOrDefault(emptyList()))
                     .distinctBy { "${it.source}:${it.id}" }
             }
         }
