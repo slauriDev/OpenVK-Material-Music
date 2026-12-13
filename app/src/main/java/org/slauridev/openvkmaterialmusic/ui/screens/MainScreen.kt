@@ -13,6 +13,11 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -5719,7 +5724,20 @@ private fun FullScreenPlayer(
             }
 
             item {
-                if (showLyricsSheet) {
+                AnimatedContent(
+                    targetState = showLyricsSheet,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(420)) +
+                            slideInVertically(animationSpec = tween(420)) { it / 7 } +
+                            scaleIn(initialScale = 0.94f, animationSpec = tween(420))) togetherWith
+                            (fadeOut(animationSpec = tween(260)) +
+                                slideOutVertically(animationSpec = tween(260)) { -it / 10 } +
+                                scaleOut(targetScale = 0.94f, animationSpec = tween(260)))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "player_cover_lyrics_transition"
+                ) { lyricsMode ->
+                if (lyricsMode) {
                     Row(
                         modifier = Modifier.fillMaxWidth().height(72.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -5879,6 +5897,8 @@ private fun FullScreenPlayer(
                     album = metadata.albumTitle?.toString(),
                     durationSeconds = (duration / 1000L).toInt(),
                     contentHeight = coverSize,
+                    positionMs = currentPosition,
+                    onSeekTo = { controller.seekTo(it) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
