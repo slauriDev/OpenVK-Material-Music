@@ -275,8 +275,6 @@ fun MainScreen(
     var artistNavigationRequest by remember { mutableStateOf<OpenVkArtist?>(null) }
     var lyricsCloseRevision by remember { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
-
     BackHandler(enabled = showFullPlayer) {
         showFullPlayer = false
     }
@@ -346,6 +344,8 @@ fun MainScreen(
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
     BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
+
+    BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
 
     var mediaController by remember {
         mutableStateOf<MediaController?>(null)
