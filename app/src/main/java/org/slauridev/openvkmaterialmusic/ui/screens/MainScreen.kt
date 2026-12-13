@@ -2733,7 +2733,8 @@ private fun HomeScreen(
                             Toast.LENGTH_SHORT
                         ).show()
                     }
-                }
+                },
+                onTrackMenu = onTrackMenu
             )
         } else if (selectedArtist != null) {
             PlaylistScreen(
@@ -2770,6 +2771,7 @@ private fun HomeScreen(
                         Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
                     }
                 },
+                onTrackMenu = onTrackMenu,
                 isArtist = true
             )
         } else if (showAllPlaylists) {
@@ -3585,6 +3587,7 @@ private fun PlaylistScreen(
     onShuffle: (List<OpenVkAudio>) -> Unit,
     onDisableShuffle: () -> Unit,
     onTrackClick: (List<OpenVkAudio>, OpenVkAudio) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit = {},
     isArtist: Boolean = false,
     onBack: (() -> Unit)? = null
 ) {
@@ -3957,6 +3960,9 @@ private fun PlaylistScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
+                IconButton(onClick = { onTrackMenu(track) }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Default.MoreHoriz, contentDescription = "Меню трека", tint = colors.onSurfaceVariant)
+                }
             }
         }
     }
@@ -4610,7 +4616,8 @@ private fun SearchScreen(
     mediaController: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
-    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -4827,6 +4834,7 @@ private fun SearchScreen(
             onTrackClick = { tracks, track ->
                 startPlayback(tracks, track)
             },
+            onTrackMenu = onTrackMenu,
             isArtist = artist != null,
             onBack = null
         )
@@ -4988,7 +4996,8 @@ private fun SearchScreen(
                                         track = track,
                                         currentMediaId = currentMediaId,
                                         playerIsPlaying = playerIsPlaying,
-                                        onClick = { startPlayback(visibleTracks, track) }
+                                        onClick = { startPlayback(visibleTracks, track) },
+                                        onMenu = { onTrackMenu(track) }
                                     )
                                 }
                             }
@@ -5035,7 +5044,8 @@ private fun SearchTrackRow(
     track: OpenVkAudio,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onMenu: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val isCurrentTrack = currentMediaId == "${track.ownerId}_${track.id}"
@@ -5092,6 +5102,9 @@ private fun SearchTrackRow(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant
         )
+        IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.MoreHoriz, contentDescription = "Меню трека", tint = colors.onSurfaceVariant)
+        }
     }
 }
 
@@ -5150,7 +5163,8 @@ private fun LibraryScreen(
     controller: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
-    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit
+    onNestedPageChanged: (String?, (() -> Unit)?) -> Unit,
+    onTrackMenu: (OpenVkAudio) -> Unit
 ) {
     val context = LocalContext.current
     var savedTracks by remember(accessToken, instanceUrl, userId) {
@@ -5365,7 +5379,8 @@ private fun LibraryScreen(
                 if (controller?.playTracks(queue, track) != true) {
                     Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
                 }
-            }
+            },
+            onTrackMenu = onTrackMenu
         )
         return
     }
