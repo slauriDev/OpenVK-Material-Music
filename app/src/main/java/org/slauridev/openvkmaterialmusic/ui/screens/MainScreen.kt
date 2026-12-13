@@ -273,6 +273,7 @@ fun MainScreen(
     var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
     var favoriteUpdateInProgress by remember { mutableStateOf(false) }
     var artistNavigationRequest by remember { mutableStateOf<OpenVkArtist?>(null) }
+    var lyricsCloseRevision by remember { mutableIntStateOf(0) }
 
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
 
@@ -723,7 +724,8 @@ fun MainScreen(
                             settings = playerSettings,
                             savedAudioKeys = savedAudioKeys,
                             favoriteUpdateInProgress = favoriteUpdateInProgress,
-                            onToggleSavedAudio = ::toggleSavedAudio,
+                            lyricsCloseRevision = lyricsCloseRevision,
+                            onToggleSavedAudio = { track -> toggleSavedAudio(track) },
                             onTrackMenu = { selectedTrackForActions = it },
                             onClose = {
                                 showFullPlayer = false
@@ -775,6 +777,7 @@ fun MainScreen(
                         onDeleteLyrics = {
                             context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
                                 .edit().remove("selected_${track.ownerId}_${track.id}").apply()
+                            if (currentMediaId == "${track.ownerId}_${track.id}") lyricsCloseRevision++
                             selectedTrackForActions = null
                         }
                     )
@@ -5707,6 +5710,7 @@ private fun FullScreenPlayer(
     settings: PlayerSettings = PlayerSettings(),
     savedAudioKeys: Set<String>,
     favoriteUpdateInProgress: Boolean,
+    lyricsCloseRevision: Int,
     onToggleSavedAudio: (OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit,
     onClose: () -> Unit
@@ -5747,6 +5751,9 @@ private fun FullScreenPlayer(
     }
     var showLyricsSheet by rememberSaveable {
         mutableStateOf(false)
+    }
+    LaunchedEffect(lyricsCloseRevision) {
+        if (lyricsCloseRevision > 0) showLyricsSheet = false
     }
     var queueRevision by remember { mutableIntStateOf(0) }
     var draggedQueueMediaId by remember { mutableStateOf<String?>(null) }
