@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -343,23 +344,37 @@ internal fun LyricsSearchPanel(
                                         animationSpec = tween(280),
                                         label = "enhanced_lyric_size"
                                     )
-                                    Text(
-                                        text = buildEnhancedLine(
-                                            line = line,
-                                            positionMs = positionMs,
-                                            activeColor = colors.primary,
-                                            inactiveColor = colors.onSurface.copy(alpha = 0.62f)
-                                        ),
+                                    FlowRow(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { onSeekTo(line.startMs) }
                                             .padding(vertical = 3.dp)
                                             .onSizeChanged { if (active) activeLineHeightPx = it.height },
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = textSize.sp,
-                                            lineHeight = (textSize * 1.16f).sp
-                                        )
+                                        horizontalArrangement = Arrangement.Start,
+                                        verticalArrangement = Arrangement.Top
+                                    ) {
+                                        line.words.forEach { word ->
+                                            val wordProgress = when {
+                                                positionMs <= word.startMs -> 0f
+                                                positionMs >= word.endMs -> 1f
+                                                word.endMs <= word.startMs -> 1f
+                                                else -> ((positionMs - word.startMs).toFloat() /
+                                                    (word.endMs - word.startMs).toFloat()).coerceIn(0f, 1f)
+                                            }
+                                            Text(
+                                                text = word.text,
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = textSize.sp,
+                                                    lineHeight = (textSize * 1.16f).sp,
+                                                    brush = horizontalProgressBrush(
+                                                        wordProgress,
+                                                        colors.primary,
+                                                        colors.onSurface.copy(alpha = 0.62f)
+                                                    )
+                                                )
+                                            )
+                                        }
                                     )
                                 }
                                 item(key = "ttml_bottom_space") {
@@ -708,30 +723,6 @@ private fun buildMuxWordLine(
             else -> ((positionMs - word.startMs).toFloat() / (word.endMs - word.startMs).toFloat()).coerceIn(0f, 1f)
         }
         withStyle(SpanStyle(brush = verticalProgressBrush(progress, activeColor, inactiveColor))) {
-            append(word.text)
-        }
-    }
-}
-
-private fun buildEnhancedLine(
-    line: EnhancedLyricLine,
-    positionMs: Long,
-    activeColor: Color,
-    inactiveColor: Color
-) = buildAnnotatedString {
-    line.words.forEach { word ->
-        val progress = when {
-            positionMs <= word.startMs -> 0f
-            positionMs >= word.endMs -> 1f
-            word.endMs <= word.startMs -> 1f
-            else -> ((positionMs - word.startMs).toFloat() /
-                (word.endMs - word.startMs).toFloat()).coerceIn(0f, 1f)
-        }
-        withStyle(
-            SpanStyle(
-                brush = horizontalProgressBrush(progress, activeColor, inactiveColor)
-            )
-        ) {
             append(word.text)
         }
     }
