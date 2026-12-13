@@ -5492,6 +5492,9 @@ private fun FullScreenPlayer(
     var showLyricsSheet by rememberSaveable {
         mutableStateOf(false)
     }
+    var showTrackActionsSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
     var queueRevision by remember { mutableIntStateOf(0) }
     var draggedQueueMediaId by remember { mutableStateOf<String?>(null) }
     var draggedQueueOffset by remember { mutableFloatStateOf(0f) }
@@ -5874,6 +5877,17 @@ private fun FullScreenPlayer(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Surface(
+                            onClick = { showTrackActionsSheet = true },
+                            modifier = Modifier.size(44.dp).align(Alignment.CenterEnd).padding(end = 54.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.Transparent,
+                            contentColor = colors.onSurfaceVariant
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.MoreHoriz, contentDescription = "Действия с треком")
+                            }
+                        }
                         val favoriteShape = RoundedCornerShape(14.dp)
                         Surface(
                             onClick = {
@@ -6228,6 +6242,146 @@ private fun FullScreenPlayer(
                     }
                 }
             }
+            if (showTrackActionsSheet) {
+                val lyricsPreferences = remember(context) {
+                    context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
+                }
+                val hasSelectedLyrics = remember(mediaKey, showTrackActionsSheet, showLyricsSheet) {
+                    lyricsPreferences.contains("selected_$mediaKey")
+                }
+                ModalBottomSheet(
+                    onDismissRequest = { showTrackActionsSheet = false },
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TrackCover(
+                                imageUrl = metadata.artworkUri?.toString(),
+                                size = 64.dp,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(artist, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        val actionShape = RoundedCornerShape(18.dp)
+                        @Composable
+                        fun TrackAction(
+                            icon: androidx.compose.ui.graphics.vector.ImageVector,
+                            label: String,
+                            enabled: Boolean = true,
+                            onClick: () -> Unit
+                        ) {
+                            Surface(
+                                onClick = onClick,
+                                enabled = enabled,
+                                modifier = Modifier.weight(1f).height(76.dp),
+                                shape = actionShape,
+                                color = colors.surfaceContainerHigh,
+                                contentColor = colors.onSurface
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(icon, contentDescription = null, modifier = Modifier.size(23.dp))
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести") {
+                                controller.seekToDefaultPosition()
+                                controller.play()
+                                showTrackActionsSheet = false
+                            }
+                            TrackAction(
+                                if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                if (isSavedAudio) "В аудиозаписях" else "Добавить в аудиозаписи",
+                                enabled = !favoriteUpdateInProgress && currentOwnerId != null &&
+                                    currentAudioId != null && !accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()
+                            ) {
+                                if (favoriteUpdateInProgress || currentOwnerId == null || currentAudioId == null ||
+                                    accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()
+                                ) return@TrackAction
+                                favoriteUpdateInProgress = true
+                                playerScope.launch {
+                                    val api = OpenVkApiClient(instanceUrl)
+                                    val result = if (isSavedAudio) {
+                                        api.deleteAudio(accessToken, currentOwnerId, currentAudioId)
+                                    } else {
+                                        api.addAudio(accessToken, currentOwnerId, currentAudioId)
+                                    }
+                                    result.onSuccess {
+                                        savedAudioKeys = if (isSavedAudio) savedAudioKeys - mediaKey else savedAudioKeys + mediaKey
+                                    }.onFailure { error ->
+                                        Toast.makeText(context, error.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
+                                    }
+                                    favoriteUpdateInProgress = false
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TrackAction(Icons.Default.MusicNote, "Альбом") {
+                                Toast.makeText(context, "Переход к альбому добавим следующим этапом", Toast.LENGTH_SHORT).show()
+                                showTrackActionsSheet = false
+                            }
+                            TrackAction(Icons.Default.Person, "Автор") {
+                                Toast.makeText(context, "Переход к автору добавим следующим этапом", Toast.LENGTH_SHORT).show()
+                                showTrackActionsSheet = false
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TrackAction(Icons.Default.Download, "Скачать трек") {
+                                Toast.makeText(context, "Скачивание появится позже", Toast.LENGTH_SHORT).show()
+                            }
+                            TrackAction(Icons.Default.MusicNote, "Сохранить как…") {
+                                Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
+                            }
+                            TrackAction(Icons.Default.MoreHoriz, "Поделиться") {
+                                Toast.makeText(context, "Поделиться треком можно будет позже", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        if (hasSelectedLyrics) {
+                            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                            Surface(
+                                onClick = {
+                                    lyricsPreferences.edit().remove("selected_$mediaKey").apply()
+                                    showLyricsSheet = false
+                                    showTrackActionsSheet = false
+                                    Toast.makeText(context, "Выбранный текст удалён", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.errorContainer.copy(alpha = 0.55f),
+                                contentColor = colors.onErrorContainer
+                            ) {
+                                Row(
+                                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Удалить выбранный текст")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (showEffectsSheet) {
                 ModalBottomSheet(
                     onDismissRequest = { showEffectsSheet = false },
