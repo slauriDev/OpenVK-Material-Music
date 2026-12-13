@@ -422,9 +422,9 @@ private data class EnhancedLyricLine(
 )
 
 private fun parseLrcLines(value: String): List<TimedLyricLine> {
-    val offset = Regex("""(?im)^\\[offset:([+-]?\\d+)]""")
+    val offset = Regex("""(?im)^\[offset:([+-]?\d+)]""")
         .find(value)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
-    val timestampRegex = Regex("""\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]""")
+    val timestampRegex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
     return value.lineSequence().flatMap { rawLine ->
         val matches = timestampRegex.findAll(rawLine).toList()
         if (matches.isEmpty()) {
