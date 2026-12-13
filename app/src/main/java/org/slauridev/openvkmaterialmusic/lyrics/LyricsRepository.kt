@@ -2,7 +2,6 @@ package org.slauridev.openvkmaterialmusic.lyrics
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -47,19 +46,16 @@ class LyricsRepository {
     ): Result<List<LyricsSearchResult>> = withContext(Dispatchers.IO) {
         runCatching {
             coroutineScope {
-                val muxSources = listOf("lrclib", "genius", "kugou", "ytmusic")
-                val muxRequests = muxSources.map { source ->
-                    async {
-                        runCatching {
-                            searchLrcMux(
-                                title = trackTitle.ifBlank { query },
-                                artist = artist,
-                                album = album.orEmpty(),
-                                durationSeconds = durationSeconds,
-                                source = source
-                            )
-                        }.getOrNull()
-                    }
+                val lrclib = async {
+                    runCatching {
+                        searchLrclib(
+                            query = query,
+                            title = trackTitle,
+                            artist = artist,
+                            album = album.orEmpty(),
+                            durationSeconds = durationSeconds
+                        )
+                    }.getOrDefault(emptyList())
                 }
                 val betterLyrics = async {
                     runCatching {
@@ -72,43 +68,34 @@ class LyricsRepository {
                     }.getOrNull()
                 }
 
-                val muxResults = muxRequests.awaitAll().filterNotNull()
-                val betterResult = betterLyrics.await()
-                (listOfNotNull(betterResult) + muxResults)
+                val results = (lrclib.await() + listOfNotNull(betterLyrics.await()))
                     .distinctBy { "${it.source}:${it.id}" }
                     .sortedWith(
-                        compareByDescending<LyricsSearchResult> { it.syncLevel == "word" }
-                            .thenByDescending { it.syncLevel == "line" }
+                        compareByDescending<LyricsSearchResult> { it.isSynced }
+                            .thenBy { it.source != "LRCLIB" }
                     )
-                    .also { results ->
-                        if (results.isEmpty()) {
-                            throw IllegalStateException("Не удалось найти текст ни в одном источнике")
-                        }
-                    }
+                if (results.isEmpty()) {
+                    throw IllegalStateException("Не удалось найти текст ни в LRCLIB, ни в Better Lyrics")
+                }
+                results
             }
         }
     }
 
-    private fun searchLrcMux(
+    private fun searchLrclib(
+        query: String,
         title: String,
         artist: String,
         album: String,
-        durationSeconds: Int,
-        source: String
-    ): LyricsSearchResult? {
-        if (title.isBlank() || artist.isBlank()) return null
-
-        val url = "https://api.lrcmux.dev/get".toHttpUrl().newBuilder()
-            .addQueryParameter("title", title)
-            .addQueryParameter("artist", artist)
-            .addQueryParameter("format", "json")
-            .addQueryParameter("level", "word")
-            .addQueryParameter("sources", source)
-            .apply {
-                if (album.isNotBlank()) addQueryParameter("album", album)
-                if (durationSeconds > 0) addQueryParameter("duration", durationSeconds.toString())
-            }
-            .build()
+        durationSeconds: Int
+    ): List<LyricsSearchResult> {
+        val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder().apply {
+            if (title.isNotBlank()) addQueryParameter("track_name", title)
+            if (artist.isNotBlank()) addQueryParameter("artist_name", artist)
+            if (album.isNotBlank()) addQueryParameter("album_name", album)
+            if (durationSeconds > 0) addQueryParameter("duration", durationSeconds.toString())
+            if (title.isBlank() && artist.isBlank()) addQueryParameter("q", query)
+        }.build()
 
         val request = Request.Builder()
             .url(url)
@@ -117,44 +104,29 @@ class LyricsRepository {
             .build()
 
         return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val raw = response.body?.string().orEmpty()
-            if (raw.isBlank()) return null
-            val json = JSONObject(raw)
-            val lines = json.optJSONArray("lines") ?: return null
-            if (lines.length() == 0) return null
-
-            val track = json.optJSONObject("track") ?: JSONObject()
-            val meta = json.optJSONObject("meta") ?: JSONObject()
-            val sourceMeta = meta.optJSONObject("source")
-            val sourceName = sourceMeta?.optString("name")
-                ?.takeIf { !it.isNullOrBlank() && it != "null" }
-                ?: source.replaceFirstChar { it.uppercase() }
-            val level = meta.optString("level").takeIf { it.isNotBlank() && it != "null" }
-            val plainText = buildString {
-                for (index in 0 until lines.length()) {
-                    val line = lines.optJSONObject(index) ?: continue
-                    val text = line.optString("text").trim()
-                    if (text.isNotBlank()) {
-                        if (isNotEmpty()) append('\n')
-                        append(text)
-                    }
+            if (!response.isSuccessful) return emptyList()
+            val array = JSONArray(response.body?.string().orEmpty())
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val plain = item.optString("plainLyrics").takeIf { it.isNotBlank() && it != "null" }
+                    val synced = item.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
+                    if (plain == null && synced == null) continue
+                    add(
+                        LyricsSearchResult(
+                            id = item.optString("id", index.toString()),
+                            title = item.optString("trackName").ifBlank { title.ifBlank { query } },
+                            artist = item.optString("artistName").ifBlank { artist },
+                            album = item.optString("albumName").takeIf { it.isNotBlank() && it != "null" }
+                                ?: album.takeIf { it.isNotBlank() },
+                            source = "LRCLIB",
+                            plainLyrics = plain,
+                            syncedLyrics = synced,
+                            ttmlLyrics = null
+                        )
+                    )
                 }
-            }.takeIf { it.isNotBlank() }
-
-            LyricsSearchResult(
-                id = "lrcmux_$source",
-                title = track.optString("title").takeIf { it.isNotBlank() && it != "null" } ?: title,
-                artist = track.optString("artist").takeIf { it.isNotBlank() && it != "null" } ?: artist,
-                album = track.optString("album").takeIf { it.isNotBlank() && it != "null" }
-                    ?: album.takeIf { it.isNotBlank() },
-                source = "LRCMux · $sourceName",
-                plainLyrics = if (level == "none") plainText else null,
-                syncedLyrics = null,
-                ttmlLyrics = null,
-                lrcmuxJson = raw,
-                syncLevel = level
-            )
+            }
         }
     }
 
