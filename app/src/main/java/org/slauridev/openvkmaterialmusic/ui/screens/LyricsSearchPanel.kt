@@ -229,15 +229,17 @@ internal fun LyricsSearchPanel(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         when {
-                                            !result.ttmlLyrics.isNullOrBlank() -> Icon(
+                                            result.ttmlLyrics?.let(::parseEnhancedTtml)?.any { line ->
+                                                line.words.size > 1 || line.words.any { it.endMs > it.startMs }
+                                            } == true -> Icon(
                                                 imageVector = Icons.Rounded.AutoAwesome,
-                                                contentDescription = "Текст TTML",
+                                                contentDescription = "Пословная синхронизация",
                                                 tint = colors.primary,
                                                 modifier = Modifier.size(19.dp)
                                             )
                                             result.isSynced -> Icon(
                                                 imageVector = Icons.Rounded.Lyrics,
-                                                contentDescription = "Синхронизированный текст",
+                                                contentDescription = "Построчная синхронизация",
                                                 tint = colors.primary,
                                                 modifier = Modifier.size(19.dp)
                                             )
