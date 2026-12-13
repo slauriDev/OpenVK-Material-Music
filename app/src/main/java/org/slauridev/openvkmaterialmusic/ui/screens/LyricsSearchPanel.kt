@@ -513,14 +513,13 @@ private fun parseEnhancedTtml(value: String): List<EnhancedLyricLine> = runCatch
 private fun parseTtmlTime(value: String?): Long? {
     if (value.isNullOrBlank()) return null
     val parts = value.trim().split(':')
-    val seconds = when (parts.size) {
-        3 -> parts[0].toDoubleOrNull()?.times(3600.0) +
-            parts[1].toDoubleOrNull()?.times(60.0) +
-            parts[2].toDoubleOrNull()
-        2 -> parts[0].toDoubleOrNull()?.times(60.0) + parts[1].toDoubleOrNull()
-        1 -> parts[0].toDoubleOrNull()
-        else -> null
-    } ?: return null
+    val values = parts.map { it.toDoubleOrNull() ?: return null }
+    val seconds = when (values.size) {
+        3 -> values[0] * 3600.0 + values[1] * 60.0 + values[2]
+        2 -> values[0] * 60.0 + values[1]
+        1 -> values[0]
+        else -> return null
+    }
     return (seconds * 1000.0).toLong().coerceAtLeast(0L)
 }
 
@@ -561,6 +560,8 @@ private fun buildVerticalHighlight(
 
 private fun verticalProgressBrush(progress: Float, activeColor: Color, inactiveColor: Color): Brush {
     val p = progress.coerceIn(0f, 1f)
+    if (p <= 0f) return Brush.verticalGradient(listOf(inactiveColor, inactiveColor))
+    if (p >= 1f) return Brush.verticalGradient(listOf(activeColor, activeColor))
     val edge = (p + 0.10f).coerceAtMost(1f)
     return Brush.verticalGradient(
         colorStops = arrayOf(
