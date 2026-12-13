@@ -84,9 +84,7 @@ internal fun LyricsSearchPanel(
     val cacheKey = remember(trackKey) { "selected_$trackKey" }
     val scope = rememberCoroutineScope()
     val repository = remember { LyricsRepository() }
-    var query by remember(trackTitle, artist) {
-        mutableStateOf("$trackTitle — $artist")
-    }
+    var query by remember(trackKey) { mutableStateOf("") }
     var results by remember(trackTitle, artist) { mutableStateOf<List<LyricsSearchResult>>(emptyList()) }
     var selected by remember(trackKey) {
         mutableStateOf(
@@ -132,7 +130,7 @@ internal fun LyricsSearchPanel(
                     onValueChange = { query = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    label = { Text("Название — исполнитель") }
+                    label = { Text("Название, исполнитель или фрагмент текста") }
                 )
                 IconButton(
                     enabled = query.isNotBlank() && !isLoading,
