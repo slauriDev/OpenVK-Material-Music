@@ -307,13 +307,14 @@ internal fun LyricsSearchPanel(
                             val activeIndex = enhancedLines.indexOfLast { it.startMs <= positionMs }
                             val listState = rememberLazyListState()
                             var activeLineHeightPx by remember(activeIndex) { mutableStateOf(0) }
-                            val estimatedLineHeightPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+                            val density = LocalDensity.current
+                            val viewportHeightPx = with(density) { contentHeight.roundToPx() }
+                            val estimatedLineHeightPx = with(density) { 40.dp.roundToPx() }
 
-                            LaunchedEffect(activeIndex, activeLineHeightPx) {
+                            LaunchedEffect(activeIndex, activeLineHeightPx, viewportHeightPx) {
                                 if (activeIndex >= 0) {
-                                    val viewportHeight = listState.layoutInfo.viewportSize.height
                                     val lineHeight = activeLineHeightPx.takeIf { it > 0 } ?: estimatedLineHeightPx
-                                    val centerOffset = ((viewportHeight - lineHeight) / 2).coerceAtLeast(0)
+                                    val centerOffset = ((viewportHeightPx - lineHeight) / 2).coerceAtLeast(0)
                                     listState.animateScrollToItem(
                                         index = activeIndex + 1,
                                         scrollOffset = -centerOffset
@@ -347,9 +348,9 @@ internal fun LyricsSearchPanel(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .onSizeChanged { if (active) activeLineHeightPx = it.height }
                                             .clickable { onSeekTo(line.startMs) }
-                                            .padding(vertical = 3.dp),
+                                            .padding(vertical = 3.dp)
+                                            .onSizeChanged { if (active) activeLineHeightPx = it.height },
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = textSize.sp,
