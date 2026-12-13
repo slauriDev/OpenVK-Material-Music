@@ -5726,7 +5726,12 @@ private fun FullScreenPlayer(
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.size(48.dp))
+                    IconButton(onClick = { showTrackActionsSheet = true }) {
+                        Icon(
+                            Icons.Default.MoreHoriz,
+                            contentDescription = "Действия с треком"
+                        )
+                    }
                 }
             }
 
@@ -5876,17 +5881,6 @@ private fun FullScreenPlayer(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-                        Surface(
-                            onClick = { showTrackActionsSheet = true },
-                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 54.dp).size(44.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color.Transparent,
-                            contentColor = colors.onSurfaceVariant
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.MoreHoriz, contentDescription = "Действия с треком")
-                            }
                         }
                         val favoriteShape = RoundedCornerShape(14.dp)
                         Surface(
