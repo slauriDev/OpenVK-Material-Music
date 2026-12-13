@@ -2,6 +2,7 @@ package org.slauridev.openvkmaterialmusic.lyrics
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -21,7 +22,10 @@ data class LyricsSearchResult(
     val syncedLyrics: String?,
     val ttmlLyrics: String?,
     val lrcmuxJson: String? = null,
-    val syncLevel: String? = null
+    val syncLevel: String? = null,
+    val durationSeconds: Int? = null,
+    val submitterName: String? = null,
+    val submitterKeyId: String? = null
 ) {
     val isSynced: Boolean
         get() = !syncedLyrics.isNullOrBlank() ||
@@ -37,65 +41,31 @@ class LyricsRepository {
         .callTimeout(25, TimeUnit.SECONDS)
         .build()
 
-    suspend fun search(
-        query: String,
-        trackTitle: String,
-        artist: String,
-        album: String?,
-        durationSeconds: Int
-    ): Result<List<LyricsSearchResult>> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): Result<List<LyricsSearchResult>> = withContext(Dispatchers.IO) {
         runCatching {
             coroutineScope {
-                val lrclib = async {
-                    runCatching {
-                        searchLrclib(
-                            query = query,
-                            title = trackTitle,
-                            artist = artist,
-                            album = album.orEmpty(),
-                            durationSeconds = durationSeconds
-                        )
-                    }.getOrDefault(emptyList())
-                }
-                val betterLyrics = async {
-                    runCatching {
-                        searchBetterLyrics(
-                            title = trackTitle,
-                            artist = artist,
-                            album = album.orEmpty(),
-                            durationSeconds = durationSeconds
-                        )
-                    }.getOrNull()
-                }
-
-                val results = (lrclib.await() + listOfNotNull(betterLyrics.await()))
+                val lrclib = async { runCatching { searchLrclib(query) } }
+                val unison = async { runCatching { searchUnison(query) } }
+                val lrclibResult = lrclib.await()
+                val unisonResult = unison.await()
+                val results = (lrclibResult.getOrDefault(emptyList()) + unisonResult.getOrDefault(emptyList()))
                     .distinctBy { "${it.source}:${it.id}" }
                     .sortedWith(
                         compareByDescending<LyricsSearchResult> { it.isSynced }
                             .thenBy { it.source != "LRCLIB" }
                     )
-                if (results.isEmpty()) {
-                    throw IllegalStateException("Не удалось найти текст ни в LRCLIB, ни в Better Lyrics")
+                if (results.isEmpty() && lrclibResult.isFailure && unisonResult.isFailure) {
+                    throw IllegalStateException("Не удалось выполнить поиск в источниках текстов")
                 }
                 results
             }
         }
     }
 
-    private fun searchLrclib(
-        query: String,
-        title: String,
-        artist: String,
-        album: String,
-        durationSeconds: Int
-    ): List<LyricsSearchResult> {
-        val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder().apply {
-            if (title.isNotBlank()) addQueryParameter("track_name", title)
-            if (artist.isNotBlank()) addQueryParameter("artist_name", artist)
-            if (album.isNotBlank()) addQueryParameter("album_name", album)
-            if (durationSeconds > 0) addQueryParameter("duration", durationSeconds.toString())
-            if (title.isBlank() && artist.isBlank()) addQueryParameter("q", query)
-        }.build()
+    private fun searchLrclib(query: String): List<LyricsSearchResult> {
+        val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .build()
 
         val request = Request.Builder()
             .url(url)
@@ -104,7 +74,7 @@ class LyricsRepository {
             .build()
 
         return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return emptyList()
+            if (!response.isSuccessful) error("LRCLIB: HTTP ${response.code}")
             val array = JSONArray(response.body?.string().orEmpty())
             buildList {
                 for (index in 0 until array.length()) {
@@ -115,14 +85,15 @@ class LyricsRepository {
                     add(
                         LyricsSearchResult(
                             id = item.optString("id", index.toString()),
-                            title = item.optString("trackName").ifBlank { title.ifBlank { query } },
-                            artist = item.optString("artistName").ifBlank { artist },
-                            album = item.optString("albumName").takeIf { it.isNotBlank() && it != "null" }
-                                ?: album.takeIf { it.isNotBlank() },
+                            title = item.optString("trackName"),
+                            artist = item.optString("artistName"),
+                            album = item.optString("albumName").takeIf { it.isNotBlank() && it != "null" },
                             source = "LRCLIB",
                             plainLyrics = plain,
                             syncedLyrics = synced,
-                            ttmlLyrics = null
+                            ttmlLyrics = null,
+                            durationSeconds = item.optDouble("duration", -1.0)
+                                .takeIf { it > 0.0 }?.toInt()
                         )
                     )
                 }
@@ -130,42 +101,65 @@ class LyricsRepository {
         }
     }
 
-    private fun searchBetterLyrics(
-        title: String,
-        artist: String,
-        album: String,
-        durationSeconds: Int
-    ): LyricsSearchResult? {
-        if (title.isBlank() || artist.isBlank() || durationSeconds <= 0) return null
-
-        val url = "https://api.betterlyrics.org/getLyrics".toHttpUrl().newBuilder()
-            .addQueryParameter("s", title)
-            .addQueryParameter("a", artist)
-            .addQueryParameter("al", album)
-            .addQueryParameter("d", durationSeconds.toString())
+    private suspend fun searchUnison(query: String): List<LyricsSearchResult> = coroutineScope {
+        val searchUrl = "https://unison.betterlyrics.org/lyrics/search".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("limit", "12")
             .build()
-
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", "OpenVK-Material-Music/1.0 (Android)")
+        val searchRequest = Request.Builder()
+            .url(searchUrl)
+            .header("User-Agent", "OpenVK-Material-Music/1.0 (https://github.com/slauriDev/OpenVK-Material-Music)")
             .get()
             .build()
 
-        return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) null else {
-                val json = JSONObject(response.body?.string().orEmpty())
-                val ttml = json.optString("ttml").takeIf { it.isNotBlank() && it != "null" }
-                if (ttml == null) null else LyricsSearchResult(
-                    id = "betterlyrics",
-                    title = title,
-                    artist = artist,
-                    album = album.takeIf { it.isNotBlank() },
-                    source = "Better Lyrics",
-                    plainLyrics = null,
-                    syncedLyrics = null,
-                    ttmlLyrics = ttml
-                )
+        val candidates = client.newCall(searchRequest).execute().use { response ->
+            if (!response.isSuccessful) error("Unison: HTTP ${response.code}")
+            val root = JSONObject(response.body?.string().orEmpty())
+            val data = root.optJSONArray("data") ?: JSONArray()
+            buildList {
+                for (index in 0 until data.length()) {
+                    data.optJSONObject(index)?.let(::add)
+                }
             }
         }
+
+        candidates.map { candidate ->
+            async {
+                runCatching {
+                    val id = candidate.optString("id")
+                    require(id.isNotBlank()) { "Unison result has no ID" }
+                    val detailUrl = "https://unison.betterlyrics.org/lyrics/$id".toHttpUrl()
+                    val detailRequest = Request.Builder()
+                        .url(detailUrl)
+                        .header("User-Agent", "OpenVK-Material-Music/1.0 (https://github.com/slauriDev/OpenVK-Material-Music)")
+                        .get()
+                        .build()
+                    client.newCall(detailRequest).execute().use { response ->
+                        if (!response.isSuccessful) error("Unison lyric: HTTP ${response.code}")
+                        val data = JSONObject(response.body?.string().orEmpty()).optJSONObject("data")
+                            ?: error("Unison returned an empty lyric")
+                        val lyrics = data.optString("lyrics").takeIf { it.isNotBlank() && it != "null" }
+                            ?: error("Unison lyric body is empty")
+                        val format = data.optString("format")
+                        val submitter = data.optJSONObject("submitter")
+                        val duration = candidate.optInt("duration", 0).takeIf { it > 0 }
+                        LyricsSearchResult(
+                            id = id,
+                            title = data.optString("song").ifBlank { candidate.optString("song") },
+                            artist = data.optString("artist").ifBlank { candidate.optString("artist") },
+                            album = data.optString("album").takeIf { it.isNotBlank() && it != "null" }
+                                ?: candidate.optString("album").takeIf { it.isNotBlank() && it != "null" },
+                            source = "Unison",
+                            plainLyrics = lyrics.takeIf { format == "plain" },
+                            syncedLyrics = lyrics.takeIf { format == "lrc" },
+                            ttmlLyrics = lyrics.takeIf { format == "ttml" },
+                            durationSeconds = duration,
+                            submitterName = submitter?.optString("displayName")?.takeIf { it.isNotBlank() },
+                            submitterKeyId = submitter?.optString("keyId")?.takeIf { it.isNotBlank() }
+                        )
+                    }
+                }
+            }
+        }.awaitAll().mapNotNull { it.getOrNull() }
     }
 }
