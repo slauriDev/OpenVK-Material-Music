@@ -355,7 +355,7 @@ private fun extractTtmlText(value: String): String {
 private data class TimedLyricLine(val timeMs: Long, val text: String)
 
 private fun parseLrcLines(value: String): List<TimedLyricLine> {
-    val timestampRegex = Regex("""\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]""")
+    val timestampRegex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
     return value.lineSequence().flatMap { rawLine ->
         val matches = timestampRegex.findAll(rawLine).toList()
         if (matches.isEmpty()) {
