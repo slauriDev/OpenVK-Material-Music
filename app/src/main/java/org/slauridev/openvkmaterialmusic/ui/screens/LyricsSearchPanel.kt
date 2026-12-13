@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -236,57 +240,113 @@ internal fun LyricsSearchPanel(
             }
         } else {
             val current = selected!!
+            val enhancedLines = remember(current.id, current.ttmlLyrics) {
+                current.ttmlLyrics?.let(::parseEnhancedTtml).orEmpty()
+            }
+            val lrcLines = remember(current.id, current.syncedLyrics) {
+                current.syncedLyrics?.let(::parseLrcLines).orEmpty()
+            }
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    val lrcLines = remember(current.id, current.syncedLyrics) {
-                        current.syncedLyrics?.let(::parseLrcLines).orEmpty()
-                    }
-                    if (lrcLines.isNotEmpty()) {
-                        val activeIndex = lrcLines.indexOfLast { it.timeMs <= positionMs }
-                            .coerceAtLeast(0)
-                        val listState = rememberLazyListState()
-                        LaunchedEffect(activeIndex) {
-                            if (activeIndex >= 0) {
-                                listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                    when {
+                        enhancedLines.isNotEmpty() -> {
+                            val activeIndex = enhancedLines.indexOfLast {
+                                it.startMs <= positionMs
+                            }
+                            val listState = rememberLazyListState()
+                            LaunchedEffect(activeIndex) {
+                                if (activeIndex >= 0) {
+                                    listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                                }
+                            }
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(enhancedLines.size) { index ->
+                                    val line = enhancedLines[index]
+                                    val active = index == activeIndex
+                                    val textSize by animateFloatAsState(
+                                        targetValue = if (active) 30f else 25f,
+                                        animationSpec = tween(280),
+                                        label = "enhanced_lyric_size"
+                                    )
+                                    Text(
+                                        text = buildEnhancedLine(
+                                            line = line,
+                                            positionMs = positionMs,
+                                            activeColor = colors.primary,
+                                            inactiveColor = colors.onSurface.copy(alpha = 0.62f)
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSeekTo(line.startMs) }
+                                            .padding(vertical = 3.dp),
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = textSize.sp,
+                                            lineHeight = (textSize * 1.16f).sp
+                                        )
+                                    )
+                                }
                             }
                         }
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(lrcLines.size) { index ->
-                                val line = lrcLines[index]
-                                val active = index == activeIndex
-                                val lineColor by animateColorAsState(
-                                    targetValue = if (active) colors.primary else colors.onSurface.copy(alpha = 0.62f),
-                                    animationSpec = tween(350),
-                                    label = "lyric_line_color"
-                                )
-                                val textSize by animateFloatAsState(
-                                    targetValue = if (active) 30f else 25f,
-                                    animationSpec = tween(350),
-                                    label = "lyric_line_size"
-                                )
-                                Text(
-                                    text = line.text,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onSeekTo(line.timeMs) }
-                                        .padding(vertical = 3.dp),
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = textSize.sp,
-                                        lineHeight = (textSize * 1.16f).sp
-                                    ),
-                                    color = lineColor
-                                )
+                        lrcLines.isNotEmpty() -> {
+                            val activeIndex = lrcLines.indexOfLast { it.timeMs <= positionMs }
+                            val listState = rememberLazyListState()
+                            LaunchedEffect(activeIndex) {
+                                if (activeIndex >= 0) {
+                                    listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                                }
+                            }
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(lrcLines.size) { index ->
+                                    val line = lrcLines[index]
+                                    val active = index == activeIndex
+                                    val nextTime = lrcLines.getOrNull(index + 1)?.timeMs
+                                        ?: (line.timeMs + 5000L)
+                                    val fill = if (active && nextTime > line.timeMs) {
+                                        ((positionMs - line.timeMs).toFloat() /
+                                            (nextTime - line.timeMs).toFloat()).coerceIn(0f, 1f)
+                                    } else if (positionMs >= nextTime && active) 1f else 0f
+                                    val textSize by animateFloatAsState(
+                                        targetValue = if (active) 30f else 25f,
+                                        animationSpec = tween(280),
+                                        label = "lrc_lyric_size"
+                                    )
+                                    Text(
+                                        text = buildVerticalHighlight(
+                                            line.text,
+                                            fill,
+                                            colors.primary,
+                                            colors.onSurface.copy(alpha = 0.62f)
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSeekTo(line.timeMs) }
+                                            .padding(vertical = 3.dp),
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = textSize.sp,
+                                            lineHeight = (textSize * 1.16f).sp
+                                        )
+                                    )
+                                }
                             }
                         }
-                    } else {
-                        Text(
+                        else -> Text(
                             text = lyricsText(current),
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(top = 16.dp),
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
                             lineHeight = MaterialTheme.typography.headlineMedium.lineHeight * 1.16f
                         )
@@ -352,10 +412,19 @@ private fun extractTtmlText(value: String): String {
 }
 
 
+
 private data class TimedLyricLine(val timeMs: Long, val text: String)
+private data class EnhancedLyricWord(val text: String, val startMs: Long, val endMs: Long)
+private data class EnhancedLyricLine(
+    val startMs: Long,
+    val endMs: Long,
+    val words: List<EnhancedLyricWord>
+)
 
 private fun parseLrcLines(value: String): List<TimedLyricLine> {
-    val timestampRegex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
+    val offset = Regex("""(?im)^\\[offset:([+-]?\\d+)]""")
+        .find(value)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
+    val timestampRegex = Regex("""\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]""")
     return value.lineSequence().flatMap { rawLine ->
         val matches = timestampRegex.findAll(rawLine).toList()
         if (matches.isEmpty()) {
@@ -366,8 +435,139 @@ private fun parseLrcLines(value: String): List<TimedLyricLine> {
                 val minutes = match.groupValues[1].toLong()
                 val seconds = match.groupValues[2].toLong()
                 val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
-                TimedLyricLine((minutes * 60 + seconds) * 1000 + fraction, text)
+                TimedLyricLine(
+                    ((minutes * 60 + seconds) * 1000 + fraction + offset).coerceAtLeast(0L),
+                    text
+                )
             }
         }
     }.sortedBy { it.timeMs }.toList()
+}
+
+private fun parseEnhancedTtml(value: String): List<EnhancedLyricLine> = runCatching {
+    val parser = Xml.newPullParser()
+    parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+    parser.setInput(value.reader())
+    val lines = mutableListOf<EnhancedLyricLine>()
+    var lineStart = 0L
+    var lineEnd = 0L
+    var words = mutableListOf<EnhancedLyricWord>()
+    var wordStart: Long? = null
+    var wordEnd = 0L
+    var wordText = StringBuilder()
+    var inLine = false
+
+    fun finishWord() {
+        val start = wordStart
+        if (start != null && wordText.isNotEmpty()) {
+            words += EnhancedLyricWord(wordText.toString(), start, wordEnd.coerceAtLeast(start))
+        }
+        wordStart = null
+        wordText = StringBuilder()
+    }
+
+    var event = parser.eventType
+    while (event != XmlPullParser.END_DOCUMENT) {
+        when (event) {
+            XmlPullParser.START_TAG -> when (parser.name.substringAfter(':')) {
+                "p" -> {
+                    inLine = true
+                    words = mutableListOf()
+                    lineStart = parseTtmlTime(parser.getAttributeValue(null, "begin")) ?: 0L
+                    lineEnd = parseTtmlTime(parser.getAttributeValue(null, "end")) ?: lineStart
+                }
+                "span" -> {
+                    val begin = parseTtmlTime(parser.getAttributeValue(null, "begin"))
+                    if (begin != null) {
+                        finishWord()
+                        wordStart = begin
+                        wordEnd = parseTtmlTime(parser.getAttributeValue(null, "end")) ?: begin
+                    }
+                }
+            }
+            XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (inLine) {
+                if (wordStart != null) wordText.append(parser.text)
+                else if (words.isNotEmpty()) {
+                    val last = words.removeAt(words.lastIndex)
+                    words += last.copy(text = last.text + parser.text)
+                }
+            }
+            XmlPullParser.END_TAG -> when (parser.name.substringAfter(':')) {
+                "span" -> finishWord()
+                "p" -> {
+                    finishWord()
+                    if (words.isNotEmpty()) {
+                        val start = if (lineStart > 0L) lineStart else words.first().startMs
+                        val end = if (lineEnd > start) lineEnd else words.last().endMs
+                        lines += EnhancedLyricLine(start, end, words.toList())
+                    }
+                    inLine = false
+                }
+            }
+        }
+        event = parser.nextToken()
+    }
+    lines.sortedBy { it.startMs }
+}.getOrDefault(emptyList())
+
+private fun parseTtmlTime(value: String?): Long? {
+    if (value.isNullOrBlank()) return null
+    val parts = value.trim().split(':')
+    val seconds = when (parts.size) {
+        3 -> parts[0].toDoubleOrNull()?.times(3600.0) +
+            parts[1].toDoubleOrNull()?.times(60.0) +
+            parts[2].toDoubleOrNull()
+        2 -> parts[0].toDoubleOrNull()?.times(60.0) + parts[1].toDoubleOrNull()
+        1 -> parts[0].toDoubleOrNull()
+        else -> null
+    } ?: return null
+    return (seconds * 1000.0).toLong().coerceAtLeast(0L)
+}
+
+private fun buildEnhancedLine(
+    line: EnhancedLyricLine,
+    positionMs: Long,
+    activeColor: Color,
+    inactiveColor: Color
+) = buildAnnotatedString {
+    line.words.forEach { word ->
+        val progress = when {
+            positionMs <= word.startMs -> 0f
+            positionMs >= word.endMs -> 1f
+            word.endMs <= word.startMs -> 1f
+            else -> ((positionMs - word.startMs).toFloat() /
+                (word.endMs - word.startMs).toFloat()).coerceIn(0f, 1f)
+        }
+        withStyle(
+            SpanStyle(
+                brush = verticalProgressBrush(progress, activeColor, inactiveColor)
+            )
+        ) {
+            append(word.text)
+        }
+    }
+}
+
+private fun buildVerticalHighlight(
+    text: String,
+    progress: Float,
+    activeColor: Color,
+    inactiveColor: Color
+) = buildAnnotatedString {
+    withStyle(SpanStyle(brush = verticalProgressBrush(progress, activeColor, inactiveColor))) {
+        append(text)
+    }
+}
+
+private fun verticalProgressBrush(progress: Float, activeColor: Color, inactiveColor: Color): Brush {
+    val p = progress.coerceIn(0f, 1f)
+    val edge = (p + 0.10f).coerceAtMost(1f)
+    return Brush.verticalGradient(
+        colorStops = arrayOf(
+            0f to activeColor,
+            p to activeColor,
+            edge to inactiveColor,
+            1f to inactiveColor
+        )
+    )
 }
