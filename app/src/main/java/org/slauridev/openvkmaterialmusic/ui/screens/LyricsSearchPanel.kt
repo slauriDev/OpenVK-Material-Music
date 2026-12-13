@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +63,8 @@ internal fun LyricsSearchPanel(
     album: String?,
     durationSeconds: Int,
     contentHeight: Dp,
+    positionMs: Long,
+    onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -230,12 +238,59 @@ internal fun LyricsSearchPanel(
             val current = selected!!
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Text(
-                        text = lyricsText(current),
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                        lineHeight = MaterialTheme.typography.headlineMedium.lineHeight * 1.16f
-                    )
+                    val lrcLines = remember(current.id, current.syncedLyrics) {
+                        current.syncedLyrics?.let(::parseLrcLines).orEmpty()
+                    }
+                    if (lrcLines.isNotEmpty()) {
+                        val activeIndex = lrcLines.indexOfLast { it.timeMs <= positionMs }
+                            .coerceAtLeast(0)
+                        val listState = rememberLazyListState()
+                        LaunchedEffect(activeIndex) {
+                            if (activeIndex >= 0) {
+                                listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                            }
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(lrcLines.size) { index ->
+                                val line = lrcLines[index]
+                                val active = index == activeIndex
+                                val lineColor by animateColorAsState(
+                                    targetValue = if (active) colors.primary else colors.onSurface.copy(alpha = 0.62f),
+                                    animationSpec = tween(350),
+                                    label = "lyric_line_color"
+                                )
+                                val textSize by animateFloatAsState(
+                                    targetValue = if (active) 30f else 25f,
+                                    animationSpec = tween(350),
+                                    label = "lyric_line_size"
+                                )
+                                Text(
+                                    text = line.text,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSeekTo(line.timeMs) }
+                                        .padding(vertical = 3.dp),
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = textSize.sp,
+                                        lineHeight = (textSize * 1.16f).sp
+                                    ),
+                                    color = lineColor
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = lyricsText(current),
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                            lineHeight = MaterialTheme.typography.headlineMedium.lineHeight * 1.16f
+                        )
+                    }
                     Box(
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .fillMaxWidth()
@@ -294,4 +349,25 @@ private fun extractTtmlText(value: String): String {
         }
         lines.joinToString("\n").ifBlank { "Текст недоступен" }
     }.getOrDefault("Не удалось прочитать синхронизированный текст")
+}
+
+
+private data class TimedLyricLine(val timeMs: Long, val text: String)
+
+private fun parseLrcLines(value: String): List<TimedLyricLine> {
+    val timestampRegex = Regex("""\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]""")
+    return value.lineSequence().flatMap { rawLine ->
+        val matches = timestampRegex.findAll(rawLine).toList()
+        if (matches.isEmpty()) {
+            emptyList()
+        } else {
+            val text = rawLine.substring(matches.last().range.last + 1).trim()
+            if (text.isBlank()) emptyList() else matches.map { match ->
+                val minutes = match.groupValues[1].toLong()
+                val seconds = match.groupValues[2].toLong()
+                val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                TimedLyricLine((minutes * 60 + seconds) * 1000 + fraction, text)
+            }
+        }
+    }.sortedBy { it.timeMs }.toList()
 }
