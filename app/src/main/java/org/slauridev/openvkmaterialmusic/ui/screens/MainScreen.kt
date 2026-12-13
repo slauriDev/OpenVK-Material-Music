@@ -5720,18 +5720,39 @@ private fun FullScreenPlayer(
 
             item {
                 if (showLyricsSheet) {
-                    LyricsSearchPanel(
-                        trackTitle = title,
-                        artist = artist,
-                        album = metadata.albumTitle?.toString(),
-                        durationSeconds = (duration / 1000L).toInt(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(72.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        TrackCover(
+                            imageUrl = metadata.artworkUri?.toString(),
+                            size = 64.dp,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = artist,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 } else {
                     BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 0.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
                         val coverSwipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
@@ -5762,7 +5783,7 @@ private fun FullScreenPlayer(
                 }
             }
 
-            item {
+            if (!showLyricsSheet) item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -5848,6 +5869,17 @@ private fun FullScreenPlayer(
                         }
                     }
                 }
+            }
+
+            if (showLyricsSheet) item {
+                LyricsSearchPanel(
+                    trackTitle = title,
+                    artist = artist,
+                    album = metadata.albumTitle?.toString(),
+                    durationSeconds = (duration / 1000L).toInt(),
+                    contentHeight = coverSize,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             item {
