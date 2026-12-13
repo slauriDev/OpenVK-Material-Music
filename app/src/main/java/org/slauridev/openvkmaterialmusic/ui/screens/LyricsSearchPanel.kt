@@ -1,7 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import android.util.Xml
-import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsRepository
 import org.slauridev.openvkmaterialmusic.lyrics.LyricsSearchResult
 import org.xmlpull.v1.XmlPullParser
@@ -50,6 +51,7 @@ internal fun LyricsSearchPanel(
     artist: String,
     album: String?,
     durationSeconds: Int,
+    contentHeight: Dp,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -66,9 +68,8 @@ internal fun LyricsSearchPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(340.dp)
-            .background(colors.surfaceContainerLow, RoundedCornerShape(28.dp))
-            .padding(16.dp)
+            .height(contentHeight)
+            .padding(top = 8.dp)
     ) {
         if (selected == null) {
             Row(
@@ -198,7 +199,8 @@ internal fun LyricsSearchPanel(
                 Text(
                     text = lyricsText(current),
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                    lineHeight = MaterialTheme.typography.headlineSmall.lineHeight * 1.18f
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
