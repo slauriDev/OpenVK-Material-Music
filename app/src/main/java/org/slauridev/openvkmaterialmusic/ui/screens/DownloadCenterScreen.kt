@@ -1,0 +1,418 @@
+package org.slauridev.openvkmaterialmusic.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import org.slauridev.openvkmaterialmusic.data.DownloadManager
+import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
+import org.slauridev.openvkmaterialmusic.data.DownloadQueueItem
+import org.slauridev.openvkmaterialmusic.data.DownloadStatus
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadCenterScreen(
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val manager = remember(context) { DownloadManager.get(context) }
+
+    val queue by manager.queue.collectAsState()
+    val history by manager.history.collectAsState()
+
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    BackHandler(onBack = onBack)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Скачивания") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад"
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Очередь (${queue.size})") }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("Загружено (${history.size})") }
+                )
+            }
+
+            when (selectedTab) {
+                0 -> DownloadQueueContent(
+                    queue = queue,
+                    onPause = manager::pause,
+                    onResume = manager::resume,
+                    onCancel = manager::cancel,
+                    onRetry = manager::retry
+                )
+
+                1 -> DownloadHistoryContent(
+                    history = history,
+                    onDelete = manager::deleteDownloaded
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadQueueContent(
+    queue: List<DownloadQueueItem>,
+    onPause: (String) -> Unit,
+    onResume: (String) -> Unit,
+    onCancel: (String) -> Unit,
+    onRetry: (String) -> Unit
+) {
+    if (queue.isEmpty()) {
+        EmptyDownloadsMessage(
+            icon = Icons.Default.Download,
+            title = "Очередь пуста",
+            description = "Добавленные для скачивания треки появятся здесь"
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(queue, key = { it.key }) { item ->
+            DownloadQueueRow(
+                item = item,
+                onPause = { onPause(item.key) },
+                onResume = { onResume(item.key) },
+                onCancel = { onCancel(item.key) },
+                onRetry = { onRetry(item.key) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadQueueRow(
+    item: DownloadQueueItem,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainer
+    ) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AsyncImage(
+                    model = item.track.coverUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                )
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.track.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        item.track.artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        when (item.status) {
+                            DownloadStatus.QUEUED -> "В ожидании"
+                            DownloadStatus.DOWNLOADING -> "Загрузка"
+                            DownloadStatus.PAUSED -> "Приостановлено"
+                            DownloadStatus.FAILED -> item.error ?: "Ошибка загрузки"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (item.status == DownloadStatus.FAILED) {
+                            colors.error
+                        } else {
+                            colors.onSurfaceVariant
+                        }
+                    )
+                }
+
+                when (item.status) {
+                    DownloadStatus.DOWNLOADING -> {
+                        IconButton(onClick = onPause) {
+                            Icon(Icons.Default.Pause, contentDescription = "Пауза")
+                        }
+                    }
+
+                    DownloadStatus.QUEUED,
+                    DownloadStatus.PAUSED -> {
+                        IconButton(
+                            onClick = onResume,
+                            enabled = item.status == DownloadStatus.PAUSED
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Продолжить")
+                        }
+                    }
+
+                    DownloadStatus.FAILED -> {
+                        IconButton(onClick = onRetry) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Повторить")
+                        }
+                    }
+                }
+
+                IconButton(onClick = onCancel) {
+                    Icon(Icons.Default.Close, contentDescription = "Убрать из очереди")
+                }
+            }
+
+            when (item.status) {
+                DownloadStatus.DOWNLOADING -> {
+                    LinearWavyProgressIndicator(
+                        progress = { item.progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        if (item.totalBytes > 0L) {
+                            "${formatDownloadSize(item.downloadedBytes)} / ${formatDownloadSize(item.totalBytes)}"
+                        } else {
+                            formatDownloadSize(item.downloadedBytes)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+
+                DownloadStatus.QUEUED -> {
+                    IndeterminateLinearWavyProgressIndicator(
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                else -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadHistoryContent(
+    history: List<DownloadHistoryEntry>,
+    onDelete: (DownloadHistoryEntry) -> Unit
+) {
+    if (history.isEmpty()) {
+        EmptyDownloadsMessage(
+            icon = Icons.Default.Download,
+            title = "Пока ничего нет",
+            description = "Успешно загруженные треки появятся здесь"
+        )
+        return
+    }
+
+    val zone = remember { ZoneId.systemDefault() }
+    val today = LocalDate.now(zone)
+    val yesterday = today.minusDays(1)
+
+    val grouped = remember(history, today) {
+        history.sortedByDescending { it.downloadedAt }
+            .groupBy {
+                Instant.ofEpochMilli(it.downloadedAt)
+                    .atZone(zone)
+                    .toLocalDate()
+            }
+            .toList()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        grouped.forEach { (date, entries) ->
+            item(key = "date_$date") {
+                Text(
+                    when (date) {
+                        today -> "Сегодня"
+                        yesterday -> "Вчера"
+                        else -> date.format(
+                            DateTimeFormatter.ofPattern("d MMMM", Locale("ru"))
+                        )
+                    },
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            items(entries, key = { it.key }) { entry ->
+                DownloadHistoryRow(
+                    entry = entry,
+                    onDelete = { onDelete(entry) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadHistoryRow(
+    entry: DownloadHistoryEntry,
+    onDelete: () -> Unit
+) {
+    val time = remember(entry.downloadedAt) {
+        Instant.ofEpochMilli(entry.downloadedAt)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("HH:mm"))
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            AsyncImage(
+                model = entry.coverUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    entry.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    entry.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "$time · ${formatDownloadSize(entry.fileSize)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Default.DeleteOutline,
+                    contentDescription = "Удалить загрузку",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyDownloadsMessage(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(52.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun formatDownloadSize(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes Б"
+
+    val kb = bytes / 1024.0
+    if (kb < 1024.0) return "%.1f КБ".format(Locale.ROOT, kb)
+
+    val mb = kb / 1024.0
+    if (mb < 1024.0) return "%.1f МБ".format(Locale.ROOT, mb)
+
+    return "%.2f ГБ".format(Locale.ROOT, mb / 1024.0)
+}
