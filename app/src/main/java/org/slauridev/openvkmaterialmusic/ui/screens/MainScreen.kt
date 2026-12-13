@@ -5540,6 +5540,170 @@ private fun LibraryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun TrackActionsBottomSheet(
+    track: OpenVkAudio,
+    isSavedAudio: Boolean,
+    favoriteUpdateInProgress: Boolean,
+    onDismiss: () -> Unit,
+    onPlay: () -> Unit,
+    onToggleSavedAudio: () -> Unit,
+    onOpenAlbum: () -> Unit,
+    onOpenArtist: () -> Unit,
+    onDeleteLyrics: () -> Unit
+) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val trackKey = "${track.ownerId}_${track.id}"
+    val lyricsPreferences = remember(context) {
+        context.getSharedPreferences("lyrics_cache", android.content.Context.MODE_PRIVATE)
+    }
+    val hasSelectedLyrics = remember(trackKey) {
+        lyricsPreferences.contains("selected_$trackKey")
+    }
+    val actionShape = RoundedCornerShape(18.dp)
+
+    @Composable
+    fun TrackAction(
+        icon: androidx.compose.ui.graphics.vector.ImageVector,
+        label: String,
+        modifier: Modifier = Modifier,
+        enabled: Boolean = true,
+        onClick: () -> Unit
+    ) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.fillMaxWidth().height(76.dp),
+            shape = actionShape,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface
+        ) {
+            Column(
+                Modifier.fillMaxSize().padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(23.dp))
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceContainerLow,
+        contentColor = colors.onSurface
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TrackCover(
+                    imageUrl = track.coverUrl,
+                    size = 64.dp,
+                    shape = RoundedCornerShape(16.dp)
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        track.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        track.artist.ifBlank { "Неизвестный исполнитель" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    track.albumTitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести", modifier = Modifier.weight(1f), onClick = onPlay)
+                TrackAction(
+                    if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    if (isSavedAudio) "В аудиозаписях" else "Добавить в аудиозаписи",
+                    modifier = Modifier.weight(1f),
+                    enabled = !favoriteUpdateInProgress
+                ) {
+                    onToggleSavedAudio()
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TrackAction(
+                    Icons.Default.MusicNote,
+                    "Альбом",
+                    modifier = Modifier.weight(1f),
+                    enabled = track.albumId != null && !track.albumTitle.isNullOrBlank(),
+                    onClick = onOpenAlbum
+                )
+                TrackAction(
+                    Icons.Default.Person,
+                    "Автор",
+                    modifier = Modifier.weight(1f),
+                    enabled = track.artist.isNotBlank(),
+                    onClick = onOpenArtist
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f)) {
+                    Toast.makeText(context, "Скачивание появится позже", Toast.LENGTH_SHORT).show()
+                }
+                TrackAction(Icons.Default.MusicNote, "Сохранить как…", modifier = Modifier.weight(1f)) {
+                    Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
+                }
+                TrackAction(Icons.Default.MoreHoriz, "Поделиться", modifier = Modifier.weight(1f)) {
+                    Toast.makeText(context, "Поделиться треком можно будет позже", Toast.LENGTH_SHORT).show()
+                }
+            }
+            if (hasSelectedLyrics) {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                Surface(
+                    onClick = {
+                        onDeleteLyrics()
+                        Toast.makeText(context, "Выбранный текст удалён", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.errorContainer.copy(alpha = 0.55f),
+                    contentColor = colors.onErrorContainer
+                ) {
+                    Row(
+                        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Удалить выбранный текст")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun FullScreenPlayer(
     controller: MediaController,
     settings: PlayerSettings = PlayerSettings(),
