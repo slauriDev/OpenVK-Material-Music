@@ -330,7 +330,6 @@ internal fun LyricsSearchPanel(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(vertical = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
                                 item(key = "ttml_top_space") {
