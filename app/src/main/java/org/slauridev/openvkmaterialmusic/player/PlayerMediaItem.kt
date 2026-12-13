@@ -2,6 +2,7 @@
 package org.slauridev.openvkmaterialmusic.player
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
@@ -26,6 +27,11 @@ fun OpenVkAudio.toMediaItem(): MediaItem? {
         .setAlbumTitle(albumTitle)
         .setArtworkUri(
             coverUrl?.let { Uri.parse(it) }
+        )
+        .setExtras(
+            Bundle().apply {
+                putLong("album_id", albumId ?: -1L)
+            }
         )
         .build()
 
