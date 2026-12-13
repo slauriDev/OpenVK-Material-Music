@@ -5879,7 +5879,7 @@ private fun FullScreenPlayer(
                         }
                         Surface(
                             onClick = { showTrackActionsSheet = true },
-                            modifier = Modifier.size(44.dp).align(Alignment.CenterEnd).padding(end = 54.dp),
+                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 54.dp).size(44.dp),
                             shape = RoundedCornerShape(14.dp),
                             color = Color.Transparent,
                             contentColor = colors.onSurfaceVariant
@@ -6278,13 +6278,14 @@ private fun FullScreenPlayer(
                         fun TrackAction(
                             icon: androidx.compose.ui.graphics.vector.ImageVector,
                             label: String,
+                            modifier: Modifier = Modifier,
                             enabled: Boolean = true,
                             onClick: () -> Unit
                         ) {
                             Surface(
                                 onClick = onClick,
                                 enabled = enabled,
-                                modifier = Modifier.weight(1f).height(76.dp),
+                                modifier = modifier.fillMaxWidth().height(76.dp),
                                 shape = actionShape,
                                 color = colors.surfaceContainerHigh,
                                 contentColor = colors.onSurface
@@ -6301,7 +6302,7 @@ private fun FullScreenPlayer(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести") {
+                            TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести", modifier = Modifier.weight(1f)) {
                                 controller.seekToDefaultPosition()
                                 controller.play()
                                 showTrackActionsSheet = false
@@ -6309,6 +6310,7 @@ private fun FullScreenPlayer(
                             TrackAction(
                                 if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 if (isSavedAudio) "В аудиозаписях" else "Добавить в аудиозаписи",
+                                modifier = Modifier.weight(1f),
                                 enabled = !favoriteUpdateInProgress && currentOwnerId != null &&
                                     currentAudioId != null && !accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()
                             ) {
@@ -6333,23 +6335,23 @@ private fun FullScreenPlayer(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.MusicNote, "Альбом") {
+                            TrackAction(Icons.Default.MusicNote, "Альбом", modifier = Modifier.weight(1f)) {
                                 Toast.makeText(context, "Переход к альбому добавим следующим этапом", Toast.LENGTH_SHORT).show()
                                 showTrackActionsSheet = false
                             }
-                            TrackAction(Icons.Default.Person, "Автор") {
+                            TrackAction(Icons.Default.Person, "Автор", modifier = Modifier.weight(1f)) {
                                 Toast.makeText(context, "Переход к автору добавим следующим этапом", Toast.LENGTH_SHORT).show()
                                 showTrackActionsSheet = false
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TrackAction(Icons.Default.Download, "Скачать трек") {
+                            TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f)) {
                                 Toast.makeText(context, "Скачивание появится позже", Toast.LENGTH_SHORT).show()
                             }
-                            TrackAction(Icons.Default.MusicNote, "Сохранить как…") {
+                            TrackAction(Icons.Default.MusicNote, "Сохранить как…", modifier = Modifier.weight(1f)) {
                                 Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
                             }
-                            TrackAction(Icons.Default.MoreHoriz, "Поделиться") {
+                            TrackAction(Icons.Default.MoreHoriz, "Поделиться", modifier = Modifier.weight(1f)) {
                                 Toast.makeText(context, "Поделиться треком можно будет позже", Toast.LENGTH_SHORT).show()
                             }
                         }
