@@ -41,17 +41,43 @@ class LyricsRepository {
     ): Result<List<LyricsSearchResult>> = withContext(Dispatchers.IO) {
         runCatching {
             coroutineScope {
-                val lrclib = async { searchLrcLib(query) }
+                val lrclib = async {
+                    try {
+                        Result.success(searchLrcLib(query))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                }
                 val betterLyrics = async {
-                    searchBetterLyrics(
-                        title = trackTitle,
-                        artist = artist,
-                        album = album.orEmpty(),
-                        durationSeconds = durationSeconds
-                    )
+                    try {
+                        Result.success(
+                            searchBetterLyrics(
+                                title = trackTitle,
+                                artist = artist,
+                                album = album.orEmpty(),
+                                durationSeconds = durationSeconds
+                            )
+                        )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
                 }
 
-                (lrclib.await() + listOfNotNull(betterLyrics.await()))
+                val lrclibResult = lrclib.await()
+                val betterLyricsResult = betterLyrics.await()
+
+                if (lrclibResult.isFailure && betterLyricsResult.isFailure) {
+                    throw lrclibResult.exceptionOrNull()
+                        ?: betterLyricsResult.exceptionOrNull()
+                        ?: IllegalStateException("Не удалось выполнить поиск текстов")
+                }
+
+                (lrclibResult.getOrDefault(emptyList()) +
+                    listOfNotNull(betterLyricsResult.getOrNull()))
                     .distinctBy { "${it.source}:${it.id}" }
             }
         }
