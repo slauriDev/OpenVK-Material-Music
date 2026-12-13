@@ -96,7 +96,9 @@ internal fun LyricsSearchPanel(
                         source = json.getString("source"),
                         plainLyrics = json.optString("plainLyrics").takeIf { it.isNotBlank() },
                         syncedLyrics = json.optString("syncedLyrics").takeIf { it.isNotBlank() },
-                        ttmlLyrics = json.optString("ttmlLyrics").takeIf { it.isNotBlank() }
+                        ttmlLyrics = json.optString("ttmlLyrics").takeIf { it.isNotBlank() },
+                        lrcmuxJson = json.optString("lrcmuxJson").takeIf { it.isNotBlank() },
+                        syncLevel = json.optString("syncLevel").takeIf { it.isNotBlank() }
                     )
                 }
             }.getOrNull()
@@ -202,6 +204,8 @@ internal fun LyricsSearchPanel(
                                             put("plainLyrics", result.plainLyrics)
                                             put("syncedLyrics", result.syncedLyrics)
                                             put("ttmlLyrics", result.ttmlLyrics)
+                                            put("lrcmuxJson", result.lrcmuxJson)
+                                            put("syncLevel", result.syncLevel)
                                         }
                                         preferences.edit().putString(cacheKey, cached.toString()).apply()
                                     }
@@ -240,6 +244,11 @@ internal fun LyricsSearchPanel(
             }
         } else {
             val current = selected!!
+            val muxLines = remember(current.id, current.lrcmuxJson) {
+                if (current.syncLevel == "word" || current.syncLevel == "line") {
+                    current.lrcmuxJson?.let(::parseLrcMuxLines).orEmpty()
+                } else emptyList()
+            }
             val enhancedLines = remember(current.id, current.ttmlLyrics) {
                 current.ttmlLyrics?.let(::parseEnhancedTtml).orEmpty()
             }
@@ -249,6 +258,49 @@ internal fun LyricsSearchPanel(
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when {
+                        muxLines.isNotEmpty() -> {
+                            val activeIndex = muxLines.indexOfLast { it.startMs <= positionMs }
+                            val listState = rememberLazyListState()
+                            LaunchedEffect(activeIndex) {
+                                if (activeIndex >= 0) listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+                            }
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(muxLines.size) { index ->
+                                    val line = muxLines[index]
+                                    val active = index == activeIndex
+                                    val textSize by animateFloatAsState(
+                                        targetValue = if (active) 30f else 25f,
+                                        animationSpec = tween(280),
+                                        label = "mux_lyric_size"
+                                    )
+                                    val content = if (line.words.isNotEmpty()) {
+                                        buildMuxWordLine(line, positionMs, colors.primary, colors.onSurface.copy(alpha = 0.62f))
+                                    } else {
+                                        val nextStart = muxLines.getOrNull(index + 1)?.startMs ?: (line.startMs + 5000L)
+                                        val progress = when {
+                                            index < activeIndex -> 1f
+                                            active && nextStart > line.startMs -> ((positionMs - line.startMs).toFloat() / (nextStart - line.startMs).toFloat()).coerceIn(0f, 1f)
+                                            else -> 0f
+                                        }
+                                        buildVerticalHighlight(line.text, progress, colors.primary, colors.onSurface.copy(alpha = 0.62f))
+                                    }
+                                    Text(
+                                        text = content,
+                                        modifier = Modifier.fillMaxWidth().clickable { onSeekTo(line.startMs) }.padding(vertical = 3.dp),
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = textSize.sp,
+                                            lineHeight = (textSize * 1.16f).sp
+                                        )
+                                    )
+                                }
+                            }
+                        }
                         enhancedLines.isNotEmpty() -> {
                             val activeIndex = enhancedLines.indexOfLast {
                                 it.startMs <= positionMs
@@ -453,21 +505,32 @@ private fun parseEnhancedTtml(value: String): List<EnhancedLyricLine> = runCatch
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
     parser.setInput(value.reader())
     val lines = mutableListOf<EnhancedLyricLine>()
+    var inLine = false
     var lineStart = 0L
     var lineEnd = 0L
+    var lineText = StringBuilder()
     var words = mutableListOf<EnhancedLyricWord>()
-    var wordStart: Long? = null
-    var wordEnd = 0L
-    var wordText = StringBuilder()
-    var inLine = false
+    var activeWordStart: Long? = null
+    var activeWordEnd = 0L
+    var activeWordText = StringBuilder()
+
+    fun attribute(localName: String): String? {
+        for (index in 0 until parser.attributeCount) {
+            if (parser.getAttributeName(index).substringAfter(':') == localName) {
+                return parser.getAttributeValue(index)
+            }
+        }
+        return null
+    }
 
     fun finishWord() {
-        val start = wordStart
-        if (start != null && wordText.isNotEmpty()) {
-            words += EnhancedLyricWord(wordText.toString(), start, wordEnd.coerceAtLeast(start))
+        val start = activeWordStart
+        val text = activeWordText.toString()
+        if (start != null && text.isNotBlank()) {
+            words += EnhancedLyricWord(text, start, activeWordEnd.coerceAtLeast(start))
         }
-        wordStart = null
-        wordText = StringBuilder()
+        activeWordStart = null
+        activeWordText = StringBuilder()
     }
 
     var event = parser.eventType
@@ -476,34 +539,58 @@ private fun parseEnhancedTtml(value: String): List<EnhancedLyricLine> = runCatch
             XmlPullParser.START_TAG -> when (parser.name.substringAfter(':')) {
                 "p" -> {
                     inLine = true
+                    lineText = StringBuilder()
                     words = mutableListOf()
-                    lineStart = parseTtmlTime(parser.getAttributeValue(null, "begin")) ?: 0L
-                    lineEnd = parseTtmlTime(parser.getAttributeValue(null, "end")) ?: lineStart
+                    lineStart = parseTtmlTime(attribute("begin")) ?: 0L
+                    val explicitEnd = parseTtmlTime(attribute("end"))
+                    val duration = parseTtmlTime(attribute("dur"))
+                    lineEnd = explicitEnd ?: if (duration != null) lineStart + duration else lineStart
                 }
                 "span" -> {
-                    val begin = parseTtmlTime(parser.getAttributeValue(null, "begin"))
+                    val begin = parseTtmlTime(attribute("begin"))
                     if (begin != null) {
                         finishWord()
-                        wordStart = begin
-                        wordEnd = parseTtmlTime(parser.getAttributeValue(null, "end")) ?: begin
+                        activeWordStart = begin
+                        activeWordEnd = parseTtmlTime(attribute("end"))
+                            ?: parseTtmlTime(attribute("dur"))?.let { begin + it }
+                            ?: begin
                     }
                 }
             }
             XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (inLine) {
-                if (wordStart != null) wordText.append(parser.text)
-                else if (words.isNotEmpty()) {
-                    val last = words.removeAt(words.lastIndex)
-                    words += last.copy(text = last.text + parser.text)
-                }
+                lineText.append(parser.text)
+                if (activeWordStart != null) activeWordText.append(parser.text)
             }
             XmlPullParser.END_TAG -> when (parser.name.substringAfter(':')) {
                 "span" -> finishWord()
                 "p" -> {
                     finishWord()
-                    if (words.isNotEmpty()) {
-                        val start = if (lineStart > 0L) lineStart else words.first().startMs
-                        val end = if (lineEnd > start) lineEnd else words.last().endMs
-                        lines += EnhancedLyricLine(start, end, words.toList())
+                    val fullText = lineText.toString().replace(Regex("\\s+"), " ").trim()
+                    if (fullText.isNotBlank()) {
+                        if (words.isEmpty()) {
+                            if (lineEnd <= lineStart) {
+                                lines += EnhancedLyricLine(lineStart, lineStart, listOf(
+                                    EnhancedLyricWord(fullText, lineStart, lineStart)
+                                ))
+                            } else {
+                                lines += EnhancedLyricLine(lineStart, lineEnd, listOf(
+                                    EnhancedLyricWord(fullText, lineStart, lineEnd)
+                                ))
+                            }
+                        } else {
+                            val timedText = words.joinToString("") { it.text }.replace(Regex("\\s+"), " ").trim()
+                            if (timedText.isBlank()) {
+                                lines += EnhancedLyricLine(lineStart, lineEnd, listOf(
+                                    EnhancedLyricWord(fullText, lineStart, lineEnd)
+                                ))
+                            } else {
+                                lines += EnhancedLyricLine(
+                                    if (lineStart > 0L) lineStart else words.first().startMs,
+                                    if (lineEnd > lineStart) lineEnd else words.last().endMs,
+                                    words.toList()
+                                )
+                            }
+                        }
                     }
                     inLine = false
                 }
@@ -516,7 +603,20 @@ private fun parseEnhancedTtml(value: String): List<EnhancedLyricLine> = runCatch
 
 private fun parseTtmlTime(value: String?): Long? {
     if (value.isNullOrBlank()) return null
-    val parts = value.trim().split(':')
+    val time = value.trim().lowercase()
+    val offsetMatch = Regex("^([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(h|m|s|ms)$").matchEntire(time)
+    if (offsetMatch != null) {
+        val amount = offsetMatch.groupValues[1].toDoubleOrNull() ?: return null
+        val multiplier = when (offsetMatch.groupValues[2]) {
+            "h" -> 3_600_000.0
+            "m" -> 60_000.0
+            "s" -> 1_000.0
+            "ms" -> 1.0
+            else -> return null
+        }
+        return (amount * multiplier).toLong().coerceAtLeast(0L)
+    }
+    val parts = time.split(':')
     val values = parts.map { it.toDoubleOrNull() ?: return null }
     val seconds = when (values.size) {
         3 -> values[0] * 3600.0 + values[1] * 60.0 + values[2]
@@ -525,6 +625,70 @@ private fun parseTtmlTime(value: String?): Long? {
         else -> return null
     }
     return (seconds * 1000.0).toLong().coerceAtLeast(0L)
+}
+
+private data class MuxLyricLine(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val words: List<EnhancedLyricWord>
+)
+
+private fun parseLrcMuxLines(value: String): List<MuxLyricLine> = runCatching {
+    val json = JSONObject(value)
+    val array = json.optJSONArray("lines") ?: return@runCatching emptyList()
+    buildList {
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val text = item.optString("text").trim()
+            if (text.isBlank()) continue
+            val wordsJson = item.optJSONArray("words")
+            val words = buildList {
+                if (wordsJson != null) {
+                    for (wordIndex in 0 until wordsJson.length()) {
+                        val word = wordsJson.optJSONObject(wordIndex) ?: continue
+                        val wordText = word.optString("text")
+                        if (wordText.isNotBlank()) {
+                            add(
+                                EnhancedLyricWord(
+                                    wordText,
+                                    word.optLong("start").coerceAtLeast(0L),
+                                    word.optLong("end").coerceAtLeast(word.optLong("start"))
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            add(
+                MuxLyricLine(
+                    startMs = item.optLong("start").coerceAtLeast(0L),
+                    endMs = item.optLong("end").coerceAtLeast(item.optLong("start")),
+                    text = text,
+                    words = words
+                )
+            )
+        }
+    }.sortedBy { it.startMs }
+}.getOrDefault(emptyList())
+
+private fun buildMuxWordLine(
+    line: MuxLyricLine,
+    positionMs: Long,
+    activeColor: Color,
+    inactiveColor: Color
+) = buildAnnotatedString {
+    line.words.forEach { word ->
+        val progress = when {
+            positionMs <= word.startMs -> 0f
+            positionMs >= word.endMs -> 1f
+            word.endMs <= word.startMs -> 1f
+            else -> ((positionMs - word.startMs).toFloat() / (word.endMs - word.startMs).toFloat()).coerceIn(0f, 1f)
+        }
+        withStyle(SpanStyle(brush = verticalProgressBrush(progress, activeColor, inactiveColor))) {
+            append(word.text)
+        }
+    }
 }
 
 private fun buildEnhancedLine(
