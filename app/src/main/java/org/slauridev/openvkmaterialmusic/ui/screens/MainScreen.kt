@@ -5526,7 +5526,7 @@ private fun FullScreenPlayer(
                 currentPosition = controller.currentPosition.coerceAtLeast(0L)
                 duration = controller.duration.takeIf { it > 0L } ?: 0L
             }
-            delay(if (isPlaying) 300L else 900L)
+            delay(if (isPlaying && showLyricsSheet) 50L else if (isPlaying) 300L else 900L)
         }
     }
 
@@ -5726,81 +5726,92 @@ private fun FullScreenPlayer(
             }
 
             item {
-                AnimatedContent(
-                    targetState = showLyricsSheet,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(420)) +
-                            slideInVertically(animationSpec = tween(420)) { it / 7 } +
-                            scaleIn(initialScale = 0.94f, animationSpec = tween(420))) togetherWith
-                            (fadeOut(animationSpec = tween(260)) +
-                                slideOutVertically(animationSpec = tween(260)) { -it / 10 } +
-                                scaleOut(targetScale = 0.94f, animationSpec = tween(260)))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = "player_cover_lyrics_transition"
-                ) { lyricsMode ->
-                if (lyricsMode) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(72.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        TrackCover(
-                            imageUrl = metadata.artworkUri?.toString(),
-                            size = 64.dp,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = artist,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val coverTargetSize = if (showLyricsSheet) 64.dp else coverSize
+                    val coverAnimatedSize by animateDpAsState(
+                        targetValue = coverTargetSize,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "player_cover_size"
+                    )
+                    val coverAnimatedX by animateDpAsState(
+                        targetValue = if (showLyricsSheet) 0.dp else (maxWidth - coverSize) / 2,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "player_cover_x"
+                    )
+                    val coverAnimatedHeight by animateDpAsState(
+                        targetValue = if (showLyricsSheet) 72.dp else coverSize,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "player_cover_container_height"
+                    )
+                    val coverSwipeThreshold = with(density) { 56.dp.toPx() }
+                    val coverSwipeModifier = if (!showLyricsSheet && settings.swipeCoverToChangeTrack) {
+                        Modifier.pointerInput(controller, coverSwipeThreshold) {
+                            var dragDistance = 0f
+                            detectHorizontalDragGestures(
+                                onHorizontalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDistance += dragAmount
+                                },
+                                onDragEnd = {
+                                    if (dragDistance <= -coverSwipeThreshold) controller.seekToNextMediaItem()
+                                    if (dragDistance >= coverSwipeThreshold) controller.seekToPreviousMediaItem()
+                                    dragDistance = 0f
+                                },
+                                onDragCancel = { dragDistance = 0f }
                             )
                         }
-                    }
-                } else {
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
+                    } else Modifier
+
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(coverAnimatedHeight)
                     ) {
-                        val coverSwipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
-                        val coverSwipeModifier = if (settings.swipeCoverToChangeTrack) {
-                            Modifier.pointerInput(controller, coverSwipeThreshold) {
-                                var dragDistance = 0f
-                                detectHorizontalDragGestures(
-                                    onHorizontalDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragDistance += dragAmount
-                                    },
-                                    onDragEnd = {
-                                        if (dragDistance <= -coverSwipeThreshold) controller.seekToNextMediaItem()
-                                        if (dragDistance >= coverSwipeThreshold) controller.seekToPreviousMediaItem()
-                                        dragDistance = 0f
-                                    },
-                                    onDragCancel = { dragDistance = 0f }
-                                )
-                            }
-                        } else Modifier
                         TrackCover(
                             imageUrl = metadata.artworkUri?.toString(),
-                            size = minOf(maxWidth - 24.dp, coverSize),
-                            shape = RoundedCornerShape(48.dp),
-                            modifier = coverSwipeModifier
+                            size = coverAnimatedSize,
+                            shape = RoundedCornerShape(if (showLyricsSheet) 14.dp else 48.dp),
+                            modifier = Modifier.offset(x = coverAnimatedX).then(coverSwipeModifier)
                         )
+                        AnimatedVisibility(
+                            visible = showLyricsSheet,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 78.dp, top = 2.dp),
+                            enter = fadeIn(tween(260)) + slideInHorizontally(tween(320)) { -it / 5 },
+                            exit = fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 5 }
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = artist,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
-                }
                 }
             }
 
