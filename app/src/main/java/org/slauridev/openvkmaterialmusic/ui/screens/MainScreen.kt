@@ -5,6 +5,7 @@
 
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -290,6 +291,7 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
+    var showDownloadCenter by rememberSaveable { mutableStateOf(false) }
     var userProfile by remember {
     mutableStateOf<OpenVkUser?>(null)
 }
@@ -342,8 +344,23 @@ fun MainScreen(
         }
     }
 
+    fun enqueueTrackDownload(track: OpenVkAudio) {
+        val host = instanceUrl
+        if (host.isNullOrBlank()) {
+            Toast.makeText(context, "Не удалось определить сервер OpenVK", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val added = DownloadManager.get(context).enqueue(track, host)
+        Toast.makeText(
+            context,
+            if (added) "Трек добавлен в очередь загрузки" else "Трек уже загружается, загружен или недоступен",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
     BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
+    BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
 
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
 
@@ -727,6 +744,7 @@ fun MainScreen(
                             lyricsCloseRevision = lyricsCloseRevision,
                             onToggleSavedAudio = { track -> toggleSavedAudio(track) },
                             onTrackMenu = { selectedTrackForActions = it },
+                            onDownloadTrack = { track -> enqueueTrackDownload(track) },
                             onClose = {
                                 showFullPlayer = false
                             }
@@ -750,6 +768,10 @@ fun MainScreen(
                             selectedTrackForActions = null
                         },
                         onToggleSavedAudio = { toggleSavedAudio(track) },
+                        onDownloadTrack = {
+                            enqueueTrackDownload(track)
+                            selectedTrackForActions = null
+                        },
                         onOpenAlbum = {
                             val albumId = track.albumId
                             val albumTitle = track.albumTitle?.takeIf { it.isNotBlank() }
@@ -828,6 +850,10 @@ fun MainScreen(
                             showProfileSheet = false
                             showAppearanceSettings = true
                         },
+                        onDownloads = {
+                            showProfileSheet = false
+                            showDownloadCenter = true
+                        },
                         onLogout = onLogout,
                         onAddAccount = {
                             showProfileSheet = false
@@ -839,6 +865,10 @@ fun MainScreen(
                         }
                     )
                 }
+
+        if (showDownloadCenter) {
+            DownloadCenterScreen(onBack = { showDownloadCenter = false })
+        }
 
         // Draw above the Scaffold so snow also crosses the top and bottom bars.
         if (appearanceSettings.snowfallEnabled) {
@@ -1084,6 +1114,7 @@ private fun ProfileBottomSheet(
     onDismiss: () -> Unit,
     onPlayerSettings: () -> Unit,
     onAppearanceSettings: () -> Unit,
+    onDownloads: () -> Unit,
     onLogout: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
@@ -1312,7 +1343,7 @@ private fun ProfileBottomSheet(
             ) {
                 // Левая кнопка: Скачивания
                 Surface(
-                    onClick = { /* Открыть скачивания */ },
+                    onClick = onDownloads,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -5548,6 +5579,7 @@ private fun TrackActionsBottomSheet(
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
     onToggleSavedAudio: () -> Unit,
+    onDownloadTrack: () -> Unit,
     onOpenAlbum: () -> Unit,
     onOpenArtist: () -> Unit,
     onDeleteLyrics: () -> Unit
@@ -5666,9 +5698,7 @@ private fun TrackActionsBottomSheet(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f)) {
-                    Toast.makeText(context, "Скачивание появится позже", Toast.LENGTH_SHORT).show()
-                }
+                TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f), onClick = onDownloadTrack)
                 TrackAction(Icons.Default.MusicNote, "Сохранить как…", modifier = Modifier.weight(1f)) {
                     Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
                 }
@@ -5713,6 +5743,7 @@ private fun FullScreenPlayer(
     lyricsCloseRevision: Int,
     onToggleSavedAudio: (OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit,
+    onDownloadTrack: (OpenVkAudio) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -6156,20 +6187,41 @@ private fun FullScreenPlayer(
                             )
                         }
                         val favoriteShape = RoundedCornerShape(14.dp)
-                        Surface(
-                            onClick = { currentTrack?.let(onToggleSavedAudio) },
-                            modifier = Modifier.size(48.dp).align(Alignment.CenterEnd),
-                            shape = favoriteShape,
-                            color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
-                            contentColor = if (isSavedAudio) colors.primary else colors.onSurfaceVariant,
-                            enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = if (isSavedAudio) "Удалить из медиатеки" else "Добавить в медиатеку",
-                                    modifier = Modifier.size(25.dp)
-                                )
+                            Surface(
+                                onClick = { currentTrack?.let(onDownloadTrack) },
+                                modifier = Modifier.size(44.dp),
+                                shape = favoriteShape,
+                                color = Color.Transparent,
+                                contentColor = colors.onSurfaceVariant,
+                                enabled = currentTrack != null
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = "Скачать трек",
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = { currentTrack?.let(onToggleSavedAudio) },
+                                modifier = Modifier.size(48.dp),
+                                shape = favoriteShape,
+                                color = if (isSavedAudio) colors.surfaceVariant else Color.Transparent,
+                                contentColor = if (isSavedAudio) colors.primary else colors.onSurfaceVariant,
+                                enabled = !favoriteUpdateInProgress && currentOwnerId != null && currentAudioId != null
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = if (isSavedAudio) "Удалить из медиатеки" else "Добавить в медиатеку",
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
                             }
                         }
                     }
