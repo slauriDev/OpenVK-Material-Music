@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -135,6 +136,7 @@ private fun DownloadQueueContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadQueueRow(
     item: DownloadQueueItem,
@@ -243,7 +245,7 @@ private fun DownloadQueueRow(
                 }
 
                 DownloadStatus.QUEUED -> {
-                    IndeterminateLinearWavyProgressIndicator(
+                    LinearWavyProgressIndicator(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
