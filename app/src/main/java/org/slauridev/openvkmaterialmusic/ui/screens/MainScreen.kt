@@ -6,6 +6,8 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import org.slauridev.openvkmaterialmusic.data.DownloadManager
+import org.slauridev.openvkmaterialmusic.data.DownloadStorage
+import org.slauridev.openvkmaterialmusic.data.DownloadStatus
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -66,6 +68,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -300,6 +303,21 @@ fun MainScreen(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val mainScope = rememberCoroutineScope()
+    val downloadManager = remember(context) { DownloadManager.get(context) }
+    val downloadQueue by downloadManager.queue.collectAsState()
+    val downloadHistory by downloadManager.history.collectAsState()
+    val currentDownloadInstanceKey = remember(instanceUrl) {
+        instanceUrl?.takeIf { it.isNotBlank() }?.let {
+            DownloadStorage(context).instanceKey(it)
+        }
+    }
+    val downloadedAudioKeys = remember(downloadHistory, currentDownloadInstanceKey) {
+        if (currentDownloadInstanceKey == null) emptySet()
+        else downloadHistory
+            .filter { it.instanceKey == currentDownloadInstanceKey }
+            .map { "${it.ownerId}_${it.audioId}" }
+            .toSet()
+    }
     val appearanceSettings by AppearanceSettingsManager.observe(context)
         .collectAsState(initial = AppearanceSettings())
 
@@ -350,12 +368,30 @@ fun MainScreen(
             Toast.makeText(context, "Не удалось определить сервер OpenVK", Toast.LENGTH_SHORT).show()
             return
         }
-        val added = DownloadManager.get(context).enqueue(track, host)
+        val added = downloadManager.enqueue(track, host)
         Toast.makeText(
             context,
             if (added) "Трек добавлен в очередь загрузки" else "Трек уже загружается, загружен или недоступен",
             Toast.LENGTH_SHORT
         ).show()
+    }
+
+    fun deleteTrackDownload(track: OpenVkAudio) {
+        val key = downloadedAudioKeys
+            .firstOrNull { it == "${track.ownerId}_${track.id}" }
+            ?.let { downloadHistory.firstOrNull { entry ->
+                entry.instanceKey == currentDownloadInstanceKey &&
+                    entry.ownerId == track.ownerId &&
+                    entry.audioId == track.id
+            }?.key }
+
+        if (key == null) {
+            Toast.makeText(context, "Загруженный файл не найден", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        downloadManager.deleteDownloaded(key)
+        Toast.makeText(context, "Трек удалён из загрузок", Toast.LENGTH_SHORT).show()
     }
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
@@ -607,6 +643,11 @@ fun MainScreen(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
+                hasDownloads = downloadQueue.isNotEmpty(),
+                activeDownloadProgress = downloadQueue.firstOrNull {
+                    it.status == DownloadStatus.DOWNLOADING
+                }?.progress,
+                onDownloadsClick = { showDownloadCenter = true },
                 showAllTracks = showAllTracks || selectedAlbum != null || nestedPageTitle != null,
                 backTitle = nestedPageTitle ?: selectedAlbum?.title ?: "Все треки",
                 onProfileClick = {
@@ -740,11 +781,18 @@ fun MainScreen(
                             controller = controller,
                             settings = playerSettings,
                             savedAudioKeys = savedAudioKeys,
+                            downloadedAudioKeys = downloadedAudioKeys,
                             favoriteUpdateInProgress = favoriteUpdateInProgress,
                             lyricsCloseRevision = lyricsCloseRevision,
                             onToggleSavedAudio = { track -> toggleSavedAudio(track) },
                             onTrackMenu = { selectedTrackForActions = it },
-                            onDownloadTrack = { track -> enqueueTrackDownload(track) },
+                            onDownloadTrack = { track ->
+                                if ("${track.ownerId}_${track.id}" in downloadedAudioKeys) {
+                                    deleteTrackDownload(track)
+                                } else {
+                                    enqueueTrackDownload(track)
+                                }
+                            },
                             onClose = {
                                 showFullPlayer = false
                             }
@@ -756,6 +804,7 @@ fun MainScreen(
                     TrackActionsBottomSheet(
                         track = track,
                         isSavedAudio = "${track.ownerId}_${track.id}" in savedAudioKeys,
+                        isDownloaded = "${track.ownerId}_${track.id}" in downloadedAudioKeys,
                         favoriteUpdateInProgress = favoriteUpdateInProgress,
                         onDismiss = { selectedTrackForActions = null },
                         onPlay = {
@@ -769,7 +818,11 @@ fun MainScreen(
                         },
                         onToggleSavedAudio = { toggleSavedAudio(track) },
                         onDownloadTrack = {
-                            enqueueTrackDownload(track)
+                            if ("${track.ownerId}_${track.id}" in downloadedAudioKeys) {
+                                deleteTrackDownload(track)
+                            } else {
+                                enqueueTrackDownload(track)
+                            }
                             selectedTrackForActions = null
                         },
                         onOpenAlbum = {
@@ -886,6 +939,9 @@ private fun MainTopBar(
     title: String,
     fadeProgress: Float,
     avatarUrl: String? = null,
+    hasDownloads: Boolean = false,
+    activeDownloadProgress: Float? = null,
+    onDownloadsClick: () -> Unit,
     showAllTracks: Boolean = false,
     backTitle: String = "Все треки",
     onProfileClick: () -> Unit,
@@ -968,23 +1024,58 @@ private fun MainTopBar(
                 )
             }
 
-            IconButton(
-                onClick = onProfileClick,
+            Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp)
-                    .size(48.dp)
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(colors.surfaceVariant, CircleShape),
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = onDownloadsClick,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    UserAvatar(
-                        imageUrl = avatarUrl,
-                        size = 40.dp
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        if (hasDownloads) {
+                            if (activeDownloadProgress != null) {
+                                CircularWavyProgressIndicator(
+                                    progress = { activeDownloadProgress },
+                                    modifier = Modifier.size(38.dp),
+                                    color = colors.primary,
+                                    trackColor = colors.primary.copy(alpha = 0.16f)
+                                )
+                            } else {
+                                CircularWavyProgressIndicator(
+                                    modifier = Modifier.size(38.dp),
+                                    color = colors.primary,
+                                    trackColor = colors.primary.copy(alpha = 0.16f)
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "Скачивания",
+                            tint = if (hasDownloads) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onProfileClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(colors.surfaceVariant, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        UserAvatar(
+                            imageUrl = avatarUrl,
+                            size = 40.dp
+                        )
+                    }
                 }
             }
         }
@@ -5575,6 +5666,7 @@ private fun LibraryScreen(
 private fun TrackActionsBottomSheet(
     track: OpenVkAudio,
     isSavedAudio: Boolean,
+    isDownloaded: Boolean,
     favoriteUpdateInProgress: Boolean,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
@@ -5698,7 +5790,12 @@ private fun TrackActionsBottomSheet(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrackAction(Icons.Default.Download, "Скачать трек", modifier = Modifier.weight(1f), onClick = onDownloadTrack)
+                TrackAction(
+                    if (isDownloaded) Icons.Default.DeleteOutline else Icons.Default.Download,
+                    if (isDownloaded) "Удалить трек" else "Скачать трек",
+                    modifier = Modifier.weight(1f),
+                    onClick = onDownloadTrack
+                )
                 TrackAction(Icons.Default.MusicNote, "Сохранить как…", modifier = Modifier.weight(1f)) {
                     Toast.makeText(context, "Сохранение файла появится позже", Toast.LENGTH_SHORT).show()
                 }
@@ -5739,6 +5836,7 @@ private fun FullScreenPlayer(
     controller: MediaController,
     settings: PlayerSettings = PlayerSettings(),
     savedAudioKeys: Set<String>,
+    downloadedAudioKeys: Set<String>,
     favoriteUpdateInProgress: Boolean,
     lyricsCloseRevision: Int,
     onToggleSavedAudio: (OpenVkAudio) -> Unit,
@@ -6191,18 +6289,21 @@ private fun FullScreenPlayer(
                             modifier = Modifier.align(Alignment.CenterEnd),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val currentTrackDownloaded = currentTrack?.let {
+                                "${it.ownerId}_${it.id}" in downloadedAudioKeys
+                            } == true
                             Surface(
                                 onClick = { currentTrack?.let(onDownloadTrack) },
                                 modifier = Modifier.size(44.dp),
                                 shape = favoriteShape,
-                                color = Color.Transparent,
-                                contentColor = colors.onSurfaceVariant,
+                                color = if (currentTrackDownloaded) colors.errorContainer.copy(alpha = 0.35f) else Color.Transparent,
+                                contentColor = if (currentTrackDownloaded) colors.error else colors.onSurfaceVariant,
                                 enabled = currentTrack != null
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = "Скачать трек",
+                                        imageVector = if (currentTrackDownloaded) Icons.Default.DeleteOutline else Icons.Default.Download,
+                                        contentDescription = if (currentTrackDownloaded) "Удалить трек" else "Скачать трек",
                                         modifier = Modifier.size(23.dp)
                                     )
                                 }
