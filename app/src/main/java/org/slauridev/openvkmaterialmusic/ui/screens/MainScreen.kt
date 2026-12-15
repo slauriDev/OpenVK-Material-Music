@@ -643,7 +643,7 @@ fun MainScreen(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
-                hasDownloads = downloadQueue.isNotEmpty(),
+                hasDownloads = downloadQueue.isNotEmpty() || downloadHistory.isNotEmpty(),
                 activeDownloadProgress = downloadQueue.firstOrNull {
                     it.status == DownloadStatus.DOWNLOADING
                 }?.progress,
