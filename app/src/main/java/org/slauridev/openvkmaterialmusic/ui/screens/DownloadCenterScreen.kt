@@ -231,6 +231,7 @@ private fun DownloadQueueRow(
             when (item.status) {
                 DownloadStatus.DOWNLOADING -> {
                     LinearWavyProgressIndicator(
+                        progress = { item.progress },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
