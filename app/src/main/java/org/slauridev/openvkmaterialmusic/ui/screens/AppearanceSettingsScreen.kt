@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -23,10 +24,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,23 +35,27 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import coil3.compose.AsyncImage
+import org.slauridev.openvkmaterialmusic.R
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
 import kotlin.math.atan2
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private data class AccentPreset(val hex: String, val iconUrl: String, val name: String)
+private data class AccentPreset(
+    val hex: String,
+    val iconRes: Int,
+    val name: String
+)
 
 private val accentPresets = listOf(
-    AccentPreset("#1DB954", "https://img.icons8.ru/?size=100&id=11116&format=png&color=000000", "Spotify"),
-    AccentPreset("#FFEE00", "https://img.icons8.ru/?size=100&id=DGHVPGM9dSp4&format=png&color=000000", "Яндекс Музыка"),
-    AccentPreset("#FF0033", "https://img.icons8.ru/?size=100&id=Mw6P3tmWMfOB&format=png&color=000000", "YouTube Music"),
-    AccentPreset("#FA2D48", "https://img.icons8.ru/ios_filled/100/apple-music.png", "Apple Music"),
-    AccentPreset("#FF5500", "https://img.icons8.ru/?size=100&id=12499&format=png&color=000000", "SoundCloud"),
-    AccentPreset("#A238FF", "https://img.icons8.ru/?size=100&id=38293&format=png&color=000000", "Deezer"),
-    AccentPreset("#0077FF", "https://img.icons8.ru/?size=100&id=38692&format=png&color=000000", "VK Музыка")
+    AccentPreset("#1DB954", R.drawable.spotify, "Spotify"),
+    AccentPreset("#FFEE00", R.drawable.yandex_music, "Яндекс Музыка"),
+    AccentPreset("#FF0033", R.drawable.youtube_music, "YouTube Music"),
+    AccentPreset("#FA2D48", R.drawable.apple_music, "Apple Music"),
+    AccentPreset("#FF5500", R.drawable.soundcloud, "SoundCloud"),
+    AccentPreset("#A238FF", R.drawable.deezer, "Deezer"),
+    AccentPreset("#0077FF", R.drawable.vk_music, "VK Музыка")
 )
 
 @Composable
@@ -145,7 +150,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     items(accentPresets) { preset ->
                         AccentCircle(
                             color = Color(android.graphics.Color.parseColor(preset.hex)),
-                            iconUrl = preset.iconUrl,
+                            iconRes = preset.iconRes,
                             description = preset.name,
                             selected = settings.accentHex.equals(preset.hex, true),
                             enabled = !settings.materialYou,
@@ -292,20 +297,46 @@ private fun AppearanceSegmentedRow(options: List<String>, selected: String, onSe
 }
 
 @Composable
-private fun AccentCircle(color: Color, iconUrl: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun AccentCircle(
+    color: Color,
+    iconRes: Int,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(color).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(48.dp)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        AsyncImage(
-            model = iconUrl,
+        Image(
+            painter = painterResource(iconRes),
             contentDescription = description,
-            modifier = Modifier.size(27.dp).graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-            contentScale = ContentScale.Fit
+            modifier = Modifier
+                .size(27.dp)
+                .graphicsLayer {
+                    alpha = if (enabled) 1f else 0.45f
+                }
         )
+
         if (selected) {
-            Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(15.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Check, contentDescription = "Выбрано: $description", tint = Color.Black, modifier = Modifier.size(11.dp))
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(15.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Выбрано: $description",
+                    tint = Color.Black,
+                    modifier = Modifier.size(11.dp)
+                )
             }
         }
     }
