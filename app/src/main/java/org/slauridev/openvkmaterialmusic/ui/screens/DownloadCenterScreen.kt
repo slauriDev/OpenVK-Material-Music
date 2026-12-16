@@ -30,6 +30,7 @@ import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
 import org.slauridev.openvkmaterialmusic.data.DownloadQueueItem
 import org.slauridev.openvkmaterialmusic.data.DownloadStatus
+import org.slauridev.openvkmaterialmusic.data.DownloadStorage
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -322,6 +323,15 @@ private fun DownloadHistoryRow(
     entry: DownloadHistoryEntry,
     onDelete: () -> Unit
 ) {
+    val context = LocalContext.current
+    val localCover = remember(context, entry.key) {
+        DownloadStorage(context).coverFile(
+            entry.instanceKey,
+            entry.ownerId,
+            entry.audioId
+        ).takeIf { it.isFile }
+    }
+
     val time = remember(entry.downloadedAt) {
         Instant.ofEpochMilli(entry.downloadedAt)
             .atZone(ZoneId.systemDefault())
@@ -339,7 +349,7 @@ private fun DownloadHistoryRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AsyncImage(
-                model = entry.coverUrl,
+                model = localCover ?: entry.coverUrl,
                 contentDescription = null,
                 modifier = Modifier
                     .size(52.dp)
