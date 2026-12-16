@@ -61,6 +61,7 @@ class DownloadManager private constructor(context: Context) {
     )
 
     private val client = OkHttpClient.Builder()
+        .addInterceptor(OfflineNetworkInterceptor())
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .callTimeout(0, TimeUnit.MILLISECONDS)
