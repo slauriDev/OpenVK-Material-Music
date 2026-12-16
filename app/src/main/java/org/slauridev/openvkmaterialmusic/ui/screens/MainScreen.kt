@@ -272,6 +272,7 @@ fun MainScreen(
     }
     var showPlayerSettings by rememberSaveable { mutableStateOf(false) }
     var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
+    var showOfflineSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
     var selectedTrackForActions by remember { mutableStateOf<OpenVkAudio?>(null) }
     var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
@@ -396,6 +397,7 @@ fun MainScreen(
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
     BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
+    BackHandler(enabled = showOfflineSettings) { showOfflineSettings = false }
     BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
 
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
@@ -886,6 +888,17 @@ fun MainScreen(
                     )
                 }
 
+                AnimatedVisibility(
+                    visible = showOfflineSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
+                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                ) {
+                    OfflineSettingsScreen(
+                        onBack = { showOfflineSettings = false }
+                    )
+                }
+
                 if (showProfileSheet) {
                     ProfileBottomSheet(
                         userProfile = userProfile,
@@ -906,6 +919,10 @@ fun MainScreen(
                         onDownloads = {
                             showProfileSheet = false
                             showDownloadCenter = true
+                        },
+                        onDownloadSettings = {
+                            showProfileSheet = false
+                            showOfflineSettings = true
                         },
                         onLogout = onLogout,
                         onAddAccount = {
@@ -1206,6 +1223,7 @@ private fun ProfileBottomSheet(
     onPlayerSettings: () -> Unit,
     onAppearanceSettings: () -> Unit,
     onDownloads: () -> Unit,
+    onDownloadSettings: () -> Unit,
     onLogout: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (Int) -> Unit
@@ -1469,7 +1487,7 @@ private fun ProfileBottomSheet(
             
                 // Правая акцентная кнопка: Настройки скачиваний
                 Surface(
-                    onClick = { /* Открыть настройки скачиваний */ },
+                    onClick = onDownloadSettings,
                     modifier = Modifier
                         .width(68.dp)
                         .fillMaxHeight(),
