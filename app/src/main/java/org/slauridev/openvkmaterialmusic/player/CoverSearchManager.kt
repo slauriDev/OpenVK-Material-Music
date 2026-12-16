@@ -37,6 +37,7 @@ class CoverSearchManager(context: Context) {
     )
 
     private val client = OkHttpClient.Builder()
+        .addInterceptor(org.slauridev.openvkmaterialmusic.data.OfflineNetworkInterceptor())
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .callTimeout(12, TimeUnit.SECONDS)
