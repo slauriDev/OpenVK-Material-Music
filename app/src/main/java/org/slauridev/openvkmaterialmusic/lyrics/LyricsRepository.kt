@@ -36,6 +36,7 @@ data class LyricsSearchResult(
 
 class LyricsRepository {
     private val client = OkHttpClient.Builder()
+        .addInterceptor(org.slauridev.openvkmaterialmusic.data.OfflineNetworkInterceptor())
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS)
