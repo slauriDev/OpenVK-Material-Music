@@ -9,6 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -101,6 +102,28 @@ class DownloadManager private constructor(context: Context) {
         scope.launch {
             _history.value = storage.reconcileHistory()
         }
+
+        scope.launch {
+            OfflineModeManager.enabled.collect { offline ->
+                if (offline) {
+                    _queue.value = _queue.value.map { item ->
+                        if (
+                            item.status == DownloadStatus.QUEUED ||
+                            item.status == DownloadStatus.DOWNLOADING
+                        ) {
+                            item.copy(
+                                status = DownloadStatus.PAUSED,
+                                error = null
+                            )
+                        } else {
+                            item
+                        }
+                    }
+
+                    calls.values.forEach { it.cancel() }
+                }
+            }
+        }
     }
 
     /**
@@ -110,6 +133,8 @@ class DownloadManager private constructor(context: Context) {
         track: OpenVkAudio,
         instanceUrl: String
     ): Boolean {
+        if (OfflineModeManager.isEnabled()) return false
+
         val url = track.url?.takeIf { it.isNotBlank() }
             ?: return false
 
@@ -183,6 +208,8 @@ class DownloadManager private constructor(context: Context) {
      * Возобновляет загрузку.
      */
     fun resume(key: String) {
+        if (OfflineModeManager.isEnabled()) return
+
         val item = _queue.value.firstOrNull {
             it.key == key
         } ?: return
@@ -231,8 +258,15 @@ class DownloadManager private constructor(context: Context) {
      * Повторяет неудачную загрузку.
      */
     fun retry(key: String) {
+        if (OfflineModeManager.isEnabled()) {
+            updateItem(key) {
+                it.copy(status = DownloadStatus.PAUSED)
+            }
+            return
+        }
+
         pauseSignals[key] = MutableStateFlow(false)
-        
+
         updateItem(key) {
             it.copy(
                 status = DownloadStatus.QUEUED,
@@ -269,6 +303,8 @@ class DownloadManager private constructor(context: Context) {
     }
 
     private suspend fun processQueue() {
+        if (OfflineModeManager.isEnabled()) return
+
         while (true) {
             val item = _queue.value.firstOrNull {
                 it.status == DownloadStatus.QUEUED
@@ -297,7 +333,14 @@ class DownloadManager private constructor(context: Context) {
                 throw error
 
             } catch (error: Exception) {
-                if (item.key !in cancelledKeys) {
+                if (OfflineModeManager.isEnabled()) {
+                    updateItem(item.key) {
+                        it.copy(
+                            status = DownloadStatus.PAUSED,
+                            error = null
+                        )
+                    }
+                } else if (item.key !in cancelledKeys) {
                     updateItem(item.key) {
                         it.copy(
                             status = DownloadStatus.FAILED,
