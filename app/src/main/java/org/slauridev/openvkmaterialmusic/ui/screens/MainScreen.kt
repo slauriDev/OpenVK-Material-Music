@@ -8,6 +8,7 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import org.slauridev.openvkmaterialmusic.data.DownloadStorage
 import org.slauridev.openvkmaterialmusic.data.DownloadStatus
+import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -3768,6 +3769,21 @@ private fun PlaylistScreen(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val downloadManager = remember(context) { DownloadManager.get(context) }
+    val downloadHistory by downloadManager.history.collectAsState()
+    val playlistInstanceKey = remember(instanceUrl) {
+        instanceUrl?.takeIf { it.isNotBlank() }?.let {
+            DownloadStorage(context).instanceKey(it)
+        }
+    }
+    val downloadedTrackKeys = remember(downloadHistory, playlistInstanceKey) {
+        if (playlistInstanceKey == null) emptySet()
+        else downloadHistory
+            .filter { it.instanceKey == playlistInstanceKey }
+            .map { "${it.ownerId}_${it.audioId}" }
+            .toSet()
+    }
+    val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
     val canManageAlbum = !isArtist &&
         album.id > 0L &&
         currentUserId > 0L &&
@@ -3967,6 +3983,49 @@ private fun PlaylistScreen(
                     FilterLinesIcon(color = colors.onSurface)
                 }
 
+                IconButton(
+                    onClick = {
+                        val host = instanceUrl
+                        if (host.isNullOrBlank()) {
+                            Toast.makeText(context, "Не удалось определить адрес OpenVK", Toast.LENGTH_SHORT).show()
+                            return@IconButton
+                        }
+
+                        var addedCount = 0
+                        var skippedCount = 0
+                        tracks.forEach { track ->
+                            if (downloadManager.enqueue(track, host)) {
+                                addedCount++
+                            } else {
+                                skippedCount++
+                            }
+                        }
+
+                        val message = when {
+                            addedCount == 0 && skippedCount > 0 ->
+                                "Все треки уже загружены, в очереди или недоступны"
+                            skippedCount > 0 ->
+                                "Добавлено: $addedCount • пропущено: $skippedCount"
+                            else ->
+                                "Добавлено в очередь: $addedCount"
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    },
+                    enabled = tracks.isNotEmpty() && !isLoading &&
+                        !instanceUrl.isNullOrBlank() && !offlineModeEnabled,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = "Скачать весь плейлист",
+                        tint = if (
+                            tracks.isNotEmpty() && !isLoading &&
+                            !instanceUrl.isNullOrBlank() && !offlineModeEnabled
+                        ) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+
                 Spacer(Modifier.weight(1f))
 
                 IconButton(
@@ -4080,6 +4139,15 @@ private fun PlaylistScreen(
                         if (track.isExplicit) {
                             Spacer(Modifier.width(4.dp))
                             ExplicitBadge()
+                        }
+                        if ("${track.ownerId}_${track.id}" in downloadedTrackKeys) {
+                            Spacer(Modifier.width(3.dp))
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Трек загружен",
+                                tint = colors.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
                         }
                     }
 
