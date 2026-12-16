@@ -6,6 +6,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.OkHttpClient
+import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
+import org.slauridev.openvkmaterialmusic.data.OfflineNetworkInterceptor
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import org.slauridev.openvkmaterialmusic.data.SessionManager
@@ -18,6 +24,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        OfflineModeManager.initialize(applicationContext)
+
+        val imageClient = OkHttpClient.Builder()
+            .addInterceptor(OfflineNetworkInterceptor())
+            .build()
+
+        SingletonImageLoader.setSafe {
+            ImageLoader.Builder(it)
+                .components {
+                    add(
+                        OkHttpNetworkFetcherFactory(
+                            callFactory = { imageClient }
+                        )
+                    )
+                }
+                .build()
+        }
 
         setContent {
             OpenVKTheme {
