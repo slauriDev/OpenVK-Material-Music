@@ -24,6 +24,7 @@ class DownloadStorage(context: Context) {
 
     val audioDir = File(rootDir, "audio")
     val lyricsDir = File(rootDir, "lyrics")
+    val coversDir = File(rootDir, "covers")
 
     val manifestFile = File(rootDir, "downloads.json")
 
@@ -31,6 +32,7 @@ class DownloadStorage(context: Context) {
         rootDir.mkdirs()
         audioDir.mkdirs()
         lyricsDir.mkdirs()
+        coversDir.mkdirs()
     }
 
     fun instanceKey(instanceUrl: String): String {
@@ -85,6 +87,15 @@ class DownloadStorage(context: Context) {
     ) = File(
         lyricsDir,
         "${instanceKey}_${ownerId}_${audioId}.ovklyrics"
+    )
+
+    fun coverFile(
+        instanceKey: String,
+        ownerId: Long,
+        audioId: Long
+    ) = File(
+        coversDir,
+        "${instanceKey}_${ownerId}_${audioId}.img"
     )
 
     /**
@@ -242,6 +253,12 @@ class DownloadStorage(context: Context) {
         }
 
         lyricsFile(
+            entry.instanceKey,
+            entry.ownerId,
+            entry.audioId
+        ).delete()
+
+        coverFile(
             entry.instanceKey,
             entry.ownerId,
             entry.audioId
