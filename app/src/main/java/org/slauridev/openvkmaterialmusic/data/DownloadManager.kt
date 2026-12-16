@@ -477,6 +477,7 @@ class DownloadManager private constructor(context: Context) {
         }
 
         val tempFile = File(destination.parentFile, "${destination.name}.part")
+        tempFile.delete()
 
         try {
             destination.parentFile?.mkdirs()
