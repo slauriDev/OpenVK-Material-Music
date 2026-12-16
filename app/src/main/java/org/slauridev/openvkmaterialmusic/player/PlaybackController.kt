@@ -75,7 +75,7 @@ fun MediaController.playDownloadedTracks(
         val metadata = MediaMetadata.Builder()
             .setTitle(entry.title)
             .setArtist(entry.artist)
-            .setArtworkUri(coverFile?.let(Uri::fromFile))
+            .setArtworkUri(coverFile?.let { Uri.fromFile(it) })
             .build()
 
         MediaItem.Builder()
