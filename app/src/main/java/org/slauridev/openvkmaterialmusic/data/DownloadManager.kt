@@ -67,6 +67,11 @@ class DownloadManager private constructor(context: Context) {
         .followRedirects(true)
         .build()
 
+    private val coverClient = client.newBuilder()
+        .readTimeout(12, TimeUnit.SECONDS)
+        .callTimeout(20, TimeUnit.SECONDS)
+        .build()
+
     private val workerMutex = Mutex()
 
     private val calls = ConcurrentHashMap<String, Call>()
@@ -434,6 +439,14 @@ class DownloadManager private constructor(context: Context) {
             throw IOException("Не удалось сохранить загруженный файл")
         }
 
+        saveCover(
+            url = track.coverUrl,
+            destination = storage.coverFile(
+                instanceKey,
+                track.ownerId,
+                track.id
+            )
+        )
         saveSelectedLyrics(item)
 
         return DownloadHistoryEntry(
@@ -449,6 +462,68 @@ class DownloadManager private constructor(context: Context) {
             fileSize = destination.length(),
             mimeType = mimeType
         )
+    }
+
+    /**
+     * Сохраняет обложку рядом с офлайн-загрузкой.
+     * Ошибка загрузки обложки не должна ломать загрузку аудио.
+     */
+    private fun saveCover(url: String?, destination: File) {
+        val coverUrl = url?.takeIf { it.isNotBlank() } ?: return
+        val uri = runCatching { Uri.parse(coverUrl) }.getOrNull() ?: return
+
+        if (uri.scheme !in listOf("http", "https") || uri.host.isNullOrBlank()) {
+            return
+        }
+
+        val tempFile = File(destination.parentFile, "${destination.name}.part")
+
+        try {
+            destination.parentFile?.mkdirs()
+
+            val request = Request.Builder()
+                .url(coverUrl)
+                .header("User-Agent", "OpenVK-Material-Music/1.0")
+                .get()
+                .build()
+
+            coverClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return
+                val body = response.body ?: return
+                if (body.contentLength() > MAX_COVER_SIZE) return
+
+                FileOutputStream(tempFile).use { output ->
+                    body.byteStream().use { input ->
+                        val buffer = ByteArray(8 * 1024)
+                        var totalBytes = 0L
+
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count == -1) break
+
+                            totalBytes += count
+                            if (totalBytes > MAX_COVER_SIZE) {
+                                throw IOException("Обложка слишком большая")
+                            }
+
+                            output.write(buffer, 0, count)
+                        }
+                    }
+
+                    output.flush()
+                    output.fd.sync()
+                }
+            }
+
+            if (tempFile.isFile && tempFile.length() > 0L) {
+                if (destination.exists()) destination.delete()
+                if (!tempFile.renameTo(destination)) tempFile.delete()
+            } else {
+                tempFile.delete()
+            }
+        } catch (_: Exception) {
+            tempFile.delete()
+        }
     }
 
     private fun saveSelectedLyrics(item: DownloadQueueItem) {
@@ -484,6 +559,8 @@ class DownloadManager private constructor(context: Context) {
     }
 
     companion object {
+        private const val MAX_COVER_SIZE = 12L * 1024L * 1024L
+
         @Volatile
         private var INSTANCE: DownloadManager? = null
 
