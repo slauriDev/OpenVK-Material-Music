@@ -938,7 +938,10 @@ fun MainScreen(
                 }
 
         if (showDownloadCenter) {
-            DownloadCenterScreen(onBack = { showDownloadCenter = false })
+            DownloadCenterScreen(
+                onBack = { showDownloadCenter = false },
+                controller = mediaController
+            )
         }
 
         // Draw above the Scaffold so snow also crosses the top and bottom bars.
