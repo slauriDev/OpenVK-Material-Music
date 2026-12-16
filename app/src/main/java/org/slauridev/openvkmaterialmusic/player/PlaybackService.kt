@@ -10,17 +10,26 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
 
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+    private var player: ExoPlayer? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
 
         val dataSourceFactory = OvkAudioRoutingDataSourceFactory(this)
 
-        val player = ExoPlayer.Builder(this)
+        val exoPlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
                     dataSourceFactory
@@ -36,8 +45,23 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        mediaSession = MediaSession.Builder(this, player)
+        player = exoPlayer
+        mediaSession = MediaSession.Builder(this, exoPlayer)
             .build()
+
+        serviceScope.launch {
+            OfflineModeManager.enabled.collect { offline ->
+                if (offline) {
+                    val currentUri = exoPlayer.currentMediaItem
+                        ?.localConfiguration
+                        ?.uri
+
+                    if (currentUri?.scheme in listOf("http", "https")) {
+                        exoPlayer.stop()
+                    }
+                }
+            }
+        }
     }
 
     override fun onGetSession(
@@ -53,6 +77,8 @@ class PlaybackService : MediaSessionService() {
         }
 
         mediaSession = null
+        player = null
+        serviceScope.cancel()
 
         super.onDestroy()
     }
@@ -81,6 +107,14 @@ private class OvkAudioRoutingDataSourceFactory(
 
             override fun open(dataSpec: DataSpec): Long {
                 val uri = dataSpec.uri
+
+                if (
+                    OfflineModeManager.isEnabled() &&
+                    uri.scheme in listOf("http", "https")
+                ) {
+                    throw IOException("Сетевое воспроизведение отключено в офлайн-режиме")
+                }
+
                 val isOvkAudio = uri.scheme == "file" &&
                     uri.lastPathSegment?.endsWith(".ovkaudio", ignoreCase = true) == true
 
