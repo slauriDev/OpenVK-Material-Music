@@ -25,6 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
+import android.widget.Toast
+import androidx.media3.session.MediaController
+import org.slauridev.openvkmaterialmusic.player.playDownloadedTracks
 import coil3.compose.AsyncImage
 import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
@@ -40,7 +43,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadCenterScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    controller: MediaController?
 ) {
     val context = LocalContext.current
     val manager = remember(context) { DownloadManager.get(context) }
@@ -96,6 +100,29 @@ fun DownloadCenterScreen(
 
                 1 -> DownloadHistoryContent(
                     history = history,
+                    onPlay = { entry ->
+                        val activeController = controller
+                        when {
+                            activeController == null -> {
+                                Toast.makeText(
+                                    context,
+                                    "Плеер ещё подключается",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                            !activeController.playDownloadedTracks(
+                                context,
+                                history,
+                                entry
+                            ) -> {
+                                Toast.makeText(
+                                    context,
+                                    "Не удалось найти локальные аудиофайлы",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    },
                     onDelete = { entry -> manager.deleteDownloaded(entry.key) }
                 )
             }
@@ -261,6 +288,7 @@ private fun DownloadQueueRow(
 @Composable
 private fun DownloadHistoryContent(
     history: List<DownloadHistoryEntry>,
+    onPlay: (DownloadHistoryEntry) -> Unit,
     onDelete: (DownloadHistoryEntry) -> Unit
 ) {
     if (history.isEmpty()) {
@@ -311,6 +339,7 @@ private fun DownloadHistoryContent(
             items(entries, key = { it.key }) { entry ->
                 DownloadHistoryRow(
                     entry = entry,
+                    onPlay = { onPlay(entry) },
                     onDelete = { onDelete(entry) }
                 )
             }
@@ -321,6 +350,7 @@ private fun DownloadHistoryContent(
 @Composable
 private fun DownloadHistoryRow(
     entry: DownloadHistoryEntry,
+    onPlay: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
@@ -375,6 +405,13 @@ private fun DownloadHistoryRow(
                     "$time · ${formatDownloadSize(entry.fileSize)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            IconButton(onClick = onPlay) {
+                Icon(
+                    Icons.Default.PlayArrow,
+                    contentDescription = "Воспроизвести"
                 )
             }
 
