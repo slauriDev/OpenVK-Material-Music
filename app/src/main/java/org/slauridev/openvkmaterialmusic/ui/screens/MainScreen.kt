@@ -5484,14 +5484,43 @@ private fun LibraryScreen(
             }
         )
     }
+    val localAlbumEntries = remember(localDownloads, context) {
+        localDownloads
+            .groupBy { Triple(it.ownerId, it.albumId, it.albumTitle ?: "Без альбома") }
+            .entries
+            .mapIndexed { index, grouped ->
+                val first = grouped.value.first()
+                val cover = grouped.value.firstNotNullOfOrNull { entry ->
+                    DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
+                        .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+                }
+                OpenVkAlbum(
+                    id = -1000L - index,
+                    ownerId = first.ownerId,
+                    title = grouped.key.third,
+                    artist = "${grouped.value.size} треков",
+                    coverUrl = cover
+                ) to grouped.value
+            }
+    }
+    val localPlaylistAlbums = remember(localAlbumEntries) {
+        localAlbumEntries.map { it.first }
+    }
+    val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
     var savedTracks by remember(accessToken, instanceUrl, userId) {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
     var albums by remember(accessToken, instanceUrl, userId) {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
     }
-    val libraryAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
+    val libraryAlbums = remember(albums, localDownloads, localDownloadedAlbum, localPlaylistAlbums, offlineModeEnabled) {
+        when {
+            offlineModeEnabled -> if (localDownloads.isNotEmpty()) {
+                listOf(localDownloadedAlbum) + localPlaylistAlbums
+            } else emptyList()
+            localDownloads.isNotEmpty() -> listOf(localDownloadedAlbum) + albums
+            else -> albums
+        }
     }
     var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
     var selectedLibraryPage by remember { mutableStateOf<String?>(null) }
@@ -5522,10 +5551,16 @@ private fun LibraryScreen(
         selectedLibraryPage = null
     }
 
-    LaunchedEffect(accessToken, instanceUrl, userId) {
+    LaunchedEffect(accessToken, instanceUrl, userId, offlineModeEnabled, localDownloads) {
         savedTracks = emptyList()
         albums = emptyList()
         loadError = null
+        if (offlineModeEnabled) {
+            savedTracks = localDownloadedTracks
+            albums = localPlaylistAlbums
+            isLoading = false
+            return@LaunchedEffect
+        }
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank() || userId <= 0L) {
             loadError = "Не удалось определить текущий аккаунт"
             return@LaunchedEffect
@@ -5580,10 +5615,20 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks) {
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks, offlineModeEnabled, localAlbumEntries) {
         val album = selectedAlbum ?: return@LaunchedEffect
         if (album.id == DOWNLOADED_PLAYLIST_ID) {
             playlistTracks = localDownloadedTracks
+            playlistError = null
+            isLoadingPlaylist = false
+            return@LaunchedEffect
+        }
+        if (offlineModeEnabled) {
+            playlistTracks = localAlbumEntries
+                .firstOrNull { it.first.id == album.id && it.first.ownerId == album.ownerId }
+                ?.second
+                .orEmpty()
+                .map { it.toDownloadedAudio(context) }
             playlistError = null
             isLoadingPlaylist = false
             return@LaunchedEffect
@@ -5690,7 +5735,7 @@ private fun LibraryScreen(
             controller = controller,
             onPlay = { queue ->
                 val first = queue.firstOrNull()
-                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
                     val selected = first?.let { selectedTrack ->
                         localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
                     }
@@ -5707,7 +5752,7 @@ private fun LibraryScreen(
                 val first = queue.firstOrNull()
                 val shuffledQueue = queue.shuffled()
                 val shuffledDownloads = shuffledQueue.mapNotNull { track -> localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id } }
-                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
                     shuffledDownloads.firstOrNull()?.let { controller?.playDownloadedTracks(context, shuffledDownloads, it) } == true
                 } else {
                     first != null && controller?.playTracks(queue, first, shuffle = true) == true
@@ -5718,7 +5763,7 @@ private fun LibraryScreen(
             },
             onDisableShuffle = { controller?.shuffleModeEnabled = false },
             onTrackClick = { queue, track ->
-                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
                     val selected = localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
                     val orderedEntries = queue.mapNotNull { item -> localDownloads.firstOrNull { it.ownerId == item.ownerId && it.audioId == item.id } }
                     selected != null && controller?.playDownloadedTracks(context, orderedEntries, selected) == true
@@ -5800,9 +5845,14 @@ private fun LibraryScreen(
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Любимые треки", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (isLoading) "Загрузка…" else "${savedTracks.size} треков",
+                            if (offlineModeEnabled) "Загруженная музыка" else "Любимые треки",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (offlineModeEnabled) "${localDownloads.size} треков доступно офлайн"
+                            else if (isLoading) "Загрузка…" else "${savedTracks.size} треков",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                         )
@@ -5848,6 +5898,7 @@ private fun LibraryScreen(
         }
     }
 
+    if (!offlineModeEnabled) {
     Box(modifier = Modifier.fillMaxSize()) {
         FloatingActionButtonMenu(
             expanded = showLibraryFabMenu,
@@ -5883,6 +5934,7 @@ private fun LibraryScreen(
                 icon = { Icon(Icons.Default.MusicNote, contentDescription = null) }
             )
         }
+    }
     }
 }
 
