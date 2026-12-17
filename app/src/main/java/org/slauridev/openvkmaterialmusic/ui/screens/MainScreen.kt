@@ -3817,7 +3817,8 @@ private fun PlaylistScreen(
     onTrackClick: (List<OpenVkAudio>, OpenVkAudio) -> Unit,
     onTrackMenu: (OpenVkAudio) -> Unit = {},
     isArtist: Boolean = false,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    downloadSnapshotTracks: List<OpenVkAudio> = tracks
 ) {
     var sortMode by rememberSaveable(album.id, album.ownerId, album.title) {
         mutableStateOf(PlaylistSortMode.ORDER)
@@ -4078,7 +4079,7 @@ private fun PlaylistScreen(
                         }
 
                         if (!isArtist && album.id > 0L) {
-                            downloadManager.savePlaylistSnapshot(album, tracks, host)
+                            downloadManager.savePlaylistSnapshot(album, downloadSnapshotTracks, host)
                         }
 
                         var addedCount = 0
@@ -5170,7 +5171,8 @@ private fun SearchScreen(
             },
             onTrackMenu = onTrackMenu,
             isArtist = artist != null,
-            onBack = null
+            onBack = null,
+            downloadSnapshotTracks = collectionTracks
         )
         return
     }
