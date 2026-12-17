@@ -6,6 +6,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
 import org.slauridev.openvkmaterialmusic.data.DownloadManager
+import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
 import org.slauridev.openvkmaterialmusic.data.DownloadStorage
 import org.slauridev.openvkmaterialmusic.data.DownloadStatus
 import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
@@ -6058,7 +6059,7 @@ private fun FullScreenPlayer(
     } else null
     val currentTrackKey = currentTrack?.let { "${it.ownerId}_${it.id}" }
     val lyricsTrackKey = currentTrackKey ?: mediaKey
-    val isSavedAudio = currentTrackKey in savedAudioKeys
+    val isSavedAudio = currentTrackKey?.let { it in savedAudioKeys } == true
     val colors = MaterialTheme.colorScheme
     val progressTint = if (settings.progressColor == "theme") colors.secondary else colors.primary
     val waveStroke = Stroke(
