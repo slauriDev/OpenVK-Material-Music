@@ -504,7 +504,11 @@ class DownloadManager private constructor(context: Context) {
             duration = track.duration,
             downloadedAt = System.currentTimeMillis(),
             fileSize = destination.length(),
-            mimeType = mimeType
+            mimeType = mimeType,
+            date = track.date,
+            albumId = track.albumId,
+            albumTitle = track.albumTitle,
+            isExplicit = track.isExplicit
         )
     }
 
