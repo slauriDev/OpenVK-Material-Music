@@ -2297,12 +2297,6 @@ private fun HomeScreen(
             }
         )
     }
-    val homeAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
-    }
-    val allPlaylistAlbums = remember(allAlbums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + allAlbums else allAlbums
-    }
     val coverSearchManager = remember(context) {
         CoverSearchManager(context)
     }
@@ -2350,6 +2344,13 @@ private fun HomeScreen(
     var isLoadingAllAlbums by remember { mutableStateOf(false) }
     var allAlbumsError by remember { mutableStateOf<String?>(null) }
     var hasMoreAllAlbums by remember { mutableStateOf(true) }
+
+    val homeAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
+    }
+    val allPlaylistAlbums = remember(allAlbums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + allAlbums else allAlbums
+    }
 
     var playlistTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -2876,9 +2877,9 @@ private fun HomeScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && !controller.playDownloadedTracks(
-                            context, localDownloads, localDownloads.firstOrNull() ?: return@PlaylistScreen
-                        ) -> {
+                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && localDownloads.firstOrNull()?.let { entry ->
+                            !controller.playDownloadedTracks(context, localDownloads, entry)
+                        } == true -> {
                             Toast.makeText(context, "Не удалось запустить локальные загрузки", Toast.LENGTH_SHORT).show()
                         }
                         selectedAlbum?.id != DOWNLOADED_PLAYLIST_ID && !controller.playTracks(sortedTracks, sortedTracks.first()) -> {
@@ -2892,6 +2893,7 @@ private fun HomeScreen(
                 },
                 onShuffle = { sortedTracks ->
                     val controller = mediaController
+                    val shuffledLocalDownloads = localDownloads.shuffled()
                     when {
                         sortedTracks.isEmpty() -> {
                             Toast.makeText(
@@ -2907,9 +2909,9 @@ private fun HomeScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && !controller.playDownloadedTracks(
-                            context, localDownloads.shuffled(), localDownloads.shuffled().firstOrNull() ?: return@PlaylistScreen
-                        ) -> {
+                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && shuffledLocalDownloads.firstOrNull()?.let { entry ->
+                            !controller.playDownloadedTracks(context, shuffledLocalDownloads, entry)
+                        } == true -> {
                             Toast.makeText(context, "Не удалось перемешать локальные загрузки", Toast.LENGTH_SHORT).show()
                         }
                         selectedAlbum?.id != DOWNLOADED_PLAYLIST_ID && !controller.playTracks(
@@ -5470,14 +5472,14 @@ private fun LibraryScreen(
             }
         )
     }
-    val libraryAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
-    }
     var savedTracks by remember(accessToken, instanceUrl, userId) {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
     var albums by remember(accessToken, instanceUrl, userId) {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
+    }
+    val libraryAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
     }
     var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
     var selectedLibraryPage by remember { mutableStateOf<String?>(null) }
@@ -5677,7 +5679,9 @@ private fun LibraryScreen(
             onPlay = { queue ->
                 val first = queue.firstOrNull()
                 val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
-                    val selected = localDownloads.firstOrNull { it.ownerId == first?.ownerId && it.audioId == first.id }
+                    val selected = first?.let { selectedTrack ->
+                        localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
+                    }
                     selected != null && controller?.playDownloadedTracks(context, localDownloads, selected) == true
                 } else {
                     first != null && controller?.playTracks(queue, first) == true
