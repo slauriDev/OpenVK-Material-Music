@@ -5588,7 +5588,7 @@ private fun LibraryScreen(
                                 .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
                         }
                         OpenVkAlbum(
-                            id = -playlist.albumId,
+                            id = -playlist.albumId - 1L,
                             ownerId = playlist.ownerId,
                             title = playlist.title,
                             artist = playlist.artist.ifBlank { "${entries.size} треков" },
