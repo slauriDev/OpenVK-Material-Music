@@ -5078,30 +5078,44 @@ private fun SearchScreen(
         collectionError = null
 
         val api = OpenVkApiClient(instanceUrl)
-        val result = if (artist != null) {
-            api.searchAudio(
+        if (artist != null) {
+            val result = api.searchAudio(
                 accessToken = accessToken,
                 query = artist.name,
                 count = 100,
                 performerOnly = true
-            ).map { tracks ->
-                tracks.filter { track ->
+            )
+            result.onSuccess { tracks ->
+                collectionTracks = tracks.filter { track ->
                     track.artist.contains(artist.name, ignoreCase = true)
                 }
+            }.onFailure {
+                collectionError = it.message ?: "Не удалось загрузить содержимое"
             }
         } else {
-            api.getRecentAudio(
-                accessToken = accessToken,
-                count = 100,
-                ownerId = album!!.ownerId,
-                albumId = album.id
-            )
-        }
-
-        result.onSuccess {
-            collectionTracks = it
-        }.onFailure {
-            collectionError = it.message ?: "Не удалось загрузить содержимое"
+            val targetAlbum = album!!
+            val loadedTracks = mutableListOf<OpenVkAudio>()
+            var offset = 0
+            while (true) {
+                val result = api.getRecentAudio(
+                    accessToken = accessToken,
+                    count = 100,
+                    offset = offset,
+                    ownerId = targetAlbum.ownerId,
+                    albumId = targetAlbum.id
+                )
+                if (result.isFailure) {
+                    collectionError = result.exceptionOrNull()?.message
+                        ?: "Не удалось загрузить содержимое"
+                    break
+                }
+                val page = result.getOrNull().orEmpty()
+                if (page.isEmpty()) break
+                loadedTracks += page
+                offset += page.size
+                if (page.size < 100) break
+            }
+            collectionTracks = loadedTracks.distinctBy { it.ownerId to it.id }
         }
 
         isLoadingCollection = false
