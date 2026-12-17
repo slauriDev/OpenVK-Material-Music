@@ -271,6 +271,7 @@ private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Cont
 private enum class GlobalSearchType(val title: String) {
     ARTISTS("Исполнители"),
     TRACKS("Музыка"),
+    DOWNLOADS("Загрузки"),
     PLAYLISTS("Плейлисты")
 }
 
@@ -4076,6 +4077,10 @@ private fun PlaylistScreen(
                             return@IconButton
                         }
 
+                        if (!isArtist && album.id > 0L) {
+                            downloadManager.savePlaylistSnapshot(album, tracks, host)
+                        }
+
                         var addedCount = 0
                         var skippedCount = 0
                         tracks.forEach { track ->
@@ -4916,6 +4921,17 @@ private fun SearchScreen(
     onTrackMenu: (OpenVkAudio) -> Unit
 ) {
     val context = LocalContext.current
+    val downloadManager = remember(context) { DownloadManager.get(context) }
+    val downloadHistory by downloadManager.history.collectAsState()
+    val localSearchEntries = remember(downloadHistory, instanceUrl) {
+        val key = instanceUrl?.takeIf { it.isNotBlank() }?.let {
+            DownloadStorage(context).instanceKey(it)
+        }
+        if (key == null) emptyList() else downloadHistory.filter { it.instanceKey == key }
+    }
+    val localSearchTracks = remember(localSearchEntries, context) {
+        localSearchEntries.map { it.toDownloadedAudio(context) }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var selectedTypeIndex by rememberSaveable { mutableIntStateOf(1) }
     var hideExplicit by rememberSaveable { mutableStateOf(false) }
@@ -4931,6 +4947,22 @@ private fun SearchScreen(
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
     val visibleTracks = remember(searchResults, hideExplicit) {
         if (hideExplicit) searchResults.filterNot { it.isExplicit } else searchResults
+    }
+    val visibleLocalTracks = remember(localSearchTracks, query, hideExplicit) {
+        localSearchTracks.filter { track ->
+            val matchesQuery = query.isBlank() ||
+                track.title.contains(query, ignoreCase = true) ||
+                track.artist.contains(query, ignoreCase = true) ||
+                track.albumTitle.orEmpty().contains(query, ignoreCase = true)
+            matchesQuery && (!hideExplicit || !track.isExplicit)
+        }
+    }
+    val visibleLocalEntries = remember(localSearchEntries, visibleLocalTracks) {
+        visibleLocalTracks.mapNotNull { track ->
+            localSearchEntries.firstOrNull {
+                it.ownerId == track.ownerId && it.audioId == track.id
+            }
+        }
     }
     val visibleCollectionTracks = remember(collectionTracks, hideExplicit) {
         if (hideExplicit) collectionTracks.filterNot { it.isExplicit } else collectionTracks
@@ -4985,6 +5017,12 @@ private fun SearchScreen(
 
     LaunchedEffect(query, selectedType, accessToken, instanceUrl, selectedAlbum, selectedArtist) {
         if (selectedAlbum != null || selectedArtist != null) return@LaunchedEffect
+        if (selectedType == GlobalSearchType.DOWNLOADS) {
+            searchResults = emptyList()
+            searchError = null
+            isSearching = false
+            return@LaunchedEffect
+        }
 
         if (
             query.isBlank() ||
@@ -5262,6 +5300,7 @@ private fun SearchScreen(
             else -> {
                 val resultCount = when (selectedType) {
                     GlobalSearchType.TRACKS -> visibleTracks.size
+                    GlobalSearchType.DOWNLOADS -> visibleLocalTracks.size
                     GlobalSearchType.PLAYLISTS -> foundPlaylists.size
                     GlobalSearchType.ARTISTS -> foundArtists.size
                 }
@@ -5293,6 +5332,34 @@ private fun SearchScreen(
                                         currentMediaId = currentMediaId,
                                         playerIsPlaying = playerIsPlaying,
                                         onClick = { startPlayback(visibleTracks, track) },
+                                        onMenu = { onTrackMenu(track) }
+                                    )
+                                }
+                            }
+
+                            GlobalSearchType.DOWNLOADS -> {
+                                items(
+                                    items = visibleLocalTracks,
+                                    key = { "local_${it.ownerId}_${it.id}" }
+                                ) { track ->
+                                    SearchTrackRow(
+                                        track = track,
+                                        currentMediaId = currentMediaId,
+                                        playerIsPlaying = playerIsPlaying,
+                                        onClick = {
+                                            val selectedEntry = visibleLocalEntries.firstOrNull {
+                                                it.ownerId == track.ownerId && it.audioId == track.id
+                                            }
+                                            if (selectedEntry == null ||
+                                                mediaController?.playDownloadedTracks(
+                                                    context,
+                                                    visibleLocalEntries,
+                                                    selectedEntry
+                                                ) != true
+                                            ) {
+                                                Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
                                         onMenu = { onTrackMenu(track) }
                                     )
                                 }
@@ -5469,6 +5536,7 @@ private fun LibraryScreen(
         val key = instanceUrl?.takeIf { it.isNotBlank() }?.let { DownloadStorage(context).instanceKey(it) }
         if (key == null) emptyList() else downloadHistory.filter { it.instanceKey == key }
     }
+    val localPlaylists by downloadManager.playlists.collectAsState()
     val localDownloadedTracks = remember(localDownloads, context) {
         localDownloads.map { it.toDownloadedAudio(context) }
     }
@@ -5484,27 +5552,39 @@ private fun LibraryScreen(
             }
         )
     }
-    val localAlbumEntries = remember(localDownloads, context) {
-        localDownloads
-            .groupBy { Triple(it.ownerId, it.albumId, it.albumTitle ?: "Без альбома") }
-            .entries
-            .mapIndexed { index, grouped ->
-                val first = grouped.value.first()
-                val cover = grouped.value.firstNotNullOfOrNull { entry ->
-                    DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
-                        .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+    val localPlaylistEntries = remember(localPlaylists, localDownloads, context, instanceUrl) {
+        val instanceKey = instanceUrl?.takeIf { it.isNotBlank() }?.let {
+            DownloadStorage(context).instanceKey(it)
+        }
+        val downloadedByKey = localDownloads.associateBy { "${it.ownerId}_${it.audioId}" }
+        if (instanceKey == null) emptyList() else {
+            localPlaylists
+                .filter { it.instanceKey == instanceKey }
+                .mapNotNull { playlist ->
+                    val entries = playlist.tracks.mapNotNull { track ->
+                        downloadedByKey["${track.ownerId}_${track.audioId}"]
+                    }
+                    if (entries.isEmpty() || entries.size != playlist.tracks.size) {
+                        null
+                    } else {
+                        val cover = entries.firstNotNullOfOrNull { entry ->
+                            DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
+                                .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+                        }
+                        OpenVkAlbum(
+                            id = -playlist.albumId,
+                            ownerId = playlist.ownerId,
+                            title = playlist.title,
+                            artist = playlist.artist.ifBlank { "${entries.size} треков" },
+                            coverUrl = cover ?: playlist.coverUrl,
+                            description = playlist.description
+                        ) to entries
+                    }
                 }
-                OpenVkAlbum(
-                    id = -1000L - index,
-                    ownerId = first.ownerId,
-                    title = grouped.key.third,
-                    artist = "${grouped.value.size} треков",
-                    coverUrl = cover
-                ) to grouped.value
-            }
+        }
     }
-    val localPlaylistAlbums = remember(localAlbumEntries) {
-        localAlbumEntries.map { it.first }
+    val localPlaylistAlbums = remember(localPlaylistEntries) {
+        localPlaylistEntries.map { it.first }
     }
     val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
     var savedTracks by remember(accessToken, instanceUrl, userId) {
@@ -5615,7 +5695,7 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks, offlineModeEnabled, localAlbumEntries) {
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks, offlineModeEnabled, localPlaylistEntries) {
         val album = selectedAlbum ?: return@LaunchedEffect
         if (album.id == DOWNLOADED_PLAYLIST_ID) {
             playlistTracks = localDownloadedTracks
@@ -5623,13 +5703,18 @@ private fun LibraryScreen(
             isLoadingPlaylist = false
             return@LaunchedEffect
         }
-        if (offlineModeEnabled) {
-            playlistTracks = localAlbumEntries
-                .firstOrNull { it.first.id == album.id && it.first.ownerId == album.ownerId }
-                ?.second
-                .orEmpty()
-                .map { it.toDownloadedAudio(context) }
+        val localPlaylist = localPlaylistEntries.firstOrNull {
+            it.first.id == album.id && it.first.ownerId == album.ownerId
+        }
+        if (localPlaylist != null) {
+            playlistTracks = localPlaylist.second.map { it.toDownloadedAudio(context) }
             playlistError = null
+            isLoadingPlaylist = false
+            return@LaunchedEffect
+        }
+        if (offlineModeEnabled) {
+            playlistTracks = emptyList()
+            playlistError = "Этот плейлист не сохранён локально"
             isLoadingPlaylist = false
             return@LaunchedEffect
         }
@@ -5675,6 +5760,9 @@ private fun LibraryScreen(
     }
 
     val activeAlbum = selectedAlbum
+    val activeAlbumIsLocal = activeAlbum?.let { album ->
+        localPlaylistEntries.any { it.first.id == album.id && it.first.ownerId == album.ownerId }
+    } == true
     if (selectedLibraryPage != null) {
         if (selectedLibraryPage == "upload_audio") {
             Column(
@@ -5735,7 +5823,7 @@ private fun LibraryScreen(
             controller = controller,
             onPlay = { queue ->
                 val first = queue.firstOrNull()
-                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID || activeAlbumIsLocal) {
                     val selected = first?.let { selectedTrack ->
                         localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
                     }
