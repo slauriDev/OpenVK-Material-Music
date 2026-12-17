@@ -2345,12 +2345,6 @@ private fun HomeScreen(
     var allAlbumsError by remember { mutableStateOf<String?>(null) }
     var hasMoreAllAlbums by remember { mutableStateOf(true) }
 
-    val homeAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
-    }
-    val allPlaylistAlbums = remember(allAlbums, localDownloads, localDownloadedAlbum) {
-        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + allAlbums else allAlbums
-    }
 
     var playlistTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
@@ -2371,6 +2365,13 @@ private fun HomeScreen(
 
     var albums by remember {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
+    }
+
+    val homeAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
+    }
+    val allPlaylistAlbums = remember(allAlbums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + allAlbums else allAlbums
     }
 
     var isLoading by remember {
