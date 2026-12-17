@@ -785,6 +785,7 @@ fun MainScreen(
                             settings = playerSettings,
                             savedAudioKeys = savedAudioKeys,
                             downloadedAudioKeys = downloadedAudioKeys,
+                            downloadHistory = downloadHistory,
                             favoriteUpdateInProgress = favoriteUpdateInProgress,
                             lyricsCloseRevision = lyricsCloseRevision,
                             onToggleSavedAudio = { track -> toggleSavedAudio(track) },
@@ -5926,6 +5927,7 @@ private fun FullScreenPlayer(
     settings: PlayerSettings = PlayerSettings(),
     savedAudioKeys: Set<String>,
     downloadedAudioKeys: Set<String>,
+    downloadHistory: List<DownloadHistoryEntry>,
     favoriteUpdateInProgress: Boolean,
     lyricsCloseRevision: Int,
     onToggleSavedAudio: (OpenVkAudio) -> Unit,
@@ -6022,23 +6024,41 @@ private fun FullScreenPlayer(
         ?.takeIf { it.isNotBlank() }
         ?: "Неизвестный исполнитель"
     val mediaKey = mediaItem.mediaId
+    val localDownloadKey = mediaKey
+        .takeIf { it.startsWith("download_") }
+        ?.removePrefix("download_")
+    val localDownload = localDownloadKey?.let { key ->
+        downloadHistory.firstOrNull { it.key == key }
+    }
     val currentAudioParts = mediaKey.split("_")
-    val currentOwnerId = currentAudioParts.getOrNull(0)?.toLongOrNull()
-    val currentAudioId = currentAudioParts.getOrNull(1)?.toLongOrNull()
+    val currentOwnerId = localDownload?.ownerId
+        ?: currentAudioParts.getOrNull(0)?.toLongOrNull()
+    val currentAudioId = localDownload?.audioId
+        ?: currentAudioParts.getOrNull(1)?.toLongOrNull()
+    val localCoverUri = localDownload?.let { entry ->
+        DownloadStorage(context).coverFile(
+            entry.instanceKey,
+            entry.ownerId,
+            entry.audioId
+        ).takeIf { it.isFile }?.let { Uri.fromFile(it) }
+    }
+    val artworkUri = metadata.artworkUri ?: localCoverUri
     val currentTrack = if (currentOwnerId != null && currentAudioId != null) {
         OpenVkAudio(
             id = currentAudioId,
             ownerId = currentOwnerId,
-            artist = artist,
-            title = title,
-            duration = (duration / 1000L).toInt(),
+            artist = localDownload?.artist ?: artist,
+            title = localDownload?.title ?: title,
+            duration = localDownload?.duration ?: (duration / 1000L).toInt(),
             url = mediaItem.localConfiguration?.uri?.toString(),
             albumTitle = metadata.albumTitle?.toString(),
             albumId = metadata.extras?.getLong("album_id")?.takeIf { it > 0L },
-            coverUrl = metadata.artworkUri?.toString()
+            coverUrl = artworkUri?.toString()
         )
     } else null
-    val isSavedAudio = mediaKey in savedAudioKeys
+    val currentTrackKey = currentTrack?.let { "${it.ownerId}_${it.id}" }
+    val lyricsTrackKey = currentTrackKey ?: mediaKey
+    val isSavedAudio = currentTrackKey in savedAudioKeys
     val colors = MaterialTheme.colorScheme
     val progressTint = if (settings.progressColor == "theme") colors.secondary else colors.primary
     val waveStroke = Stroke(
@@ -6423,7 +6443,7 @@ private fun FullScreenPlayer(
                 LyricsSearchPanel(
                     trackTitle = title,
                     artist = artist,
-                    trackKey = mediaKey,
+                    trackKey = lyricsTrackKey,
                     album = metadata.albumTitle?.toString(),
                     durationSeconds = (duration / 1000L).toInt(),
                     contentHeight = coverSize,
