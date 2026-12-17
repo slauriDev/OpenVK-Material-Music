@@ -179,6 +179,7 @@ import org.slauridev.openvkmaterialmusic.player.PlaybackService
 import org.slauridev.openvkmaterialmusic.player.CoverSearchManager
 import org.slauridev.openvkmaterialmusic.player.toMediaItem
 import org.slauridev.openvkmaterialmusic.player.playTracks
+import org.slauridev.openvkmaterialmusic.player.playDownloadedTracks
 
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -245,6 +246,25 @@ private enum class PlaylistSortMode(val title: String) {
     ORDER("По порядку"),
     DURATION("По длительности"),
     TITLE("По названию")
+}
+
+private const val DOWNLOADED_PLAYLIST_ID = -1L
+
+private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Context): OpenVkAudio {
+    val localCover = DownloadStorage(context).coverFile(instanceKey, ownerId, audioId)
+        .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+    return OpenVkAudio(
+        id = audioId,
+        ownerId = ownerId,
+        artist = artist,
+        title = title,
+        duration = duration,
+        date = downloadedAt / 1000L,
+        url = null,
+        albumTitle = "Загруженная музыка",
+        albumId = DOWNLOADED_PLAYLIST_ID,
+        coverUrl = localCover
+    )
 }
 
 private enum class GlobalSearchType(val title: String) {
@@ -2256,6 +2276,33 @@ private fun HomeScreen(
     onArtistNavigationHandled: () -> Unit
 ) {
     val context = LocalContext.current
+    val downloadManager = remember(context) { DownloadManager.get(context) }
+    val downloadHistory by downloadManager.history.collectAsState()
+    val localDownloads = remember(downloadHistory, instanceUrl) {
+        val key = instanceUrl?.takeIf { it.isNotBlank() }?.let { DownloadStorage(context).instanceKey(it) }
+        if (key == null) emptyList() else downloadHistory.filter { it.instanceKey == key }
+    }
+    val localDownloadedTracks = remember(localDownloads, context) {
+        localDownloads.map { it.toDownloadedAudio(context) }
+    }
+    val localDownloadedAlbum = remember(localDownloads, context) {
+        OpenVkAlbum(
+            id = DOWNLOADED_PLAYLIST_ID,
+            ownerId = Long.MIN_VALUE,
+            title = "Загруженная музыка",
+            artist = "${localDownloads.size} треков офлайн",
+            coverUrl = localDownloads.firstOrNull()?.let { entry ->
+                DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
+                    .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+            }
+        )
+    }
+    val homeAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
+    }
+    val allPlaylistAlbums = remember(allAlbums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + allAlbums else allAlbums
+    }
     val coverSearchManager = remember(context) {
         CoverSearchManager(context)
     }
@@ -2593,6 +2640,12 @@ private fun HomeScreen(
 
     suspend fun loadPlaylistTracks(reset: Boolean = false) {
         val album = selectedAlbum ?: return
+        if (album.id == DOWNLOADED_PLAYLIST_ID) {
+            playlistTracks = localDownloadedTracks
+            playlistError = null
+            isLoadingPlaylist = false
+            return
+        }
         if (
             accessToken.isNullOrBlank() ||
             instanceUrl.isNullOrBlank() ||
@@ -2698,7 +2751,7 @@ private fun HomeScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, accessToken, instanceUrl) {
+    LaunchedEffect(selectedAlbum, accessToken, instanceUrl, localDownloadedTracks) {
         if (selectedAlbum != null) {
             loadPlaylistTracks(reset = true)
         } else {
@@ -2823,7 +2876,12 @@ private fun HomeScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                        !controller.playTracks(sortedTracks, sortedTracks.first()) -> {
+                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && !controller.playDownloadedTracks(
+                            context, localDownloads, localDownloads.firstOrNull() ?: return@PlaylistScreen
+                        ) -> {
+                            Toast.makeText(context, "Не удалось запустить локальные загрузки", Toast.LENGTH_SHORT).show()
+                        }
+                        selectedAlbum?.id != DOWNLOADED_PLAYLIST_ID && !controller.playTracks(sortedTracks, sortedTracks.first()) -> {
                             Toast.makeText(
                                 context,
                                 "Нет доступных аудиоссылок",
@@ -2849,7 +2907,12 @@ private fun HomeScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                        !controller.playTracks(
+                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && !controller.playDownloadedTracks(
+                            context, localDownloads.shuffled(), localDownloads.shuffled().firstOrNull() ?: return@PlaylistScreen
+                        ) -> {
+                            Toast.makeText(context, "Не удалось перемешать локальные загрузки", Toast.LENGTH_SHORT).show()
+                        }
+                        selectedAlbum?.id != DOWNLOADED_PLAYLIST_ID && !controller.playTracks(
                             sortedTracks,
                             sortedTracks.first(),
                             shuffle = true
@@ -2873,6 +2936,11 @@ private fun HomeScreen(
                             "Плеер ещё подключается",
                             Toast.LENGTH_SHORT
                         ).show()
+                    } else if (selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
+                        val selectedEntry = localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
+                        if (selectedEntry == null || !controller.playDownloadedTracks(context, localDownloads, selectedEntry)) {
+                            Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
+                        }
                     } else if (!controller.playTracks(sortedTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
@@ -2923,7 +2991,7 @@ private fun HomeScreen(
             )
         } else if (showAllPlaylists) {
             AllPlaylistsScreen(
-                albums = allAlbums,
+                albums = allPlaylistAlbums,
                 isLoading = isLoadingAllAlbums,
                 hasMore = hasMoreAllAlbums,
                 error = allAlbumsError,
@@ -3047,7 +3115,7 @@ private fun HomeScreen(
                 // Плейлисты
                 item {
                     PlaylistsSection(
-                        albums = albums,
+                        albums = homeAlbums,
                         onOpenAll = {
                             showAllPlaylists = true
                             showAllArtists = false
@@ -5381,6 +5449,30 @@ private fun LibraryScreen(
     onTrackMenu: (OpenVkAudio) -> Unit
 ) {
     val context = LocalContext.current
+    val downloadManager = remember(context) { DownloadManager.get(context) }
+    val downloadHistory by downloadManager.history.collectAsState()
+    val localDownloads = remember(downloadHistory, instanceUrl) {
+        val key = instanceUrl?.takeIf { it.isNotBlank() }?.let { DownloadStorage(context).instanceKey(it) }
+        if (key == null) emptyList() else downloadHistory.filter { it.instanceKey == key }
+    }
+    val localDownloadedTracks = remember(localDownloads, context) {
+        localDownloads.map { it.toDownloadedAudio(context) }
+    }
+    val localDownloadedAlbum = remember(localDownloads, context) {
+        OpenVkAlbum(
+            id = DOWNLOADED_PLAYLIST_ID,
+            ownerId = Long.MIN_VALUE,
+            title = "Загруженная музыка",
+            artist = "${localDownloads.size} треков офлайн",
+            coverUrl = localDownloads.firstOrNull()?.let { entry ->
+                DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
+                    .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+            }
+        )
+    }
+    val libraryAlbums = remember(albums, localDownloads, localDownloadedAlbum) {
+        if (localDownloads.isNotEmpty()) listOf(localDownloadedAlbum) + albums else albums
+    }
     var savedTracks by remember(accessToken, instanceUrl, userId) {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
@@ -5474,8 +5566,14 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl) {
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks) {
         val album = selectedAlbum ?: return@LaunchedEffect
+        if (album.id == DOWNLOADED_PLAYLIST_ID) {
+            playlistTracks = localDownloadedTracks
+            playlistError = null
+            isLoadingPlaylist = false
+            return@LaunchedEffect
+        }
         if (album.id == 0L) {
             playlistTracks = savedTracks
             playlistError = null
@@ -5578,19 +5676,37 @@ private fun LibraryScreen(
             controller = controller,
             onPlay = { queue ->
                 val first = queue.firstOrNull()
-                if (first != null && controller?.playTracks(queue, first) != true) {
+                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                    val selected = localDownloads.firstOrNull { it.ownerId == first?.ownerId && it.audioId == first.id }
+                    selected != null && controller?.playDownloadedTracks(context, localDownloads, selected) == true
+                } else {
+                    first != null && controller?.playTracks(queue, first) == true
+                }
+                if (!started) {
                     Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
                 }
             },
             onShuffle = { queue ->
                 val first = queue.firstOrNull()
-                if (first != null && controller?.playTracks(queue, first, shuffle = true) != true) {
+                val shuffledDownloads = localDownloads.shuffled()
+                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                    shuffledDownloads.firstOrNull()?.let { controller?.playDownloadedTracks(context, shuffledDownloads, it) } == true
+                } else {
+                    first != null && controller?.playTracks(queue, first, shuffle = true) == true
+                }
+                if (!started) {
                     Toast.makeText(context, "Не удалось перемешать плейлист", Toast.LENGTH_SHORT).show()
                 }
             },
             onDisableShuffle = { controller?.shuffleModeEnabled = false },
             onTrackClick = { queue, track ->
-                if (controller?.playTracks(queue, track) != true) {
+                val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                    val selected = localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
+                    selected != null && controller?.playDownloadedTracks(context, localDownloads, selected) == true
+                } else {
+                    controller?.playTracks(queue, track) == true
+                }
+                if (!started) {
                     Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
                 }
             },
@@ -5686,13 +5802,13 @@ private fun LibraryScreen(
             )
         }
 
-        if (albums.isEmpty() && isLoading) {
+        if (libraryAlbums.isEmpty() && isLoading) {
             item {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
-        } else if (albums.isEmpty()) {
+        } else if (libraryAlbums.isEmpty()) {
             item {
                 Text(
                     "Плейлистов пока нет",
@@ -5702,7 +5818,7 @@ private fun LibraryScreen(
             }
         }
 
-        items(albums, key = { "${it.ownerId}_${it.id}" }) { album ->
+        items(libraryAlbums, key = { "${it.ownerId}_${it.id}" }) { album ->
             SearchCollectionRow(
                 title = album.title.ifBlank { "Без названия" },
                 subtitle = album.artist.ifBlank { "Плейлист" },
