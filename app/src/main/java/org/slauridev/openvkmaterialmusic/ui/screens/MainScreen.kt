@@ -4104,7 +4104,7 @@ private fun PlaylistScreen(
                     },
                     enabled = tracks.isNotEmpty() && !isLoading &&
                         !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
-                        album.id != DOWNLOADED_PLAYLIST_ID,
+                        !isArtist && album.id > 0L,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
@@ -4113,7 +4113,7 @@ private fun PlaylistScreen(
                         tint = if (
                             tracks.isNotEmpty() && !isLoading &&
                             !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
-                            album.id != DOWNLOADED_PLAYLIST_ID
+                            !isArtist && album.id > 0L
                         ) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
                         modifier = Modifier.size(23.dp)
                     )
