@@ -3160,7 +3160,7 @@ private fun HomeScreen(
                 if (
                     !isLoading &&
                     tracks.isEmpty() &&
-                    albums.isEmpty()
+                    homeAlbums.isEmpty()
                 ) {
                     item {
                         Column(
@@ -4096,7 +4096,8 @@ private fun PlaylistScreen(
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
                     enabled = tracks.isNotEmpty() && !isLoading &&
-                        !instanceUrl.isNullOrBlank() && !offlineModeEnabled,
+                        !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
+                        album.id != DOWNLOADED_PLAYLIST_ID,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
@@ -4104,7 +4105,8 @@ private fun PlaylistScreen(
                         contentDescription = "Скачать весь плейлист",
                         tint = if (
                             tracks.isNotEmpty() && !isLoading &&
-                            !instanceUrl.isNullOrBlank() && !offlineModeEnabled
+                            !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
+                            album.id != DOWNLOADED_PLAYLIST_ID
                         ) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
                         modifier = Modifier.size(23.dp)
                     )
