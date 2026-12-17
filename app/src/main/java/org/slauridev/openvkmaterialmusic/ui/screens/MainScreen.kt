@@ -5856,7 +5856,7 @@ private fun LibraryScreen(
                 val first = queue.firstOrNull()
                 val shuffledQueue = queue.shuffled()
                 val shuffledDownloads = shuffledQueue.mapNotNull { track -> localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id } }
-                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
+                val started = if (offlineModeEnabled || activeAlbum.id == DOWNLOADED_PLAYLIST_ID || activeAlbumIsLocal) {
                     shuffledDownloads.firstOrNull()?.let { controller?.playDownloadedTracks(context, shuffledDownloads, it) } == true
                 } else {
                     first != null && controller?.playTracks(queue, first, shuffle = true) == true
