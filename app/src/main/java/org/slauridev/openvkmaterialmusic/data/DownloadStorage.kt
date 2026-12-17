@@ -27,6 +27,7 @@ class DownloadStorage(context: Context) {
     val coversDir = File(rootDir, "covers")
 
     val manifestFile = File(rootDir, "downloads.json")
+    val playlistsFile = File(rootDir, "playlists.json")
 
     init {
         rootDir.mkdirs()
@@ -221,6 +222,110 @@ class DownloadStorage(context: Context) {
     fun removeFromHistory(key: String) {
         writeHistory(
             readHistory().filterNot { it.key == key }
+        )
+    }
+
+    /**
+     * Читает сохранённые снимки плейлистов.
+     * Вызывать на Dispatchers.IO.
+     */
+    fun readPlaylists(): List<DownloadedPlaylistEntry> {
+        if (!playlistsFile.exists()) return emptyList()
+
+        val root = runCatching {
+            JSONObject(playlistsFile.readText(Charsets.UTF_8))
+        }.getOrNull() ?: return emptyList()
+
+        val array = root.optJSONArray("playlists") ?: return emptyList()
+
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val trackArray = item.optJSONArray("tracks") ?: continue
+                val tracks = buildList {
+                    for (trackIndex in 0 until trackArray.length()) {
+                        val track = trackArray.optJSONObject(trackIndex) ?: continue
+                        val ownerId = track.optLong("ownerId")
+                        val audioId = track.optLong("audioId")
+                        if (ownerId != 0L && audioId != 0L) {
+                            add(DownloadedPlaylistTrack(ownerId, audioId))
+                        }
+                    }
+                }
+                val entry = runCatching {
+                    DownloadedPlaylistEntry(
+                        key = item.getString("key"),
+                        instanceKey = item.getString("instanceKey"),
+                        ownerId = item.getLong("ownerId"),
+                        albumId = item.getLong("albumId"),
+                        title = item.optString("title"),
+                        artist = item.optString("artist"),
+                        coverUrl = item.optString("coverUrl")
+                            .takeIf { it.isNotBlank() && it != "null" },
+                        description = item.optString("description")
+                            .takeIf { it.isNotBlank() && it != "null" },
+                        tracks = tracks,
+                        savedAt = item.optLong("savedAt")
+                    )
+                }.getOrNull()
+                if (entry != null && entry.tracks.isNotEmpty()) add(entry)
+            }
+        }.sortedByDescending { it.savedAt }
+    }
+
+    /**
+     * Полностью сохраняет снимки плейлистов.
+     * Вызывать на Dispatchers.IO.
+     */
+    fun writePlaylists(entries: List<DownloadedPlaylistEntry>) {
+        rootDir.mkdirs()
+        val array = JSONArray()
+
+        entries.forEach { entry ->
+            val tracks = JSONArray().apply {
+                entry.tracks.forEach { track ->
+                    put(JSONObject().apply {
+                        put("ownerId", track.ownerId)
+                        put("audioId", track.audioId)
+                    })
+                }
+            }
+            array.put(JSONObject().apply {
+                put("key", entry.key)
+                put("instanceKey", entry.instanceKey)
+                put("ownerId", entry.ownerId)
+                put("albumId", entry.albumId)
+                put("title", entry.title)
+                put("artist", entry.artist)
+                put("coverUrl", entry.coverUrl ?: JSONObject.NULL)
+                put("description", entry.description ?: JSONObject.NULL)
+                put("tracks", tracks)
+                put("savedAt", entry.savedAt)
+            })
+        }
+
+        val root = JSONObject().apply {
+            put("version", 1)
+            put("playlists", array)
+        }
+        val tempFile = File(rootDir, "playlists.json.tmp")
+        FileOutputStream(tempFile).use { output ->
+            output.write(root.toString().toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
+        if (playlistsFile.exists() && !playlistsFile.delete()) {
+            tempFile.delete()
+            throw IOException("Не удалось обновить playlists.json")
+        }
+        if (!tempFile.renameTo(playlistsFile)) {
+            tempFile.delete()
+            throw IOException("Не удалось сохранить playlists.json")
+        }
+    }
+
+    fun savePlaylist(entry: DownloadedPlaylistEntry) {
+        writePlaylists(
+            readPlaylists().filterNot { it.key == entry.key } + entry
         )
     }
 
