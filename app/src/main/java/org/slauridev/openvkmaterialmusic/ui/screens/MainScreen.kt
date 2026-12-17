@@ -6043,7 +6043,9 @@ private fun FullScreenPlayer(
             entry.audioId
         ).takeIf { it.isFile }?.let { Uri.fromFile(it) }
     }
-    val artworkUri = metadata.artworkUri ?: localCoverUri
+    val artworkUri = metadata.artworkUri
+        ?: localCoverUri
+        ?: localDownload?.coverUrl?.let { Uri.parse(it) }
     val currentTrack = if (currentOwnerId != null && currentAudioId != null) {
         OpenVkAudio(
             id = currentAudioId,
