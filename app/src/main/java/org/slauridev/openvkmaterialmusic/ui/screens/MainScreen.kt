@@ -259,11 +259,12 @@ private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Cont
         artist = artist,
         title = title,
         duration = duration,
-        date = downloadedAt / 1000L,
+        date = date ?: downloadedAt / 1000L,
         url = null,
-        albumTitle = "Загруженная музыка",
-        albumId = DOWNLOADED_PLAYLIST_ID,
-        coverUrl = localCover
+        albumTitle = albumTitle,
+        albumId = albumId,
+        coverUrl = localCover,
+        isExplicit = isExplicit
     )
 }
 
