@@ -4084,7 +4084,7 @@ private fun PlaylistScreen(
 
                         var addedCount = 0
                         var skippedCount = 0
-                        tracks.forEach { track ->
+                        downloadSnapshotTracks.forEach { track ->
                             if (downloadManager.enqueue(track, host)) {
                                 addedCount++
                             } else {
@@ -4102,7 +4102,7 @@ private fun PlaylistScreen(
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
-                    enabled = tracks.isNotEmpty() && !isLoading &&
+                    enabled = downloadSnapshotTracks.isNotEmpty() && !isLoading &&
                         !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
                         !isArtist && album.id > 0L,
                     modifier = Modifier.size(48.dp)
@@ -4111,7 +4111,7 @@ private fun PlaylistScreen(
                         imageVector = Icons.Default.Download,
                         contentDescription = "Скачать весь плейлист",
                         tint = if (
-                            tracks.isNotEmpty() && !isLoading &&
+                            downloadSnapshotTracks.isNotEmpty() && !isLoading &&
                             !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
                             !isArtist && album.id > 0L
                         ) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
