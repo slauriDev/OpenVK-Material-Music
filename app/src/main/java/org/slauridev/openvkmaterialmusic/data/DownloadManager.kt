@@ -18,6 +18,7 @@ import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
+import org.slauridev.openvkmaterialmusic.OpenVkAlbum
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -98,9 +99,19 @@ class DownloadManager private constructor(context: Context) {
     val history: StateFlow<List<DownloadHistoryEntry>> =
         _history.asStateFlow()
 
+    private val _playlists =
+        MutableStateFlow<List<DownloadedPlaylistEntry>>(emptyList())
+
+    val playlists: StateFlow<List<DownloadedPlaylistEntry>> =
+        _playlists.asStateFlow()
+
     init {
         scope.launch {
             _history.value = storage.reconcileHistory()
+        }
+
+        scope.launch {
+            _playlists.value = storage.readPlaylists()
         }
 
         scope.launch {
@@ -277,6 +288,41 @@ class DownloadManager private constructor(context: Context) {
         }
 
         startWorker()
+    }
+
+    /**
+     * Сохраняет исходную структуру плейлиста для офлайн-библиотеки.
+     * Сам плейлист будет показан только после загрузки каждого трека.
+     */
+    fun savePlaylistSnapshot(
+        album: OpenVkAlbum,
+        tracks: List<OpenVkAudio>,
+        instanceUrl: String
+    ) {
+        if (album.id <= 0L || tracks.isEmpty()) return
+
+        scope.launch {
+            val instanceKey = storage.instanceKey(instanceUrl)
+            val snapshot = DownloadedPlaylistEntry(
+                key = "${instanceKey}_${album.ownerId}_${album.id}",
+                instanceKey = instanceKey,
+                ownerId = album.ownerId,
+                albumId = album.id,
+                title = album.title,
+                artist = album.artist,
+                coverUrl = album.coverUrl,
+                description = album.description,
+                tracks = tracks.distinctBy { it.ownerId to it.id }.map {
+                    DownloadedPlaylistTrack(
+                        ownerId = it.ownerId,
+                        audioId = it.id
+                    )
+                },
+                savedAt = System.currentTimeMillis()
+            )
+            storage.savePlaylist(snapshot)
+            _playlists.value = storage.readPlaylists()
+        }
     }
 
     /**
