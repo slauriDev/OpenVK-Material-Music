@@ -134,7 +134,12 @@ class DownloadStorage(context: Context) {
                         mimeType = item.optString(
                             "mimeType",
                             "audio/mpeg"
-                        )
+                        ),
+                        date = item.optLong("date").takeIf { it > 0L },
+                        albumId = item.optLong("albumId").takeIf { it != 0L },
+                        albumTitle = item.optString("albumTitle")
+                            .takeIf { it.isNotBlank() && it != "null" },
+                        isExplicit = item.optBoolean("isExplicit", false)
                     )
                 }.getOrNull()
 
@@ -168,6 +173,10 @@ class DownloadStorage(context: Context) {
                         put("downloadedAt", entry.downloadedAt)
                         put("fileSize", entry.fileSize)
                         put("mimeType", entry.mimeType)
+                        put("date", entry.date ?: JSONObject.NULL)
+                        put("albumId", entry.albumId ?: JSONObject.NULL)
+                        put("albumTitle", entry.albumTitle ?: JSONObject.NULL)
+                        put("isExplicit", entry.isExplicit)
                     }
                 )
             }
