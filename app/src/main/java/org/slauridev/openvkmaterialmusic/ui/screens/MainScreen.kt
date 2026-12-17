@@ -2878,9 +2878,11 @@ private fun HomeScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && localDownloads.firstOrNull()?.let { entry ->
-                            !controller.playDownloadedTracks(context, localDownloads, entry)
-                        } == true -> {
+                        selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID && sortedTracks.mapNotNull { track ->
+                            localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
+                        }.let { entries -> entries.firstOrNull()?.let { entry ->
+                            !controller.playDownloadedTracks(context, entries, entry)
+                        } == true } -> {
                             Toast.makeText(context, "Не удалось запустить локальные загрузки", Toast.LENGTH_SHORT).show()
                         }
                         selectedAlbum?.id != DOWNLOADED_PLAYLIST_ID && !controller.playTracks(sortedTracks, sortedTracks.first()) -> {
@@ -2894,7 +2896,10 @@ private fun HomeScreen(
                 },
                 onShuffle = { sortedTracks ->
                     val controller = mediaController
-                    val shuffledLocalDownloads = localDownloads.shuffled()
+                    val shuffledLocalTracks = sortedTracks.shuffled()
+                    val shuffledLocalDownloads = shuffledLocalTracks.mapNotNull { track ->
+                        localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
+                    }
                     when {
                         sortedTracks.isEmpty() -> {
                             Toast.makeText(
@@ -2940,8 +2945,11 @@ private fun HomeScreen(
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
-                        val selectedEntry = localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
-                        if (selectedEntry == null || !controller.playDownloadedTracks(context, localDownloads, selectedEntry)) {
+                        val orderedEntries = sortedTracks.mapNotNull { track ->
+                            localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
+                        }
+                        val selectedEntry = orderedEntries.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
+                        if (selectedEntry == null || !controller.playDownloadedTracks(context, orderedEntries, selectedEntry)) {
                             Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
                         }
                     } else if (!controller.playTracks(sortedTracks, selectedTrack)) {
@@ -5683,7 +5691,8 @@ private fun LibraryScreen(
                     val selected = first?.let { selectedTrack ->
                         localDownloads.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
                     }
-                    selected != null && controller?.playDownloadedTracks(context, localDownloads, selected) == true
+                    val orderedEntries = queue.mapNotNull { track -> localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id } }
+                    selected != null && controller?.playDownloadedTracks(context, orderedEntries, selected) == true
                 } else {
                     first != null && controller?.playTracks(queue, first) == true
                 }
@@ -5693,7 +5702,8 @@ private fun LibraryScreen(
             },
             onShuffle = { queue ->
                 val first = queue.firstOrNull()
-                val shuffledDownloads = localDownloads.shuffled()
+                val shuffledQueue = queue.shuffled()
+                val shuffledDownloads = shuffledQueue.mapNotNull { track -> localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id } }
                 val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
                     shuffledDownloads.firstOrNull()?.let { controller?.playDownloadedTracks(context, shuffledDownloads, it) } == true
                 } else {
@@ -5707,7 +5717,8 @@ private fun LibraryScreen(
             onTrackClick = { queue, track ->
                 val started = if (activeAlbum.id == DOWNLOADED_PLAYLIST_ID) {
                     val selected = localDownloads.firstOrNull { it.ownerId == track.ownerId && it.audioId == track.id }
-                    selected != null && controller?.playDownloadedTracks(context, localDownloads, selected) == true
+                    val orderedEntries = queue.mapNotNull { item -> localDownloads.firstOrNull { it.ownerId == item.ownerId && it.audioId == item.id } }
+                    selected != null && controller?.playDownloadedTracks(context, orderedEntries, selected) == true
                 } else {
                     controller?.playTracks(queue, track) == true
                 }
