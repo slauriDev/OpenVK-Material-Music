@@ -17,3 +17,21 @@ data class DownloadHistoryEntry(
     val albumTitle: String? = null,
     val isExplicit: Boolean = false
 )
+
+data class DownloadedPlaylistTrack(
+    val ownerId: Long,
+    val audioId: Long
+)
+
+data class DownloadedPlaylistEntry(
+    val key: String,
+    val instanceKey: String,
+    val ownerId: Long,
+    val albumId: Long,
+    val title: String,
+    val artist: String,
+    val coverUrl: String?,
+    val description: String?,
+    val tracks: List<DownloadedPlaylistTrack>,
+    val savedAt: Long
+)
