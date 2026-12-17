@@ -11,5 +11,9 @@ data class DownloadHistoryEntry(
     val duration: Int,
     val downloadedAt: Long,
     val fileSize: Long,
-    val mimeType: String
+    val mimeType: String,
+    val date: Long? = null,
+    val albumId: Long? = null,
+    val albumTitle: String? = null,
+    val isExplicit: Boolean = false
 )
