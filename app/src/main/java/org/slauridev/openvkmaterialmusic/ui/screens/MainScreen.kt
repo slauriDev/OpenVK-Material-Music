@@ -4955,6 +4955,7 @@ private fun SearchScreen(
     var collectionTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
     var isLoadingCollection by remember { mutableStateOf(false) }
     var collectionError by remember { mutableStateOf<String?>(null) }
+    var refreshRevision by remember { mutableIntStateOf(0) }
 
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
     val visibleTracks = remember(searchResults, hideExplicit) {
@@ -5027,7 +5028,7 @@ private fun SearchScreen(
         selectedArtist = null
     }
 
-    LaunchedEffect(query, selectedType, accessToken, instanceUrl, selectedAlbum, selectedArtist) {
+    LaunchedEffect(query, selectedType, accessToken, instanceUrl, selectedAlbum, selectedArtist, refreshRevision) {
         if (selectedAlbum != null || selectedArtist != null) return@LaunchedEffect
         if (selectedType == GlobalSearchType.DOWNLOADS) {
             searchResults = emptyList()
@@ -5068,7 +5069,7 @@ private fun SearchScreen(
         isSearching = false
     }
 
-    LaunchedEffect(selectedAlbum, selectedArtist, accessToken, instanceUrl) {
+    LaunchedEffect(selectedAlbum, selectedArtist, accessToken, instanceUrl, refreshRevision) {
         val album = selectedAlbum
         val artist = selectedArtist
 
@@ -5169,6 +5170,11 @@ private fun SearchScreen(
             coverUrl = artist.coverUrl
         )
 
+        PullToRefreshBox(
+            modifier = Modifier.fillMaxSize(),
+            isRefreshing = isLoadingCollection,
+            onRefresh = { refreshRevision++ }
+        ) {
         PlaylistScreen(
             album = album,
             accessToken = accessToken,
@@ -5199,6 +5205,7 @@ private fun SearchScreen(
             onBack = null,
             downloadSnapshotTracks = collectionTracks
         )
+        }
         return
     }
 
@@ -5343,6 +5350,13 @@ private fun SearchScreen(
                         )
                     }
                 } else {
+                    PullToRefreshBox(
+                        modifier = Modifier.fillMaxSize(),
+                        isRefreshing = isSearching,
+                        onRefresh = {
+                            if (query.isNotBlank() && selectedType != GlobalSearchType.DOWNLOADS) refreshRevision++
+                        }
+                    ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 28.dp),
@@ -5422,6 +5436,7 @@ private fun SearchScreen(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -5637,6 +5652,7 @@ private fun LibraryScreen(
     var isLoadingPlaylist by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var playlistError by remember { mutableStateOf<String?>(null) }
+    var refreshRevision by remember { mutableIntStateOf(0) }
 
     val nestedBack = remember(selectedAlbum, selectedLibraryPage) {
         when {
@@ -5658,7 +5674,7 @@ private fun LibraryScreen(
         selectedLibraryPage = null
     }
 
-    LaunchedEffect(accessToken, instanceUrl, userId, offlineModeEnabled) {
+    LaunchedEffect(accessToken, instanceUrl, userId, offlineModeEnabled, refreshRevision) {
         savedTracks = emptyList()
         albums = emptyList()
         loadError = null
@@ -5722,7 +5738,7 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, offlineModeEnabled) {
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, offlineModeEnabled, refreshRevision) {
         val album = selectedAlbum ?: return@LaunchedEffect
         if (album.id == DOWNLOADED_PLAYLIST_ID) {
             playlistTracks = localDownloadedTracks
@@ -5853,6 +5869,11 @@ private fun LibraryScreen(
         return
     }
     if (activeAlbum != null) {
+        PullToRefreshBox(
+            modifier = Modifier.fillMaxSize(),
+            isRefreshing = isLoadingPlaylist,
+            onRefresh = { refreshRevision++ }
+        ) {
         PlaylistScreen(
             album = activeAlbum,
             accessToken = accessToken,
@@ -5909,9 +5930,15 @@ private fun LibraryScreen(
             },
             onTrackMenu = onTrackMenu
         )
+        }
         return
     }
 
+    PullToRefreshBox(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = isLoading,
+        onRefresh = { if (!offlineModeEnabled) refreshRevision++ }
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
@@ -6029,6 +6056,7 @@ private fun LibraryScreen(
                 onClick = { selectedAlbum = album }
             )
         }
+    }
     }
 
     if (!offlineModeEnabled) {
