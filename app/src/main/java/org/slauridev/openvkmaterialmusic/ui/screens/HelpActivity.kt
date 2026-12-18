@@ -56,6 +56,7 @@ import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slauridev.openvkmaterialmusic.BuildConfig
+import org.slauridev.openvkmaterialmusic.R
 import org.slauridev.openvkmaterialmusic.data.SessionManager
 import org.slauridev.openvkmaterialmusic.ui.theme.OpenVKTheme
 
