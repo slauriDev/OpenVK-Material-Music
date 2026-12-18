@@ -33,7 +33,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -326,7 +325,7 @@ private fun DeveloperLinksDialog(
         title = { Text("Страницы разработчика") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                FilledTonalButton(
                     onClick = { onOpenLink("https://t.me/slauriDev") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = surfaceButtonColors()
