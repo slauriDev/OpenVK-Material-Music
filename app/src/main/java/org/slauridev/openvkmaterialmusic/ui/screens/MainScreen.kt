@@ -241,7 +241,8 @@ private enum class MainTab(
 ) {
     HOME("Главная", Icons.Default.Home),
     SEARCH("Поиск", Icons.Default.Search),
-    LIBRARY("Медиатека", Icons.Default.LibraryMusic)
+    LIBRARY("Медиатека", Icons.Default.LibraryMusic),
+    PROFILE("Профиль", Icons.Default.Person)
 }
 
 private enum class PlaylistSortMode(val title: String) {
@@ -811,6 +812,13 @@ fun MainScreen(
                                     nestedPageBack = onBack
                                 },
                                 onTrackMenu = { selectedTrackForActions = it }
+                            )
+                            MainTab.PROFILE -> ProfileScreen(
+                                user = userProfile,
+                                statsAccount = PlaybackStatsAccountContext.currentAccount,
+                                accessToken = accessToken,
+                                instanceUrl = instanceUrl,
+                                trackCount = savedAudioKeys.size
                             )
                         }
                     }
