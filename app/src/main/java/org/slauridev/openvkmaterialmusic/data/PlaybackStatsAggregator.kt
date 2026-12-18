@@ -29,14 +29,11 @@ data class PlaybackStatsRange(
         }
     }
 
-    val startTimestamp: Long
-        get() = startDate.atStartOfDay(ZoneId.systemDefault())
-            .toInstant().toEpochMilli()
+    fun startTimestamp(zoneId: ZoneId = ZoneId.systemDefault()): Long =
+        startDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
 
-    val endExclusiveTimestamp: Long
-        get() = endDate.plusDays(1)
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant().toEpochMilli()
+    fun endExclusiveTimestamp(zoneId: ZoneId = ZoneId.systemDefault()): Long =
+        endDate.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
 }
 
 data class PlaybackStatsBucket(
@@ -78,8 +75,8 @@ object PlaybackStatsAggregator {
         zoneId: ZoneId = ZoneId.systemDefault()
     ): PlaybackStatsSummary {
         val inRange = events.filter {
-            it.startedAt >= range.startTimestamp &&
-                it.startedAt < range.endExclusiveTimestamp
+            it.startedAt >= range.startTimestamp(zoneId) &&
+                it.startedAt < range.endExclusiveTimestamp(zoneId)
         }
 
         val totalListenedMs = inRange.sumOf { it.listenedMs.coerceAtLeast(0L) }
@@ -151,7 +148,7 @@ object PlaybackStatsAggregator {
         PlaybackStatsPeriod.YEAR ->
             PlaybackStatsRange(today.minusMonths(11).withDayOfMonth(1), today)
         PlaybackStatsPeriod.CUSTOM ->
-            PlaybackStatsRange(today.minusDays(6), today)
+            throw IllegalArgumentException("Custom period requires an explicit date range")
     }
 
     private fun buildBuckets(
