@@ -333,6 +333,12 @@ fun MainScreen(
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
     var showAccountSwitcherMenu by remember { mutableStateOf(false) }
+
+    val accountMenuBlurRadius by animateFloatAsState(
+        targetValue = if (showAccountSwitcherMenu) 22f else 0f,
+        animationSpec = tween(if (showAccountSwitcherMenu) 190 else 150),
+        label = "account-menu-background-blur"
+    )
     var showDownloadCenter by rememberSaveable { mutableStateOf(false) }
     var userProfile by remember {
     mutableStateOf<OpenVkUser?>(null)
@@ -695,9 +701,15 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    if (showAccountSwitcherMenu && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        accountMenuBlurRadius > 0.1f
+                    ) {
                         renderEffect = android.graphics.RenderEffect
-                            .createBlurEffect(22f, 22f, Shader.TileMode.CLAMP)
+                            .createBlurEffect(
+                                accountMenuBlurRadius,
+                                accountMenuBlurRadius,
+                                Shader.TileMode.CLAMP
+                            )
                             .asComposeRenderEffect()
                     } else {
                         renderEffect = null
