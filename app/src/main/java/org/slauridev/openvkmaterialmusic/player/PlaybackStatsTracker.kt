@@ -55,7 +55,7 @@ class PlaybackStatsTracker(
             startSessionIfPossible()
             startSampler()
         } else {
-            samplePosition()
+            samplePosition(allowStoppedPlayer = true)
             stopSampler()
         }
     }
@@ -68,6 +68,7 @@ class PlaybackStatsTracker(
                 stopSampler()
             }
             Player.STATE_IDLE -> {
+                samplePosition(allowStoppedPlayer = true)
                 finishSession()
                 stopSampler()
             }
