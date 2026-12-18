@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,7 +54,6 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slauridev.openvkmaterialmusic.BuildConfig
-import org.slauridev.openvkmaterialmusic.R
 import org.slauridev.openvkmaterialmusic.data.SessionManager
 import org.slauridev.openvkmaterialmusic.ui.theme.OpenVKTheme
 
@@ -82,6 +80,9 @@ private fun AboutScreen() {
     val context = LocalContext.current
     var instanceUrl by remember { mutableStateOf<String?>(null) }
     var developerDialogVisible by remember { mutableStateOf(false) }
+    val appIcon = remember(context) {
+        context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
+    }
 
     LaunchedEffect(Unit) {
         instanceUrl = withContext(Dispatchers.IO) {
@@ -97,7 +98,7 @@ private fun AboutScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
-            painter = painterResource(R.mipmap.ic_launcher),
+            bitmap = appIcon,
             contentDescription = "Иконка OpenVK Material Music",
             modifier = Modifier.size(88.dp)
         )
