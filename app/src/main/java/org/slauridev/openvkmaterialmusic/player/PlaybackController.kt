@@ -2,12 +2,15 @@ package org.slauridev.openvkmaterialmusic.player
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
 import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
 import org.slauridev.openvkmaterialmusic.data.DownloadStorage
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccountContext
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsMetadata
 
 fun MediaController.playTracks(
     tracks: List<OpenVkAudio>,
@@ -72,10 +75,23 @@ fun MediaController.playDownloadedTracks(
             entry.audioId
         ).takeIf { it.isFile }
 
+        val account = PlaybackStatsAccountContext.currentAccount
+        val extras = Bundle().apply {
+            putLong(PlaybackStatsMetadata.OWNER_ID, entry.ownerId)
+            putLong(PlaybackStatsMetadata.AUDIO_ID, entry.audioId)
+            putLong(PlaybackStatsMetadata.DURATION_MS, entry.duration.toLong() * 1000L)
+            if (account != null) {
+                putString(PlaybackStatsMetadata.ACCOUNT_KEY, account.key)
+                putString(PlaybackStatsMetadata.INSTANCE_URL, account.instanceUrl)
+                putLong(PlaybackStatsMetadata.USER_ID, account.userId)
+            }
+        }
+
         val metadata = MediaMetadata.Builder()
             .setTitle(entry.title)
             .setArtist(entry.artist)
             .setArtworkUri(coverFile?.let { Uri.fromFile(it) })
+            .setExtras(extras)
             .build()
 
         MediaItem.Builder()
