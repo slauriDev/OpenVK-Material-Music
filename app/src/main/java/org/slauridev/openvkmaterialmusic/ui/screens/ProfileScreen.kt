@@ -460,10 +460,9 @@ private fun CustomStatsDateDialog(
                     selectingStart = false
                 } else {
                     end = date
-                    if (end.isBefore(start)) {
-                        start = end
-                    }
-                    onApply(start, end)
+                    val normalizedEnd = if (end.isBefore(start)) start else end
+                    end = normalizedEnd
+                    onApply(start, normalizedEnd)
                 }
             }) {
                 Text(if (selectingStart) "Далее" else "Готово")
