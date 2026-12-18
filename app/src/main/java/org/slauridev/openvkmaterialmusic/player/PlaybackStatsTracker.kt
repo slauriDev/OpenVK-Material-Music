@@ -64,7 +64,7 @@ class PlaybackStatsTracker(
         when (playbackState) {
             Player.STATE_ENDED -> {
                 samplePosition(allowStoppedPlayer = true)
-                finishSession()
+                finishSession(naturalCompletion = true)
                 stopSampler()
             }
             Player.STATE_IDLE -> {
@@ -84,7 +84,9 @@ class PlaybackStatsTracker(
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         // The player has already switched items here, so the previous session
         // must be finalized from its last sampled position, not the new item.
-        finishSession()
+        finishSession(
+            naturalCompletion = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+        )
         if (player.isPlaying) {
             startSessionIfPossible()
             startSampler()
@@ -182,12 +184,13 @@ class PlaybackStatsTracker(
         persistActiveEvent()
     }
 
-    private fun finishSession() {
+    private fun finishSession(naturalCompletion: Boolean = false) {
         val event = activeEvent ?: return
         val duration = event.durationMs
-        val completionMargin = minOf(2_000L, (duration * 0.05).toLong())
-        val reachedEnd = duration > 0L &&
-            lastPositionMs >= duration - completionMargin &&
+        // At natural transitions Media3 has already switched to the next item,
+        // so player.currentPosition no longer belongs to this session. Completion
+        // is therefore based on the accumulated listening time, not the new item position.
+        val reachedEnd = naturalCompletion && duration > 0L &&
             event.listenedMs >= duration * 0.90
 
         activeEvent = event.copy(completed = reachedEnd)
