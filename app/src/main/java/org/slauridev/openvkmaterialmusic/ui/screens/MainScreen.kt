@@ -312,6 +312,7 @@ fun MainScreen(
     var favoriteUpdateInProgress by remember { mutableStateOf(false) }
     var artistNavigationRequest by remember { mutableStateOf<OpenVkArtist?>(null) }
     var lyricsCloseRevision by remember { mutableIntStateOf(0) }
+    var showAccountSwitcherMenu by remember { mutableStateOf(false) }
 
     BackHandler(enabled = showAccountSwitcherMenu) {
         showAccountSwitcherMenu = false
@@ -332,7 +333,6 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
-    var showAccountSwitcherMenu by remember { mutableStateOf(false) }
 
     val accountMenuBlurRadius by animateFloatAsState(
         targetValue = if (showAccountSwitcherMenu) 22f else 0f,
@@ -1373,12 +1373,12 @@ private fun AccountQuickSwitcherMenu(
         val groupCount = 2
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, groupCount)
+            shape = MenuDefaults.groupShape(0, groupCount)
         ) {
             DropdownMenuItem(
                 onClick = onAddAccount,
                 text = { Text("Добавить аккаунт") },
-                shapes = MenuDefaults.itemShape(0, 1),
+                shape = MenuDefaults.itemShape(0, 1),
                 leadingIcon = {
                     Box(
                         modifier = Modifier
@@ -1401,7 +1401,7 @@ private fun AccountQuickSwitcherMenu(
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(1, groupCount)
+            shape = MenuDefaults.groupShape(1, groupCount)
         ) {
             accounts.forEachIndexed { index, account ->
                 val profile = accountProfiles[account.id]
@@ -1414,7 +1414,6 @@ private fun AccountQuickSwitcherMenu(
                 } ?: "Аккаунт ${account.id}"
 
                 DropdownMenuItem(
-                    selected = isActive,
                     onClick = {
                         if (!isActive) onSwitchAccount(account.id)
                     },
@@ -1425,7 +1424,7 @@ private fun AccountQuickSwitcherMenu(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    shapes = MenuDefaults.itemShape(index, accounts.size.coerceAtLeast(1)),
+                    shape = MenuDefaults.itemShape(index, accounts.size.coerceAtLeast(1)),
                     leadingIcon = {
                         UserAvatar(
                             imageUrl = profile?.avatarUrl,
