@@ -22,6 +22,7 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
+    private var statsTracker: PlaybackStatsTracker? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -46,6 +47,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         player = exoPlayer
+        statsTracker = PlaybackStatsTracker(this, exoPlayer, serviceScope)
         mediaSession = MediaSession.Builder(this, exoPlayer)
             .build()
 
@@ -71,6 +73,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        statsTracker?.release()
+        statsTracker = null
+
         mediaSession?.let { session ->
             session.player.release()
             session.release()
