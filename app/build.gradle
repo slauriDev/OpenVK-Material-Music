@@ -7,6 +7,10 @@ def commitCount = providers.exec {
     commandLine "git", "rev-list", "--count", "HEAD"
 }.standardOutput.asText.get().trim().toInteger()
 
+def gitCommit = providers.exec {
+    commandLine "git", "rev-parse", "--short=7", "HEAD"
+}.standardOutput.asText.get().trim()
+
 def ciKeystorePath = System.getenv("KEYSTORE_FILE")
 def ciKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
 def ciKeyAlias = System.getenv("KEY_ALIAS")
@@ -34,6 +38,8 @@ android {
 
         versionCode commitCount
         versionName "1.0"
+
+        buildConfigField "String", "GIT_COMMIT", "\"${gitCommit}\""
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -73,6 +79,7 @@ android {
 
     buildFeatures {
         compose true
+        buildConfig true
     }
 
     packaging {
