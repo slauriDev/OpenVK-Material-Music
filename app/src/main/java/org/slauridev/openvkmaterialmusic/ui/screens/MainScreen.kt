@@ -542,7 +542,7 @@ fun MainScreen(
         accounts.forEach { account ->
             if (account.firstName != null || account.lastName != null) {
                 cachedProfiles[account.id] = OpenVkUser(
-                    id = 0L,
+                    id = account.userId ?: 0L,
                     firstName = account.firstName ?: "",
                     lastName = account.lastName ?: "",
                     avatarUrl = account.avatarUrl
@@ -564,6 +564,7 @@ fun MainScreen(
                     SessionManager.saveProfile(
                         context = context,
                         accountId = account.id,
+                        userId = user.id,
                         firstName = user.firstName,
                         lastName = user.lastName,
                         avatarUrl = user.avatarUrl
@@ -591,7 +592,7 @@ fun MainScreen(
                 (savedAccount.firstName != null || savedAccount.lastName != null)
             ) {
                 userProfile = OpenVkUser(
-                    id = 0L,
+                    id = savedAccount.userId ?: 0L,
                     firstName = savedAccount.firstName ?: "",
                     lastName = savedAccount.lastName ?: "",
                     avatarUrl = savedAccount.avatarUrl
@@ -611,6 +612,7 @@ fun MainScreen(
                     SessionManager.saveProfile(
                         context = context,
                         accountId = activeId,
+                        userId = user.id,
                         firstName = user.firstName,
                         lastName = user.lastName,
                         avatarUrl = user.avatarUrl
