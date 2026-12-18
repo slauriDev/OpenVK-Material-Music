@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -51,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -133,11 +132,12 @@ private fun AboutScreen() {
 
         Spacer(Modifier.height(16.dp))
 
-        OutlinedButton(
+        FilledTonalButton(
             onClick = {},
-            enabled = false
+            enabled = false,
+            colors = surfaceButtonColors()
         ) {
-            BrandIcon("https://cdn.simpleicons.org/github", "GH")
+            BrandIcon(R.drawable.ic_brand_github)
             Spacer(Modifier.size(8.dp))
             Text("Проверить обновления")
         }
@@ -193,21 +193,23 @@ private fun AboutScreen() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = {},
                 enabled = false,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                colors = surfaceButtonColors()
             ) {
-                BrandIcon("https://cdn.simpleicons.org/telegram", "TG")
+                BrandIcon(R.drawable.ic_brand_telegram)
                 Spacer(Modifier.size(8.dp))
                 Text("Telegram", maxLines = 1)
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = {},
                 enabled = false,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                colors = surfaceButtonColors()
             ) {
-                BrandIcon("https://4pda.to/favicon.ico", "4P")
+                BrandIcon(R.drawable.ic_brand_4pda)
                 Spacer(Modifier.size(8.dp))
                 Text("4PDA", maxLines = 1)
             }
@@ -248,27 +250,21 @@ private fun AboutScreen() {
 }
 
 @Composable
-private fun BrandIcon(
-    imageUrl: String,
-    fallback: String
-) {
-    Box(
-        modifier = Modifier.size(22.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = fallback,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
-        )
-        AsyncImage(
-            model = imageUrl,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            contentScale = ContentScale.Fit
-        )
-    }
+private fun BrandIcon(drawableRes: Int) {
+    Icon(
+        painter = painterResource(drawableRes),
+        contentDescription = null,
+        modifier = Modifier.size(20.dp)
+    )
 }
+
+@Composable
+private fun surfaceButtonColors() = ButtonDefaults.filledTonalButtonColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 @Composable
 private fun SectionHeading(title: String) {
@@ -332,33 +328,37 @@ private fun DeveloperLinksDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onOpenLink("https://t.me/slauriDev") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = surfaceButtonColors()
                 ) {
-                    BrandIcon("https://cdn.simpleicons.org/telegram", "TG")
+                    BrandIcon(R.drawable.ic_brand_telegram)
                     Spacer(Modifier.size(10.dp))
                     Text("Telegram")
                 }
                 FilledTonalButton(
                     onClick = { onOpenLink("https://github.com/slauriDev") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = surfaceButtonColors()
                 ) {
-                    BrandIcon("https://cdn.simpleicons.org/github", "GH")
+                    BrandIcon(R.drawable.ic_brand_github)
                     Spacer(Modifier.size(10.dp))
                     Text("GitHub")
                 }
                 FilledTonalButton(
                     onClick = { onOpenLink("https://4pda.to/forum/index.php?showuser=11776669") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = surfaceButtonColors()
                 ) {
-                    BrandIcon("https://4pda.to/favicon.ico", "4P")
+                    BrandIcon(R.drawable.ic_brand_4pda)
                     Spacer(Modifier.size(10.dp))
                     Text("4PDA")
                 }
                 FilledTonalButton(
                     onClick = { onOpenLink("https://openvk.org/slauri") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = surfaceButtonColors()
                 ) {
-                    BrandIcon("https://cdn.simpleicons.org/vk", "VK")
+                    BrandIcon(R.drawable.ic_brand_vk)
                     Spacer(Modifier.size(10.dp))
                     Text("OpenVK")
                 }
