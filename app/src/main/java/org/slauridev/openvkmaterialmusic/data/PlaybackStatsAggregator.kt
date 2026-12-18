@@ -55,7 +55,8 @@ data class PlaybackStatsTrack(
 data class PlaybackStatsArtist(
     val name: String,
     val listenedMs: Long,
-    val listenedHours: Double
+    val listenedHours: Double,
+    val coverUrl: String? = null
 )
 
 data class PlaybackStatsSummary(
@@ -118,10 +119,12 @@ object PlaybackStatsAggregator {
             .groupBy { normalizeArtist(it.artist) }
             .map { (_, artistEvents) ->
                 val listenedMs = artistEvents.sumOf { it.listenedMs.coerceAtLeast(0L) }
+                val latestEvent = artistEvents.maxByOrNull { it.startedAt }!!
                 PlaybackStatsArtist(
-                    name = artistEvents.maxByOrNull { it.startedAt }!!.artist,
+                    name = latestEvent.artist,
                     listenedMs = listenedMs,
-                    listenedHours = listenedMs / 3_600_000.0
+                    listenedHours = listenedMs / 3_600_000.0,
+                    coverUrl = latestEvent.coverUrl
                 )
             }
             .sortedByDescending { it.listenedMs }
