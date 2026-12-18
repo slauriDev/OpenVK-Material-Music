@@ -6,8 +6,10 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import org.slauridev.openvkmaterialmusic.OpenVkAudio
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccountContext
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsMetadata
 
-fun OpenVkAudio.toMediaItem(): MediaItem? {
+fun OpenVkAudio.toMediaItem(existingExtras: Bundle? = null): MediaItem? {
     val audioUrl = url
         ?.takeIf { it.isNotBlank() }
         ?: return null
@@ -21,6 +23,20 @@ fun OpenVkAudio.toMediaItem(): MediaItem? {
         return null
     }
 
+    val extras = Bundle(existingExtras ?: Bundle()).apply {
+        putLong("album_id", albumId ?: -1L)
+        putLong(PlaybackStatsMetadata.OWNER_ID, ownerId)
+        putLong(PlaybackStatsMetadata.AUDIO_ID, id)
+        putLong(PlaybackStatsMetadata.DURATION_MS, duration.toLong() * 1000L)
+
+        val account = PlaybackStatsAccountContext.currentAccount
+        if (!containsKey(PlaybackStatsMetadata.ACCOUNT_KEY) && account != null) {
+            putString(PlaybackStatsMetadata.ACCOUNT_KEY, account.key)
+            putString(PlaybackStatsMetadata.INSTANCE_URL, account.instanceUrl)
+            putLong(PlaybackStatsMetadata.USER_ID, account.userId)
+        }
+    }
+
     val metadata = MediaMetadata.Builder()
         .setTitle(title)
         .setArtist(artist)
@@ -28,11 +44,7 @@ fun OpenVkAudio.toMediaItem(): MediaItem? {
         .setArtworkUri(
             coverUrl?.let { Uri.parse(it) }
         )
-        .setExtras(
-            Bundle().apply {
-                putLong("album_id", albumId ?: -1L)
-            }
-        )
+        .setExtras(extras)
         .build()
 
     return MediaItem.Builder()
