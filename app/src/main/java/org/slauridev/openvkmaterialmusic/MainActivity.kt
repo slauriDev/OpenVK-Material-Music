@@ -9,6 +9,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.svg.SvgDecoder
 import okhttp3.OkHttpClient
 import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
 import org.slauridev.openvkmaterialmusic.data.OfflineNetworkInterceptor
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
         SingletonImageLoader.setSafe {
             ImageLoader.Builder(it)
                 .components {
+                    add(SvgDecoder.Factory())
                     add(
                         OkHttpNetworkFetcherFactory(
                             callFactory = { imageClient }
