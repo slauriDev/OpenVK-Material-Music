@@ -2755,12 +2755,23 @@ private fun HomeScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, accessToken, instanceUrl, localDownloadedTracks) {
+    LaunchedEffect(selectedAlbum, accessToken, instanceUrl) {
+        if (selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
+            return@LaunchedEffect
+        }
         if (selectedAlbum != null) {
             loadPlaylistTracks(reset = true)
         } else {
             playlistTracks = emptyList()
             playlistError = null
+        }
+    }
+
+    LaunchedEffect(selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID, localDownloadedTracks) {
+        if (selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
+            playlistTracks = localDownloadedTracks
+            playlistError = null
+            isLoadingPlaylist = false
         }
     }
     
@@ -5647,7 +5658,7 @@ private fun LibraryScreen(
         selectedLibraryPage = null
     }
 
-    LaunchedEffect(accessToken, instanceUrl, userId, offlineModeEnabled, localDownloads) {
+    LaunchedEffect(accessToken, instanceUrl, userId, offlineModeEnabled) {
         savedTracks = emptyList()
         albums = emptyList()
         loadError = null
@@ -5711,7 +5722,7 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, localDownloadedTracks, offlineModeEnabled, localPlaylistEntries) {
+    LaunchedEffect(selectedAlbum, savedTracks, accessToken, instanceUrl, offlineModeEnabled) {
         val album = selectedAlbum ?: return@LaunchedEffect
         if (album.id == DOWNLOADED_PLAYLIST_ID) {
             playlistTracks = localDownloadedTracks
@@ -5771,6 +5782,24 @@ private fun LibraryScreen(
             }
             playlistTracks = loaded.distinctBy { it.ownerId to it.id }
         } finally {
+            isLoadingPlaylist = false
+        }
+    }
+
+    LaunchedEffect(selectedAlbum, localDownloadedTracks, localPlaylistEntries) {
+        val album = selectedAlbum ?: return@LaunchedEffect
+        if (album.id == DOWNLOADED_PLAYLIST_ID) {
+            playlistTracks = localDownloadedTracks
+            playlistError = null
+            isLoadingPlaylist = false
+            return@LaunchedEffect
+        }
+        val localPlaylist = localPlaylistEntries.firstOrNull {
+            it.first.id == album.id && it.first.ownerId == album.ownerId
+        }
+        if (localPlaylist != null) {
+            playlistTracks = localPlaylist.second.map { it.toDownloadedAudio(context) }
+            playlistError = null
             isLoadingPlaylist = false
         }
     }
