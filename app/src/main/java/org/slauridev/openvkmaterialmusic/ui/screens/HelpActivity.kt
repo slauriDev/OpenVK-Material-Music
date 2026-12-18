@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -128,7 +129,7 @@ private fun AboutScreen() {
             onClick = {},
             enabled = false
         ) {
-            Icon(Icons.Default.Code, contentDescription = null)
+            BrandIcon("https://cdn.simpleicons.org/github", "GH")
             Spacer(Modifier.size(8.dp))
             Text("Проверить обновления")
         }
@@ -185,7 +186,7 @@ private fun AboutScreen() {
             enabled = false,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.Default.Send, contentDescription = null)
+            BrandIcon("https://cdn.simpleicons.org/telegram", "TG")
             Spacer(Modifier.size(8.dp))
             Text("Telegram-канал")
         }
@@ -194,7 +195,7 @@ private fun AboutScreen() {
             enabled = false,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("4PDA", fontWeight = FontWeight.Bold)
+            BrandIcon("https://4pda.to/favicon.ico", "4P")
             Spacer(Modifier.size(8.dp))
             Text("Тема на 4PDA")
         }
@@ -229,6 +230,29 @@ private fun AboutScreen() {
                 developerDialogVisible = false
                 openExternalUrl(context, url)
             }
+        )
+    }
+}
+
+@Composable
+private fun BrandIcon(
+    imageUrl: String,
+    fallback: String
+) {
+    Box(
+        modifier = Modifier.size(22.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = fallback,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold
+        )
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            contentScale = ContentScale.Fit
         )
     }
 }
@@ -297,7 +321,7 @@ private fun DeveloperLinksDialog(
                     onClick = { onOpenLink("https://t.me/slauriDev") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = null)
+                    BrandIcon("https://cdn.simpleicons.org/telegram", "TG")
                     Spacer(Modifier.size(10.dp))
                     Text("Telegram")
                 }
@@ -305,7 +329,7 @@ private fun DeveloperLinksDialog(
                     onClick = { onOpenLink("https://github.com/slauriDev") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Code, contentDescription = null)
+                    BrandIcon("https://cdn.simpleicons.org/github", "GH")
                     Spacer(Modifier.size(10.dp))
                     Text("GitHub")
                 }
@@ -313,7 +337,7 @@ private fun DeveloperLinksDialog(
                     onClick = { onOpenLink("https://4pda.to/forum/index.php?showuser=11776669") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("4PDA", fontWeight = FontWeight.Bold)
+                    BrandIcon("https://4pda.to/favicon.ico", "4P")
                     Spacer(Modifier.size(10.dp))
                     Text("4PDA")
                 }
@@ -321,7 +345,7 @@ private fun DeveloperLinksDialog(
                     onClick = { onOpenLink("https://openvk.org/slauri") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("vk", fontWeight = FontWeight.ExtraBold)
+                    BrandIcon("https://cdn.simpleicons.org/vk", "VK")
                     Spacer(Modifier.size(10.dp))
                     Text("OpenVK")
                 }
