@@ -11,6 +11,8 @@ import org.slauridev.openvkmaterialmusic.data.DownloadStorage
 import org.slauridev.openvkmaterialmusic.data.DownloadStatus
 import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
 import android.app.Activity
+import android.graphics.Shader
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -44,6 +46,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -115,6 +120,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -307,6 +313,10 @@ fun MainScreen(
     var artistNavigationRequest by remember { mutableStateOf<OpenVkArtist?>(null) }
     var lyricsCloseRevision by remember { mutableIntStateOf(0) }
 
+    BackHandler(enabled = showAccountSwitcherMenu) {
+        showAccountSwitcherMenu = false
+    }
+
     BackHandler(enabled = showFullPlayer) {
         showFullPlayer = false
     }
@@ -322,6 +332,7 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
+    var showAccountSwitcherMenu by remember { mutableStateOf(false) }
     var showDownloadCenter by rememberSaveable { mutableStateOf(false) }
     var userProfile by remember {
     mutableStateOf<OpenVkUser?>(null)
@@ -680,6 +691,20 @@ fun MainScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    if (showAccountSwitcherMenu && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        renderEffect = android.graphics.RenderEffect
+                            .createBlurEffect(22f, 22f, Shader.TileMode.CLAMP)
+                            .asComposeRenderEffect()
+                    } else {
+                        renderEffect = null
+                    }
+                }
+        ) {
+
         Scaffold(
         containerColor = colors.background,
         topBar = {
@@ -731,11 +756,42 @@ fun MainScreen(
                                     selectedTab = index
                                     scrollOffset = 0f
                                 },
+                                modifier = if (tab == MainTab.PROFILE) {
+                                    Modifier.pointerInput(Unit) {
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown(requireUnconsumed = false)
+                                            val longPress = awaitLongPressOrCancellation(down.id)
+                                            if (longPress != null) {
+                                                longPress.consume()
+                                                showAccountSwitcherMenu = true
+                                            }
+                                        }
+                                    }
+                                } else Modifier,
                                 icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = null
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = null
+                                        )
+                                        if (tab == MainTab.PROFILE) {
+                                            AccountQuickSwitcherMenu(
+                                                expanded = showAccountSwitcherMenu,
+                                                accounts = savedAccounts,
+                                                accountProfiles = accountProfiles,
+                                                activeAccountId = activeAccountId,
+                                                onDismiss = { showAccountSwitcherMenu = false },
+                                                onAddAccount = {
+                                                    showAccountSwitcherMenu = false
+                                                    onAddAccount()
+                                                },
+                                                onSwitchAccount = { accountId ->
+                                                    showAccountSwitcherMenu = false
+                                                    onSwitchAccount(accountId)
+                                                }
+                                            )
+                                        }
+                                    }
                                 },
                                 label = {
                                     Text(tab.title)
@@ -1001,7 +1057,23 @@ fun MainScreen(
                 intensity = appearanceSettings.snowfallIntensity
             )
         }
-    }
+    
+        }
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showAccountSwitcherMenu,
+            modifier = Modifier.fillMaxSize(),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(140))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.scrim.copy(alpha = 0.18f))
+                    .clickable { showAccountSwitcherMenu = false }
+            )
+        }
+}
 }
 
 @Composable
@@ -1260,6 +1332,103 @@ fun segmentShapes(index: Int, count: Int): ListItemShapes {
     }
 
     return ListItemDefaults.shapes(shape = shape)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AccountQuickSwitcherMenu(
+    expanded: Boolean,
+    accounts: List<SavedAccount>,
+    accountProfiles: Map<Int, OpenVkUser>,
+    activeAccountId: Int,
+    onDismiss: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
+) {
+    DropdownMenuPopup(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(min = 260.dp, max = 320.dp),
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            MenuAnchorPosition.Above
+        )
+    ) {
+        val groupCount = 2
+
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, groupCount)
+        ) {
+            DropdownMenuItem(
+                onClick = onAddAccount,
+                text = { Text("Добавить аккаунт") },
+                shapes = MenuDefaults.itemShape(0, 1),
+                leadingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(MaterialShapes.Cookie12Sided.toShape())
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            )
+        }
+
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(1, groupCount)
+        ) {
+            accounts.forEachIndexed { index, account ->
+                val profile = accountProfiles[account.id]
+                val isActive = account.id == activeAccountId
+                val name = profile?.let {
+                    listOf(it.firstName, it.lastName)
+                        .filter(String::isNotBlank)
+                        .joinToString(" ")
+                        .ifBlank { "Аккаунт ${account.id}" }
+                } ?: "Аккаунт ${account.id}"
+
+                DropdownMenuItem(
+                    selected = isActive,
+                    onClick = {
+                        if (!isActive) onSwitchAccount(account.id)
+                    },
+                    text = {
+                        Text(
+                            text = name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    shapes = MenuDefaults.itemShape(index, accounts.size.coerceAtLeast(1)),
+                    leadingIcon = {
+                        UserAvatar(
+                            imageUrl = profile?.avatarUrl,
+                            size = 36.dp
+                        )
+                    },
+                    trailingContent = {
+                        if (isActive) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "Активный аккаунт",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
 }
 
 @OptIn(
