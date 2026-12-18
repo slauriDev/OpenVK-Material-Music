@@ -2459,10 +2459,11 @@ private fun HomeScreen(
                         for (index in 0 until controller.mediaItemCount) {
                             val existingItem = controller.getMediaItemAt(index)
                             if (existingItem.mediaId == mediaId) {
-                                val updatedMediaItem = updatedTrack.toMediaItem(
+                                updatedTrack.toMediaItem(
                                     existingItem.mediaMetadata.extras
-                                ) ?: continue
-                                controller.replaceMediaItem(index, updatedMediaItem)
+                                )?.let { updatedMediaItem ->
+                                    controller.replaceMediaItem(index, updatedMediaItem)
+                                }
                             }
                         }
                     }
