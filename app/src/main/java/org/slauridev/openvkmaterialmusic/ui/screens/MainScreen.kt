@@ -162,6 +162,8 @@ import org.slauridev.openvkmaterialmusic.R
 
 import org.slauridev.openvkmaterialmusic.data.SavedAccount
 import org.slauridev.openvkmaterialmusic.data.SessionManager
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccount
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccountContext
 import org.slauridev.openvkmaterialmusic.data.PlayerSettings
 import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
@@ -624,6 +626,17 @@ fun MainScreen(
                 error.printStackTrace()
             }
         }
+    }
+
+    LaunchedEffect(instanceUrl, userProfile?.id) {
+        PlaybackStatsAccountContext.currentAccount =
+            if (!instanceUrl.isNullOrBlank() && (userProfile?.id ?: 0L) > 0L) {
+                runCatching {
+                    PlaybackStatsAccount.create(instanceUrl, userProfile!!.id)
+                }.getOrNull()
+            } else {
+                null
+            }
     }
 
     LaunchedEffect(userProfile) {
@@ -2443,10 +2456,12 @@ private fun HomeScreen(
                     // If playback started before the web lookup finished, update
                     // the queued MediaItem without restarting the current track.
                     mediaController?.let { controller ->
-                        val updatedMediaItem = updatedTrack.toMediaItem()
-                            ?: return@let
                         for (index in 0 until controller.mediaItemCount) {
-                            if (controller.getMediaItemAt(index).mediaId == mediaId) {
+                            val existingItem = controller.getMediaItemAt(index)
+                            if (existingItem.mediaId == mediaId) {
+                                val updatedMediaItem = updatedTrack.toMediaItem(
+                                    existingItem.mediaMetadata.extras
+                                ) ?: continue
                                 controller.replaceMediaItem(index, updatedMediaItem)
                             }
                         }
