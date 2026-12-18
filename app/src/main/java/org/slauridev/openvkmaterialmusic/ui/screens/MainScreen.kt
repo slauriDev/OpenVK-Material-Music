@@ -328,6 +328,15 @@ fun MainScreen(
 }
 
     val currentTab = MainTab.entries[selectedTab]
+    val activeStatsAccount = remember(instanceUrl, userProfile?.id) {
+        if (!instanceUrl.isNullOrBlank() && (userProfile?.id ?: 0L) > 0L) {
+            runCatching {
+                PlaybackStatsAccount.create(instanceUrl, userProfile!!.id)
+            }.getOrNull()
+        } else {
+            null
+        }
+    }
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val mainScope = rememberCoroutineScope()
@@ -629,15 +638,8 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(instanceUrl, userProfile?.id) {
-        PlaybackStatsAccountContext.currentAccount =
-            if (!instanceUrl.isNullOrBlank() && (userProfile?.id ?: 0L) > 0L) {
-                runCatching {
-                    PlaybackStatsAccount.create(instanceUrl, userProfile!!.id)
-                }.getOrNull()
-            } else {
-                null
-            }
+    LaunchedEffect(activeStatsAccount) {
+        PlaybackStatsAccountContext.currentAccount = activeStatsAccount
     }
 
     LaunchedEffect(userProfile) {
@@ -815,7 +817,7 @@ fun MainScreen(
                             )
                             MainTab.PROFILE -> ProfileScreen(
                                 user = userProfile,
-                                statsAccount = PlaybackStatsAccountContext.currentAccount,
+                                statsAccount = activeStatsAccount,
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
                                 trackCount = savedAudioKeys.size
