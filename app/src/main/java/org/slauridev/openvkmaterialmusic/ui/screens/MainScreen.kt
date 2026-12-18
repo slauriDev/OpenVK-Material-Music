@@ -704,10 +704,11 @@ fun MainScreen(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         accountMenuBlurRadius > 0.1f
                     ) {
+                        val blurRadiusPx = accountMenuBlurRadius.dp.toPx()
                         renderEffect = android.graphics.RenderEffect
                             .createBlurEffect(
-                                accountMenuBlurRadius,
-                                accountMenuBlurRadius,
+                                blurRadiusPx,
+                                blurRadiusPx,
                                 Shader.TileMode.CLAMP
                             )
                             .asComposeRenderEffect()
