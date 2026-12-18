@@ -7,6 +7,8 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -27,8 +29,9 @@ class PlaybackStatsTracker(
 ) : Player.Listener {
 
     private val storage = PlaybackStatsStorage(context)
-    private val pendingWrites = Channel<PlaybackStatsEvent>(Channel.CONFLATED)
-    private val writerJob = scope.launch(Dispatchers.IO) {
+    private val pendingWrites = Channel<PlaybackStatsEvent>(Channel.UNLIMITED)
+    private val writerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val writerJob = writerScope.launch {
         for (event in pendingWrites) {
             runCatching { storage.saveEvent(event) }
         }
@@ -105,7 +108,7 @@ class PlaybackStatsTracker(
         stopSampler()
         player.removeListener(this)
         pendingWrites.close()
-        storage.close()
+        writerJob.invokeOnCompletion { storage.close() }
     }
 
     private fun startSessionIfPossible() {
