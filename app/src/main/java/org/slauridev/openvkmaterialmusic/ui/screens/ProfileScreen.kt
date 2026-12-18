@@ -50,6 +50,7 @@ fun ProfileScreen(
     var period by rememberSaveable { mutableStateOf(PlaybackStatsPeriod.WEEK.name) }
     var customRange by remember { mutableStateOf<PlaybackStatsRange?>(null) }
     var summary by remember { mutableStateOf<PlaybackStatsSummary?>(null) }
+    var allTimeSummary by remember { mutableStateOf<PlaybackStatsSummary?>(null) }
     var playlistCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var showDateDialog by remember { mutableStateOf(false) }
@@ -71,6 +72,7 @@ fun ProfileScreen(
         }
         loading = true
         summary = runCatching { repository.getSummary(statsAccount, range) }.getOrNull()
+        allTimeSummary = runCatching { repository.getAllTimeSummary(statsAccount) }.getOrNull()
         loading = false
     }
 
@@ -101,7 +103,7 @@ fun ProfileScreen(
             ProfileOverviewCard(
                 trackCount = trackCount,
                 playlistCount = playlistCount,
-                listenedMs = summary?.totalListenedMs ?: 0L,
+                listenedMs = allTimeSummary?.totalListenedMs ?: 0L,
                 loading = loading
             )
         }
@@ -416,11 +418,15 @@ private fun CustomStatsDateDialog(
     var selectingStart by remember { mutableStateOf(true) }
     var start by remember { mutableStateOf(initialStart) }
     var end by remember { mutableStateOf(initialEnd) }
-    val selected = if (selectingStart) start else end
-    val dateState = rememberDatePickerState(
-        initialSelectedDateMillis = selected.atStartOfDay(ZoneId.of("UTC"))
+    val startState = rememberDatePickerState(
+        initialSelectedDateMillis = start.atStartOfDay(ZoneId.of("UTC"))
             .toInstant().toEpochMilli()
     )
+    val endState = rememberDatePickerState(
+        initialSelectedDateMillis = end.atStartOfDay(ZoneId.of("UTC"))
+            .toInstant().toEpochMilli()
+    )
+    val dateState = if (selectingStart) startState else endState
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Выбор периода") },
