@@ -59,7 +59,7 @@ data class PlaybackStatsAccount(
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(identity.toByteArray(Charsets.UTF_8))
                 .take(16)
-                .joinToString("") { "%02x".format(it) }
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
             return PlaybackStatsAccount(
                 key = hash,
@@ -319,7 +319,15 @@ class PlaybackStatsStorage(context: Context) : SQLiteOpenHelper(
 
     private fun JSONObject.toStatsEvent(
         expectedAccount: PlaybackStatsAccount
-    ) = PlaybackStatsEvent(
+    ): PlaybackStatsEvent {
+        require(optString("accountKey") == expectedAccount.key) {
+            "Backup event belongs to another account"
+        }
+        require(optLong("userId") == expectedAccount.userId) {
+            "Backup event has a different OpenVK user ID"
+        }
+
+        return PlaybackStatsEvent(
         eventId = getString("eventId"),
         accountKey = expectedAccount.key,
         instanceUrl = expectedAccount.instanceUrl,
@@ -334,7 +342,8 @@ class PlaybackStatsStorage(context: Context) : SQLiteOpenHelper(
         startedAt = getLong("startedAt"),
         listenedMs = optLong("listenedMs").coerceAtLeast(0L),
         completed = optBoolean("completed", false)
-    )
+        )
+    }
 
     companion object {
         private const val DATABASE_NAME = "playback_stats.db"
