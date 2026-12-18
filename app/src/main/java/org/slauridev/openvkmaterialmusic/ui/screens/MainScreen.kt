@@ -776,6 +776,10 @@ fun MainScreen(
                                             if (longPress != null) {
                                                 longPress.consume()
                                                 showAccountSwitcherMenu = true
+                                                do {
+                                                    val event = awaitPointerEvent()
+                                                    event.changes.forEach { it.consume() }
+                                                } while (event.changes.any { it.pressed })
                                             }
                                         }
                                     }
