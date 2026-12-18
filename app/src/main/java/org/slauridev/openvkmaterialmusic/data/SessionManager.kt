@@ -19,6 +19,7 @@ data class SavedAccount(
     val firstName: String? = null,
     val lastName: String? = null,
     val avatarUrl: String? = null,
+    val userId: Long? = null,
     val lastProfileUpdate: Long = 0L
 )
 
@@ -37,11 +38,13 @@ object SessionManager {
     private val ACCOUNT_1_LAST_NAME = stringPreferencesKey("account_1_last_name")
     private val ACCOUNT_1_AVATAR = stringPreferencesKey("account_1_avatar")
     private val ACCOUNT_1_PROFILE_UPDATE = longPreferencesKey("account_1_profile_update")
+    private val ACCOUNT_1_USER_ID = longPreferencesKey("account_1_user_id")
 
     private val ACCOUNT_2_FIRST_NAME = stringPreferencesKey("account_2_first_name")
     private val ACCOUNT_2_LAST_NAME = stringPreferencesKey("account_2_last_name")
     private val ACCOUNT_2_AVATAR = stringPreferencesKey("account_2_avatar")
     private val ACCOUNT_2_PROFILE_UPDATE = longPreferencesKey("account_2_profile_update")
+    private val ACCOUNT_2_USER_ID = longPreferencesKey("account_2_user_id")
 
     private suspend fun migrateLegacySession(context: Context) {
         context.sessionDataStore.edit { preferences ->
@@ -79,6 +82,7 @@ object SessionManager {
                     firstName = preferences[ACCOUNT_1_FIRST_NAME],
                     lastName = preferences[ACCOUNT_1_LAST_NAME],
                     avatarUrl = preferences[ACCOUNT_1_AVATAR],
+                    userId = preferences[ACCOUNT_1_USER_ID],
                     lastProfileUpdate = preferences[ACCOUNT_1_PROFILE_UPDATE] ?: 0L
                 )
             )
@@ -96,6 +100,7 @@ object SessionManager {
                     firstName = preferences[ACCOUNT_2_FIRST_NAME],
                     lastName = preferences[ACCOUNT_2_LAST_NAME],
                     avatarUrl = preferences[ACCOUNT_2_AVATAR],
+                    userId = preferences[ACCOUNT_2_USER_ID],
                     lastProfileUpdate = preferences[ACCOUNT_2_PROFILE_UPDATE] ?: 0L
                 )
             )
@@ -107,6 +112,7 @@ object SessionManager {
     suspend fun saveProfile(
         context: Context,
         accountId: Int,
+        userId: Long,
         firstName: String,
         lastName: String,
         avatarUrl: String?
@@ -114,6 +120,7 @@ object SessionManager {
         context.sessionDataStore.edit { preferences ->
             when (accountId) {
                 1 -> {
+                    preferences[ACCOUNT_1_USER_ID] = userId
                     preferences[ACCOUNT_1_FIRST_NAME] = firstName
                     preferences[ACCOUNT_1_LAST_NAME] = lastName
 
@@ -128,6 +135,7 @@ object SessionManager {
                 }
 
                 2 -> {
+                    preferences[ACCOUNT_2_USER_ID] = userId
                     preferences[ACCOUNT_2_FIRST_NAME] = firstName
                     preferences[ACCOUNT_2_LAST_NAME] = lastName
 
@@ -166,6 +174,7 @@ object SessionManager {
             preferences.remove(ACCOUNT_1_LAST_NAME)
             preferences.remove(ACCOUNT_1_AVATAR)
             preferences.remove(ACCOUNT_1_PROFILE_UPDATE)
+            preferences.remove(ACCOUNT_1_USER_ID)
         }
     }
 
@@ -253,6 +262,7 @@ object SessionManager {
                 preferences.remove(ACCOUNT_1_LAST_NAME)
                 preferences.remove(ACCOUNT_1_AVATAR)
                 preferences.remove(ACCOUNT_1_PROFILE_UPDATE)
+                preferences.remove(ACCOUNT_1_USER_ID)
 
                 if (preferences[ACCOUNT_2_TOKEN] != null) {
                     preferences[ACTIVE_ACCOUNT] = "2"
@@ -266,6 +276,7 @@ object SessionManager {
                 preferences.remove(ACCOUNT_2_LAST_NAME)
                 preferences.remove(ACCOUNT_2_AVATAR)
                 preferences.remove(ACCOUNT_2_PROFILE_UPDATE)
+                preferences.remove(ACCOUNT_2_USER_ID)
 
                 if (preferences[ACCOUNT_1_TOKEN] != null) {
                     preferences[ACTIVE_ACCOUNT] = "1"
