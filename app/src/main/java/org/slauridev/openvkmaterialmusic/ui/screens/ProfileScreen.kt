@@ -5,6 +5,7 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import org.slauridev.openvkmaterialmusic.OpenVkApiClient
 import org.slauridev.openvkmaterialmusic.OpenVkUser
 import org.slauridev.openvkmaterialmusic.data.*
@@ -54,8 +57,6 @@ fun ProfileScreen(
     var playlistCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var showDateDialog by remember { mutableStateOf(false) }
-    var customStart by remember { mutableStateOf<LocalDate?>(null) }
-    var customEnd by remember { mutableStateOf<LocalDate?>(null) }
 
     val selectedPeriod = PlaybackStatsPeriod.valueOf(period)
     val today = LocalDate.now()
@@ -122,8 +123,6 @@ fun ProfileScreen(
                             selected = selectedPeriod == value,
                             onClick = {
                                 if (value == PlaybackStatsPeriod.CUSTOM) {
-                                    customStart = customRange?.startDate ?: today.minusDays(6)
-                                    customEnd = customRange?.endDate ?: today
                                     showDateDialog = true
                                 } else {
                                     period = value.name
@@ -161,6 +160,7 @@ fun ProfileScreen(
                         } else {
                             ListeningBarChart(
                                 buckets = summary?.buckets.orEmpty(),
+                                scrollable = selectedPeriod == PlaybackStatsPeriod.LAST_30_DAYS,
                                 modifier = Modifier.fillMaxWidth().height(174.dp)
                             )
                         }
@@ -182,8 +182,8 @@ fun ProfileScreen(
 
     if (showDateDialog) {
         CustomStatsDateDialog(
-            initialStart = customStart ?: today.minusDays(6),
-            initialEnd = customEnd ?: today,
+            initialStart = customRange?.startDate ?: today.minusDays(6),
+            initialEnd = customRange?.endDate ?: today,
             onDismiss = { showDateDialog = false },
             onApply = { start, end ->
                 customRange = PlaybackStatsRange(start, end)
@@ -287,6 +287,7 @@ private fun OverviewMetric(
 @Composable
 private fun ListeningBarChart(
     buckets: List<PlaybackStatsBucket>,
+    scrollable: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (buckets.isEmpty()) {
@@ -295,14 +296,36 @@ private fun ListeningBarChart(
         }
         return
     }
+
     val primary = MaterialTheme.colorScheme.primary
     val inactive = MaterialTheme.colorScheme.surfaceVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val maxValue = max(1L, buckets.maxOfOrNull { it.listenedMs } ?: 0L).toFloat()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(buckets, scrollable) {
+        if (scrollable) {
+            snapshotFlow { scrollState.maxValue }.first { it > 0 }
+            scrollState.scrollTo(scrollState.maxValue)
+        }
+    }
+
+    Row(
+        modifier = if (scrollable) {
+            modifier.horizontalScroll(scrollState)
+        } else {
+            modifier
+        },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
         buckets.forEach { bucket ->
             Column(
-                Modifier.weight(1f).fillMaxHeight(),
+                modifier = if (scrollable) {
+                    Modifier.width(26.dp).fillMaxHeight()
+                } else {
+                    Modifier.weight(1f).fillMaxHeight()
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom
             ) {
@@ -435,57 +458,42 @@ private fun CustomStatsDateDialog(
     onDismiss: () -> Unit,
     onApply: (LocalDate, LocalDate) -> Unit
 ) {
-    var selectingStart by remember { mutableStateOf(true) }
-    var start by remember { mutableStateOf(initialStart) }
-    var end by remember { mutableStateOf(initialEnd) }
-    val startState = rememberDatePickerState(
-        initialSelectedDateMillis = start.atStartOfDay(ZoneId.of("UTC"))
+    val dateRangeState = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initialStart.atStartOfDay(ZoneId.of("UTC"))
+            .toInstant().toEpochMilli(),
+        initialSelectedEndDateMillis = initialEnd.atStartOfDay(ZoneId.of("UTC"))
             .toInstant().toEpochMilli()
     )
-    val endState = rememberDatePickerState(
-        initialSelectedDateMillis = end.atStartOfDay(ZoneId.of("UTC"))
-            .toInstant().toEpochMilli()
-    )
-    val dateState = if (selectingStart) startState else endState
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Выбор периода") },
         text = {
-            Column {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = selectingStart,
-                        onClick = { selectingStart = true },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Начало") }
-                    SegmentedButton(
-                        selected = !selectingStart,
-                        onClick = { selectingStart = false },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Конец") }
-                }
-                DatePicker(
-                    state = dateState,
-                    title = null,
-                    showModeToggle = false
-                )
-            }
+            DateRangePicker(
+                state = dateRangeState,
+                title = null,
+                headline = null,
+                showModeToggle = false,
+                modifier = Modifier.heightIn(max = 560.dp)
+            )
         },
         confirmButton = {
-            TextButton(onClick = {
-                val millis = dateState.selectedDateMillis ?: return@TextButton
-                val date = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
-                if (selectingStart) {
-                    start = date
-                    selectingStart = false
-                } else {
-                    end = date
-                    val normalizedEnd = if (end.isBefore(start)) start else end
-                    end = normalizedEnd
-                    onApply(start, normalizedEnd)
+            TextButton(
+                enabled = dateRangeState.selectedStartDateMillis != null &&
+                    dateRangeState.selectedEndDateMillis != null,
+                onClick = {
+                    val startMillis = dateRangeState.selectedStartDateMillis
+                        ?: return@TextButton
+                    val endMillis = dateRangeState.selectedEndDateMillis
+                        ?: return@TextButton
+                    val start = Instant.ofEpochMilli(startMillis)
+                        .atZone(ZoneId.of("UTC")).toLocalDate()
+                    val end = Instant.ofEpochMilli(endMillis)
+                        .atZone(ZoneId.of("UTC")).toLocalDate()
+                    onApply(start, end)
                 }
-            }) {
-                Text(if (selectingStart) "Далее" else "Готово")
+            ) {
+                Text("Применить")
             }
         },
         dismissButton = {
