@@ -241,6 +241,7 @@ private fun ProfileOverviewCard(
             Text(
                 formatListeningTime(listenedMs),
                 style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(14.dp))
@@ -366,7 +367,12 @@ private fun StatsRankingCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text("${track.completedPlays} раз", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "${track.completedPlays} раз",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -389,16 +395,30 @@ private fun StatsArtistCard(artists: List<PlaybackStatsArtist>) {
                 artists.forEachIndexed { index, artist ->
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("${index + 1}", modifier = Modifier.width(28.dp),
+                        Text(
+                            "${index + 1}",
+                            modifier = Modifier.width(16.dp),
                             color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.titleMedium)
-                        Text(artist.name, modifier = Modifier.weight(1f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        AsyncImage(
+                            model = artist.coverUrl,
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp).clip(CircleShape)
+                        )
+                        Text(
+                            artist.name,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             String.format(Locale.getDefault(), "%.2f ч", artist.listenedHours),
                             style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
