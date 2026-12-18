@@ -7,8 +7,8 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -108,7 +108,10 @@ class PlaybackStatsTracker(
         stopSampler()
         player.removeListener(this)
         pendingWrites.close()
-        writerJob.invokeOnCompletion { storage.close() }
+        writerJob.invokeOnCompletion {
+            storage.close()
+            writerScope.cancel()
+        }
     }
 
     private fun startSessionIfPossible() {
