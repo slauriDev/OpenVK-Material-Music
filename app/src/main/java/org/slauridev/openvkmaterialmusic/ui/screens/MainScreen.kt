@@ -5170,10 +5170,19 @@ private fun SearchScreen(
             coverUrl = artist.coverUrl
         )
 
+        val collectionRefreshState = rememberPullToRefreshState()
         PullToRefreshBox(
             modifier = Modifier.fillMaxSize(),
+            state = collectionRefreshState,
             isRefreshing = isLoadingCollection,
-            onRefresh = { refreshRevision++ }
+            onRefresh = { refreshRevision++ },
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = collectionRefreshState,
+                    isRefreshing = isLoadingCollection,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
         ) {
         PlaylistScreen(
             album = album,
@@ -5350,11 +5359,20 @@ private fun SearchScreen(
                         )
                     }
                 } else {
+                    val searchRefreshState = rememberPullToRefreshState()
                     PullToRefreshBox(
                         modifier = Modifier.fillMaxSize(),
+                        state = searchRefreshState,
                         isRefreshing = isSearching,
                         onRefresh = {
                             if (query.isNotBlank() && selectedType != GlobalSearchType.DOWNLOADS) refreshRevision++
+                        },
+                        indicator = {
+                            PullToRefreshDefaults.LoadingIndicator(
+                                state = searchRefreshState,
+                                isRefreshing = isSearching,
+                                modifier = Modifier.align(Alignment.TopCenter)
+                            )
                         }
                     ) {
                     LazyColumn(
@@ -5869,10 +5887,19 @@ private fun LibraryScreen(
         return
     }
     if (activeAlbum != null) {
+        val playlistRefreshState = rememberPullToRefreshState()
         PullToRefreshBox(
             modifier = Modifier.fillMaxSize(),
+            state = playlistRefreshState,
             isRefreshing = isLoadingPlaylist,
-            onRefresh = { refreshRevision++ }
+            onRefresh = { refreshRevision++ },
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = playlistRefreshState,
+                    isRefreshing = isLoadingPlaylist,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
         ) {
         PlaylistScreen(
             album = activeAlbum,
@@ -5934,10 +5961,19 @@ private fun LibraryScreen(
         return
     }
 
+    val libraryRefreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         modifier = Modifier.fillMaxSize(),
+        state = libraryRefreshState,
         isRefreshing = isLoading,
-        onRefresh = { if (!offlineModeEnabled) refreshRevision++ }
+        onRefresh = { if (!offlineModeEnabled) refreshRevision++ },
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = libraryRefreshState,
+                isRefreshing = isLoading,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
     ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
