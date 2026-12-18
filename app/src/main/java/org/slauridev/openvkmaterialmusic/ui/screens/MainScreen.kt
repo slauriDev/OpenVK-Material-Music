@@ -1373,12 +1373,12 @@ private fun AccountQuickSwitcherMenu(
         val groupCount = 2
 
         DropdownMenuGroup(
-            shape = MenuDefaults.groupShape(0, groupCount)
+            shapes = MenuDefaults.groupShape(0, groupCount)
         ) {
             DropdownMenuItem(
                 onClick = onAddAccount,
                 text = { Text("Добавить аккаунт") },
-                shape = MenuDefaults.itemShape(0, 1),
+                shape = RoundedCornerShape(12.dp),
                 leadingIcon = {
                     Box(
                         modifier = Modifier
@@ -1401,7 +1401,7 @@ private fun AccountQuickSwitcherMenu(
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
         DropdownMenuGroup(
-            shape = MenuDefaults.groupShape(1, groupCount)
+            shapes = MenuDefaults.groupShape(1, groupCount)
         ) {
             accounts.forEachIndexed { index, account ->
                 val profile = accountProfiles[account.id]
@@ -1424,7 +1424,7 @@ private fun AccountQuickSwitcherMenu(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    shape = MenuDefaults.itemShape(index, accounts.size.coerceAtLeast(1)),
+                    shape = RoundedCornerShape(12.dp),
                     leadingIcon = {
                         UserAvatar(
                             imageUrl = profile?.avatarUrl,
