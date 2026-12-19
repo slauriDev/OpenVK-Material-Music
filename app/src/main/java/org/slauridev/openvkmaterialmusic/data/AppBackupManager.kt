@@ -27,6 +27,8 @@ object AppBackupManager {
         val appContext = context.applicationContext
         val appearance = AppearanceSettingsManager.observe(appContext).first()
         val player = PlayerSettingsManager.load(appContext)
+        OfflineModeManager.initialize(appContext)
+        val offlineMode = OfflineModeManager.isEnabled()
         val stats = PlaybackStatsStorage(appContext).use { it.exportAllEvents() }
 
         val manifest = JSONObject().apply {
@@ -38,6 +40,7 @@ object AppBackupManager {
         val settings = JSONObject().apply {
             put("appearance", appearance.toJson())
             put("player", player.toJson())
+            put("offlineMode", offlineMode)
         }
 
         val output = appContext.contentResolver.openOutputStream(uri)
@@ -102,6 +105,7 @@ object AppBackupManager {
         val player = settings.optJSONObject("player")
             ?.toPlayerSettings()
             ?: throw IllegalArgumentException("Invalid player settings")
+        val offlineMode = settings.optBoolean("offlineMode", false)
 
         // Merge first: duplicate event IDs are ignored, existing records are never replaced.
         val importedEvents = PlaybackStatsStorage(appContext).use {
@@ -109,6 +113,7 @@ object AppBackupManager {
         }
         AppearanceSettingsManager.update(appContext, appearance)
         PlayerSettingsManager.save(appContext, player)
+        OfflineModeManager.setEnabled(appContext, offlineMode)
         importedEvents
     }
 
