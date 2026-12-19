@@ -27,6 +27,7 @@ class AudioEffectsProcessor : BaseAudioProcessor() {
     private var filters: Array<Array<Biquad>> = emptyArray()
     private var bassFilters: Array<Biquad> = emptyArray()
     private var preampGain = 1f
+    private var configuredChannels = 0
 
     fun setSettings(value: AudioEffectsSettings) {
         settings = value.normalized()
@@ -51,7 +52,7 @@ class AudioEffectsProcessor : BaseAudioProcessor() {
         val format = inputAudioFormat
         val channels = format.channelCount.coerceAtLeast(1)
         val current = settings
-        if (activeSettings != current || filters.size != channels) {
+        if (activeSettings != current || configuredChannels != channels) {
             rebuildFilters(current)
         }
 
@@ -95,22 +96,31 @@ class AudioEffectsProcessor : BaseAudioProcessor() {
     private fun rebuildFilters(value: AudioEffectsSettings) {
         val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
         val sampleRate = inputAudioFormat.sampleRate.toFloat().coerceAtLeast(1f)
-        val bandGains = if (value.equalizerEnabled) value.equalizerBandsDb else List(5) { 0f }
+        val activeBands = if (value.equalizerEnabled) {
+            value.equalizerBandsDb.withIndex().filter { it.value != 0f }
+        } else {
+            emptyList()
+        }
         filters = Array(channels) {
-            Array(5) { band ->
+            activeBands.map { (band, gain) ->
                 Biquad.peaking(
                     sampleRate,
                     AudioEffectsSettings.bandFrequenciesHz[band].toFloat(),
                     1.0f,
-                    bandGains[band]
+                    gain
                 )
-            }
+            }.toTypedArray()
         }
         val bassGain = listOf(0f, 3f, 6f, 9f)[value.bassLevel]
-        bassFilters = Array(channels) {
-            Biquad.peaking(sampleRate, 85f, 0.8f, bassGain)
+        bassFilters = if (bassGain == 0f) {
+            emptyArray()
+        } else {
+            Array(channels) {
+                Biquad.peaking(sampleRate, 85f, 0.8f, bassGain)
+            }
         }
         preampGain = 10.0.pow(value.preampDb / 20.0).toFloat()
+        configuredChannels = channels
         activeSettings = value
     }
 
