@@ -4953,26 +4953,24 @@ private fun RecentTracksSection(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(groups) { group ->
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = fadeIn() + slideInVertically(
-                            initialOffsetY = { it / 8 }
-                        )
+                items(
+                    items = groups,
+                    key = { group -> "${group.first().ownerId}_${group.first().id}" }
+                ) { group ->
+                    Column(
+                        modifier = Modifier
+                            .animateItem()
+                            .width(244.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.width(244.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            group.forEach { track ->
-                                RecentTrackItem(
-                                    track = track,
-                                    currentMediaId = currentMediaId,
-                                    playerIsPlaying = playerIsPlaying,
-                                    onClick = { onTrackClick(track) },
-                                    onMenu = { onTrackMenu(track) }
-                                )
-                            }
+                        group.forEach { track ->
+                            RecentTrackItem(
+                                track = track,
+                                currentMediaId = currentMediaId,
+                                playerIsPlaying = playerIsPlaying,
+                                onClick = { onTrackClick(track) },
+                                onMenu = { onTrackMenu(track) }
+                            )
                         }
                     }
                 }
