@@ -142,7 +142,7 @@ object MemoryStorageScanner {
         addCategory("other", "Прочие данные", otherFiles)
 
         val sortedCategories = categories
-            .filter { it.sizeBytes > 0L }
+            .filter { it.sizeBytes > 0L || it.protected }
             .sortedByDescending { it.sizeBytes }
 
         return MemorySnapshot(
