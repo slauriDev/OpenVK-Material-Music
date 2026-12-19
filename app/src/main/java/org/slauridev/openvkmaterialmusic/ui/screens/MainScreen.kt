@@ -6862,7 +6862,7 @@ private fun FullScreenPlayer(
 
     val motionScheme = MaterialTheme.motionScheme
     val spatialFast = motionScheme.fastSpatialSpec<Float>()
-    val effectsFast = motionScheme.fastEffectsSpec<Float>()
+    val effectsFast = motionScheme.fastEffectsSpec<Color>()
 
     val previousInteraction = remember { MutableInteractionSource() }
     val playInteraction = remember { MutableInteractionSource() }
