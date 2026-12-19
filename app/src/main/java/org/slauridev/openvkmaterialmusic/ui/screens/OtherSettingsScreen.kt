@@ -98,7 +98,7 @@ fun OtherSettingsScreen(
                         val uri = pendingImportUri ?: return@TextButton
                         isImporting = true
                         scope.launch {
-                            runCatching { AppBackupManager.import(context, uri) }
+                            runCatching { AppBackupManager.restore(context, uri) }
                                 .onSuccess { count ->
                                     Toast.makeText(
                                         context,
@@ -177,7 +177,7 @@ fun OtherSettingsScreen(
                         title = "Импорт",
                         icon = { Icon(Icons.Default.Download, contentDescription = null) },
                         modifier = Modifier.weight(1f),
-                        onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
+                        onClick = { importLauncher.launch(arrayOf("*/*")) }
                     )
                     SettingsActionButton(
                         title = "Экспорт",
