@@ -290,11 +290,29 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                         showDeleteConfirmation = false
                         scope.launch {
                             isDeleting = true
-                            val deletedCount = downloadManager.deleteMemoryFiles(selectedFiles)
-                            selectedPaths = emptySet()
-                            snapshot = withContext(Dispatchers.IO) { MemoryStorageScanner.scan(context) }
+                            val result = runCatching {
+                                val deletedCount = downloadManager.deleteMemoryFiles(selectedFiles)
+                                val updatedSnapshot = withContext(Dispatchers.IO) {
+                                    MemoryStorageScanner.scan(context)
+                                }
+                                deletedCount to updatedSnapshot
+                            }
+                            result.onSuccess { (deletedCount, updatedSnapshot) ->
+                                selectedPaths = emptySet()
+                                snapshot = updatedSnapshot
+                                Toast.makeText(
+                                    context,
+                                    "Удалено файлов: $deletedCount",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    "Не удалось завершить удаление",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                             isDeleting = false
-                            Toast.makeText(context, "Удалено файлов: $deletedCount", Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) { Text("Удалить") }
