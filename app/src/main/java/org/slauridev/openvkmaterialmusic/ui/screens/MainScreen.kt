@@ -7409,41 +7409,7 @@ private fun FullScreenPlayer(
                     containerColor = colors.surfaceContainerLow,
                     contentColor = colors.onSurface
                 ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("Эффекты", style = MaterialTheme.typography.titleLarge, color = colors.primary)
-                        Text(
-                            "Настройки звука появятся здесь позже",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant
-                        )
-                        listOf(
-                            "Эквалайзер" to "Настройка частот · скоро",
-                            "Усиление басов" to "Низкие частоты · скоро",
-                            "Пространственный звук" to "Объёмное звучание · скоро"
-                        ).forEach { (name, description) ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.large,
-                                color = colors.surfaceContainer
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.GraphicEq, contentDescription = null, tint = colors.onSurfaceVariant)
-                                    Spacer(Modifier.width(14.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(name, style = MaterialTheme.typography.titleSmall)
-                                        Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                    }
-                                    Text("Скоро", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
+                    EffectsBottomSheetContent(controller = controller)
                 }
             }
             if (showQueueSheet) {
