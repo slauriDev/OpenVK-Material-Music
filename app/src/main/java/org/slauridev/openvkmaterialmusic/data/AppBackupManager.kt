@@ -60,7 +60,7 @@ object AppBackupManager {
         }
     }
 
-    suspend fun import(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
+    suspend fun restore(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val input = appContext.contentResolver.openInputStream(uri)
             ?: throw IllegalStateException("Cannot open backup")
