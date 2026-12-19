@@ -759,92 +759,88 @@ fun MainScreen(
         },
         bottomBar = {
             if (!showFullPlayer) {
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Column {
                         MiniPlayer(
                             controller = mediaController,
                             settings = playerSettings,
-                            onOpenFullPlayer = {
-                                showFullPlayer = true
-                            }
+                            onOpenFullPlayer = { showFullPlayer = true }
                         )
-                
-                        ShortNavigationBar(
-                            containerColor = Color.Transparent,
-                            contentColor = colors.onSurface,
-                            arrangement = ShortNavigationBarArrangement.EqualWeight
-                        ) {
-                            MainTab.entries.forEachIndexed { index, tab ->
-                                ShortNavigationBarItem(
-                                    selected = selectedTab == index,
-                                    onClick = {
-                                        selectedTab = index
-                                        scrollOffset = 0f
-                                    },
-                                    modifier = if (tab == MainTab.PROFILE) {
-                                        Modifier.pointerInput(Unit) {
-                                            awaitEachGesture {
-                                                val down = awaitFirstDown(requireUnconsumed = false)
-                                                val longPress = awaitLongPressOrCancellation(down.id)
-                                                if (longPress != null) {
-                                                    longPress.consume()
-                                                    showAccountSwitcherMenu = true
-                                                    do {
-                                                        val event = awaitPointerEvent()
-                                                        event.changes.forEach { it.consume() }
-                                                    } while (event.changes.any { it.pressed })
-                                                }
-                                            }
-                                        }
-                                    } else Modifier,
-                                    icon = {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = tab.icon,
-                                                contentDescription = null
-                                            )
-                                            if (tab == MainTab.PROFILE) {
-                                                AccountQuickSwitcherMenu(
-                                                    expanded = showAccountSwitcherMenu,
-                                                    accounts = savedAccounts,
-                                                    accountProfiles = accountProfiles,
-                                                    activeAccountId = activeAccountId,
-                                                    onDismiss = { showAccountSwitcherMenu = false },
-                                                    onAddAccount = {
-                                                        showAccountSwitcherMenu = false
-                                                        onAddAccount()
-                                                    },
-                                                    onSwitchAccount = { accountId ->
-                                                        showAccountSwitcherMenu = false
-                                                        onSwitchAccount(accountId)
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    },
-                                    label = {
-                                        Text(tab.title)
-                                    },
-                                    iconPosition = NavigationItemIconPosition.Top,
-                                    colors = ShortNavigationBarItemDefaults.colors(
-                                        selectedIconColor = colors.onSecondaryContainer,
-                                        selectedTextColorTopIconPosition = colors.onSecondaryContainer,
-                                        selectedTextColorStartIconPosition = colors.onSecondaryContainer,
-                                        selectedIndicatorColor = colors.secondaryContainer,
-                                        unselectedIconColor = colors.onSurfaceVariant,
-                                        unselectedTextColor = colors.onSurfaceVariant
-                                    )
-                                )
-                            }
-                        }
+
+                    ShortNavigationBar(
+                    containerColor = Color.Transparent,
+                    contentColor = colors.onSurface,
+                    arrangement = ShortNavigationBarArrangement.EqualWeight
+                    ) {
+                    MainTab.entries.forEachIndexed { index, tab ->
+                    ShortNavigationBarItem(
+                    selected = selectedTab == index,
+                    onClick = {
+                    selectedTab = index
+                    scrollOffset = 0f
+                    },
+                    modifier = if (tab == MainTab.PROFILE) {
+                    Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val longPress = awaitLongPressOrCancellation(down.id)
+                    if (longPress != null) {
+                    longPress.consume()
+                    showAccountSwitcherMenu = true
+                    do {
+                    val event = awaitPointerEvent()
+                    event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
                     }
-                            }
-                        }
-    
+                    }
+                    }
+                    } else Modifier,
+                    icon = {
+                    Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                    imageVector = tab.icon,
+                    contentDescription = null
+                    )
+                    if (tab == MainTab.PROFILE) {
+                    AccountQuickSwitcherMenu(
+                    expanded = showAccountSwitcherMenu,
+                    accounts = savedAccounts,
+                    accountProfiles = accountProfiles,
+                    activeAccountId = activeAccountId,
+                    onDismiss = { showAccountSwitcherMenu = false },
+                    onAddAccount = {
+                    showAccountSwitcherMenu = false
+                    onAddAccount()
+                    },
+                    onSwitchAccount = { accountId ->
+                    showAccountSwitcherMenu = false
+                    onSwitchAccount(accountId)
+                    }
+                    )
+                    }
+                    }
+                    },
+                    label = {
+                    Text(tab.title)
+                    },
+                    iconPosition = NavigationItemIconPosition.Top,
+                    colors = ShortNavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.onSecondaryContainer,
+                    selectedTextColorTopIconPosition = colors.onSecondaryContainer,
+                    selectedTextColorStartIconPosition = colors.onSecondaryContainer,
+                    selectedIndicatorColor = colors.secondaryContainer,
+                    unselectedIconColor = colors.onSurfaceVariant,
+                    unselectedTextColor = colors.onSurfaceVariant
+                    )
+                    )
+                    }
+                    }
+                    }
+                    }
+                }
             }
-        },
+        }
+        ) { innerPadding ->
         ) { innerPadding ->
                     Box(
                         Modifier
