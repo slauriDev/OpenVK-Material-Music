@@ -4579,6 +4579,7 @@ private fun PlaylistScreen(
             val isCurrentTrack = currentMediaId == "${track.ownerId}_${track.id}"
             Row(
                 modifier = Modifier
+                    .animateItem()
                     .fillMaxWidth()
                     .height(68.dp)
                     .clip(RoundedCornerShape(16.dp))
@@ -6076,6 +6077,11 @@ private fun LibraryScreen(
     var selectedAlbum by remember { mutableStateOf<OpenVkAlbum?>(null) }
     var selectedLibraryPage by remember { mutableStateOf<String?>(null) }
     var showLibraryFabMenu by remember { mutableStateOf(false) }
+    val fabRotation by animateFloatAsState(
+        targetValue = if (showLibraryFabMenu) 45f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "library_fab_rotation"
+    )
     var playlistTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var isLoadingPlaylist by remember { mutableStateOf(false) }
@@ -6496,13 +6502,15 @@ private fun LibraryScreen(
         }
 
         items(libraryAlbums, key = { "${it.ownerId}_${it.id}" }) { album ->
-            SearchCollectionRow(
-                title = album.title.ifBlank { "Без названия" },
-                subtitle = album.artist.ifBlank { "Плейлист" },
-                coverUrl = album.coverUrl,
-                circular = false,
-                onClick = { selectedAlbum = album }
-            )
+            Box(Modifier.animateItem()) {
+                SearchCollectionRow(
+                    title = album.title.ifBlank { "Без названия" },
+                    subtitle = album.artist.ifBlank { "Плейлист" },
+                    coverUrl = album.coverUrl,
+                    circular = false,
+                    onClick = { selectedAlbum = album }
+                )
+            }
         }
     }
     }
@@ -6521,7 +6529,8 @@ private fun LibraryScreen(
                 ) {
                     Icon(
                         imageVector = if (showLibraryFabMenu) Icons.Default.Close else Icons.Default.Add,
-                        contentDescription = if (showLibraryFabMenu) "Закрыть меню" else "Добавить"
+                        contentDescription = if (showLibraryFabMenu) "Закрыть меню" else "Добавить",
+                        modifier = Modifier.graphicsLayer { rotationZ = fabRotation }
                     )
                 }
             }
@@ -7665,7 +7674,7 @@ private fun FullScreenPlayer(
                             }
                             val shuffleCorner by animateDpAsState(
                                 targetValue = if (shuffleEnabled) 12.dp else 16.dp,
-                                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                animationSpec = motionScheme.defaultSpatialSpec(),
                                 label = "queue_shuffle_corner"
                             )
                             Surface(
@@ -7713,6 +7722,7 @@ private fun FullScreenPlayer(
                                             showQueueSheet = false
                                         },
                                         modifier = Modifier
+                                            .animateItem()
                                             .fillMaxWidth()
                                             .graphicsLayer {
                                                 translationY = if (draggedQueueMediaId == queueItem.mediaId) draggedQueueOffset else 0f
