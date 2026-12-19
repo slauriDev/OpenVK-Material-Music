@@ -134,6 +134,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                         selected = settings.equalizerPreset == key,
                         onClick = {
                             settings = settings.copy(
+                                equalizerEnabled = true,
                                 equalizerPreset = key,
                                 equalizerBandsDb = preset.second
                             )
@@ -172,6 +173,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                                 val bands = settings.equalizerBandsDb.toMutableList()
                                 bands[index] = next
                                 settings = settings.copy(
+                                    equalizerEnabled = true,
                                     equalizerPreset = "custom",
                                     equalizerBandsDb = bands
                                 )
