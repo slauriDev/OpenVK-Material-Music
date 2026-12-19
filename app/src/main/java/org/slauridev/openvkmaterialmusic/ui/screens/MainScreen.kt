@@ -841,7 +841,6 @@ fun MainScreen(
             }
         }
         ) { innerPadding ->
-        ) { innerPadding ->
                     Box(
                         Modifier
                             .fillMaxSize()
