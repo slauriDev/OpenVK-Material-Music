@@ -152,7 +152,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                     val value = settings.equalizerBandsDb[index]
                     val sliderState = rememberSliderState(
                         value = value,
-                        valueRange = -12f..12f
+                        trackRange = -12f..12f
                     )
                     sliderState.value = value
 
@@ -209,7 +209,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
             }
             val preampState = rememberSliderState(
                 value = settings.preampDb,
-                valueRange = -12f..12f
+                trackRange = -12f..12f
             )
             preampState.value = settings.preampDb
             Slider(
