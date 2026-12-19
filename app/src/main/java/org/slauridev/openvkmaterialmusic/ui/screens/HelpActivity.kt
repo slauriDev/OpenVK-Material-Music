@@ -188,30 +188,14 @@ private fun AboutScreen() {
 
         Spacer(Modifier.height(12.dp))
 
-        Row(
+        FilledTonalButton(
+            onClick = { openExternalUrl(context, "https://t.me/OpenVKMusic") },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            colors = surfaceButtonColors()
         ) {
-            FilledTonalButton(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.weight(1f),
-                colors = surfaceButtonColors()
-            ) {
-                BrandIcon(R.drawable.ic_brand_telegram)
-                Spacer(Modifier.size(8.dp))
-                Text("Telegram", maxLines = 1)
-            }
-            FilledTonalButton(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.weight(1f),
-                colors = surfaceButtonColors()
-            ) {
-                BrandIcon(R.drawable.ic_brand_4pda)
-                Spacer(Modifier.size(8.dp))
-                Text("4PDA", maxLines = 1)
-            }
+            BrandIcon(R.drawable.ic_brand_telegram)
+            Spacer(Modifier.size(8.dp))
+            Text("Telegram-канал", maxLines = 1)
         }
 
         Spacer(Modifier.height(24.dp))
