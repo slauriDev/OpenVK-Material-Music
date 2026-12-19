@@ -758,6 +758,7 @@ fun MainScreen(
             )
         },
         bottomBar = {
+            if (!showFullPlayer) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Column {
                     MiniPlayer(
@@ -830,6 +831,7 @@ fun MainScreen(
                         }
                     }
                 }
+            }
             }
         },
         ) { innerPadding ->
