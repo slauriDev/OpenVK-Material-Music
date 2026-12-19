@@ -12,7 +12,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * PCM effects chain: five-band parametric EQ, bass shelf and preamp.
+ * PCM effects chain: five-band parametric EQ, bass boost and preamp.
  * Settings are replaced atomically and picked up by the audio thread.
  */
 class AudioEffectsProcessor : BaseAudioProcessor() {
@@ -54,17 +54,19 @@ class AudioEffectsProcessor : BaseAudioProcessor() {
         val bytesPerSample = if (format.encoding == C.ENCODING_PCM_FLOAT) 4 else 2
         val byteCount = inputBuffer.remaining()
         val outputBuffer = replaceOutputBuffer(byteCount).order(ByteOrder.nativeOrder())
+        inputBuffer.order(ByteOrder.nativeOrder())
+        var sampleIndex = 0
 
         if (format.encoding == C.ENCODING_PCM_FLOAT) {
             while (inputBuffer.remaining() >= bytesPerSample) {
-                val channel = ((inputBuffer.position() / bytesPerSample) % channels)
+                val channel = sampleIndex++ % channels
                 var sample = inputBuffer.getFloat()
                 sample = processSample(sample, channel)
                 outputBuffer.putFloat(sample.coerceIn(-1f, 1f))
             }
         } else {
             while (inputBuffer.remaining() >= bytesPerSample) {
-                val channel = ((inputBuffer.position() / bytesPerSample) % channels)
+                val channel = sampleIndex++ % channels
                 var sample = inputBuffer.getShort().toFloat() / 32768f
                 sample = processSample(sample, channel)
                 val pcm = (sample.coerceIn(-1f, 1f) * 32767f).toInt()
@@ -147,5 +149,20 @@ class AudioEffectsProcessor : BaseAudioProcessor() {
                 )
             }
         }
+    }
+}
+
+
+/** In-process bridge between the UI and the service-owned audio processor. */
+object AudioEffectsRuntime {
+    @Volatile
+    private var activeProcessor: AudioEffectsProcessor? = null
+
+    internal fun attach(processor: AudioEffectsProcessor?) {
+        activeProcessor = processor
+    }
+
+    fun apply(settings: org.slauridev.openvkmaterialmusic.data.AudioEffectsSettings) {
+        activeProcessor?.setSettings(settings)
     }
 }
