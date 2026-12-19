@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtherSettingsScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onLanguageClick: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -60,7 +61,8 @@ fun OtherSettingsScreen(
                 SettingsPlaceholderItem(
                     title = "Язык",
                     description = "Выбор языка приложения",
-                    icon = { Icon(Icons.Default.Language, contentDescription = null) }
+                    icon = { Icon(Icons.Default.Language, contentDescription = null) },
+                    onClick = onLanguageClick
                 )
                 SettingsPlaceholderItem(
                     title = "Память",
@@ -123,7 +125,8 @@ private fun SettingsGroup(
 private fun SettingsPlaceholderItem(
     title: String,
     description: String,
-    icon: @Composable () -> Unit
+    icon: @Composable () -> Unit,
+    onClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -133,7 +136,7 @@ private fun SettingsPlaceholderItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = false) {}
+                .clickable(enabled = onClick != null) { onClick?.invoke() }
                 .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
