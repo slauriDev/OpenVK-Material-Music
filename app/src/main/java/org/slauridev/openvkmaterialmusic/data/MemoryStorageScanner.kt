@@ -33,7 +33,7 @@ object MemoryStorageScanner {
         val excludedPaths = mutableSetOf<String>()
 
         fun exclude(file: File) {
-            excludedPaths += file.absoluteFile.normalize().path
+            excludedPaths += file.absolutePath
         }
 
         fun collectFiles(
@@ -44,7 +44,7 @@ object MemoryStorageScanner {
             val visited = mutableSetOf<String>()
 
             fun visit(file: File) {
-                val normalized = file.absoluteFile.normalize().path
+                val normalized = file.absolutePath
                 if (normalized in excluded || !visited.add(normalized)) return
 
                 if (file.isFile) {
@@ -126,7 +126,7 @@ object MemoryStorageScanner {
         val cacheRoots = listOfNotNull(
             appContext.cacheDir,
             appContext.externalCacheDir
-        ).distinctBy { it.absoluteFile.normalize().path }
+        ).distinctBy { it.absolutePath }
         addCategory("cache", "Кэш", collectFiles(cacheRoots))
         cacheRoots.forEach(::exclude)
 
@@ -135,9 +135,8 @@ object MemoryStorageScanner {
             appContext.getExternalFilesDir(null),
             appContext.noBackupFilesDir,
             appContext.getDatabasePath("placeholder").parentFile,
-            appContext.getSharedPreferences("__memory_scan__", Context.MODE_PRIVATE)
-                .let { File(appContext.applicationInfo.dataDir, "shared_prefs") }
-        ).distinctBy { it.absoluteFile.normalize().path }
+            File(appContext.applicationInfo.dataDir, "shared_prefs")
+        ).distinctBy { it.absolutePath }
 
         val otherFiles = collectFiles(otherRoots, excludedPaths)
         addCategory("other", "Прочие данные", otherFiles)
