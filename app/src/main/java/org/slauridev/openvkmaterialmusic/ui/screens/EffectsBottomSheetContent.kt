@@ -76,7 +76,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(0.8f to "Слоу", 1f to "Обычно", 1.2f to "Спид ап").forEach { (speed, label) ->
+                listOf(0.8f to "Slowed", 1f to "Обычно", 1.2f to "Speed up").forEach { (speed, label) ->
                     FilterChip(
                         selected = settings.playbackSpeed == speed,
                         onClick = { settings = settings.copy(playbackSpeed = speed) },
@@ -112,7 +112,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Эквалайзер", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Пять диапазонов · от −12 до +12 дБ",
+                        "Девять диапазонов · от −12 до +12 дБ",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -169,6 +169,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                         )
                         VerticalSlider(
                             state = sliderState,
+                            enabled = settings.equalizerEnabled,
                             onValueChange = { next ->
                                 val bands = settings.equalizerBandsDb.toMutableList()
                                 bands[index] = next
