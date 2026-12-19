@@ -389,7 +389,11 @@ private fun ListeningBarChart(
         }
 
         Row(
-            modifier = if (scrollable) Modifier.fillMaxSize().horizontalScroll(scrollState) else Modifier.fillMaxSize(),
+            modifier = if (scrollable) {
+                Modifier.height(maxHeight).horizontalScroll(scrollState)
+            } else {
+                Modifier.fillMaxSize()
+            },
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.Bottom
         ) {
