@@ -2,11 +2,16 @@ package org.slauridev.openvkmaterialmusic.player
 
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import java.io.IOException
@@ -17,12 +22,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
+import org.slauridev.openvkmaterialmusic.data.AudioEffectsSettingsManager
 
+@OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
     private var statsTracker: PlaybackStatsTracker? = null
+    private var audioEffectsProcessor: AudioEffectsProcessor? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -30,7 +38,11 @@ class PlaybackService : MediaSessionService() {
 
         val dataSourceFactory = OvkAudioRoutingDataSourceFactory(this)
 
-        val exoPlayer = ExoPlayer.Builder(this)
+        val effectsProcessor = AudioEffectsProcessor()
+        audioEffectsProcessor = effectsProcessor
+        AudioEffectsRuntime.attach(effectsProcessor)
+
+        val exoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this, effectsProcessor))
             .setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
                     dataSourceFactory
@@ -50,6 +62,12 @@ class PlaybackService : MediaSessionService() {
         statsTracker = PlaybackStatsTracker(this, exoPlayer, serviceScope)
         mediaSession = MediaSession.Builder(this, exoPlayer)
             .build()
+
+        serviceScope.launch {
+            val effects = AudioEffectsSettingsManager.load(this@PlaybackService)
+            effectsProcessor.setSettings(effects)
+            exoPlayer.setPlaybackParameters(PlaybackParameters(effects.playbackSpeed))
+        }
 
         serviceScope.launch {
             OfflineModeManager.enabled.collect { offline ->
@@ -83,6 +101,8 @@ class PlaybackService : MediaSessionService() {
 
         mediaSession = null
         player = null
+        AudioEffectsRuntime.attach(null)
+        audioEffectsProcessor = null
         serviceScope.cancel()
 
         super.onDestroy()
@@ -162,5 +182,24 @@ private class OvkAudioRoutingDataSourceFactory(
                 }
             }
         }
+    }
+}
+
+
+@OptIn(UnstableApi::class)
+private class EffectsRenderersFactory(
+    context: android.content.Context,
+    private val effectsProcessor: AudioEffectsProcessor
+) : DefaultRenderersFactory(context) {
+
+    override fun buildAudioSink(
+        context: android.content.Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean
+    ): AudioSink {
+        return DefaultAudioSink.Builder(context)
+            .setAudioProcessors(arrayOf(effectsProcessor))
+            .setEnableFloatOutput(enableFloatOutput)
+            .build()
     }
 }
