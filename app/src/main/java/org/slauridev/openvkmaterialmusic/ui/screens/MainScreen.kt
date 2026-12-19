@@ -1294,7 +1294,49 @@ private fun MainTopBar(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onBackground,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .drawWithContent {
+                            drawContent()
+
+                            val hatWidth = 22.dp.toPx()
+                            val hatHeight = 16.dp.toPx()
+                            val left = size.width - hatWidth * 0.78f
+                            val top = 0f
+
+                            val hatPath = Path().apply {
+                                moveTo(left, top + hatHeight * 0.78f)
+                                quadraticTo(
+                                    left + hatWidth * 0.48f,
+                                    top + hatHeight * 0.92f,
+                                    left + hatWidth * 0.86f,
+                                    top + hatHeight * 0.16f
+                                )
+                                quadraticTo(
+                                    left + hatWidth * 1.08f,
+                                    top + hatHeight * 0.48f,
+                                    left + hatWidth * 0.92f,
+                                    top + hatHeight * 0.82f
+                                )
+                                close()
+                            }
+
+                            drawPath(hatPath, Color(0xFFD32F2F))
+                            drawRoundRect(
+                                color = Color.White,
+                                topLeft = Offset(left, top + hatHeight * 0.72f),
+                                size = Size(hatWidth * 0.96f, hatHeight * 0.22f),
+                                cornerRadius = CornerRadius(hatHeight * 0.11f)
+                            )
+                            drawCircle(
+                                color = Color.White,
+                                radius = hatHeight * 0.14f,
+                                center = Offset(
+                                    left + hatWidth * 0.88f,
+                                    top + hatHeight * 0.15f
+                                )
+                            )
+                        }
                 )
             }
 
