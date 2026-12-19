@@ -269,6 +269,75 @@ class PlaybackStatsStorage(context: Context) : SQLiteOpenHelper(
         return events.size
     }
 
+    fun exportAllEvents(): JSONArray {
+        val result = JSONArray()
+        val cursor = readableDatabase.query(
+            TABLE_EVENTS,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "started_at ASC"
+        )
+        cursor.use {
+            while (it.moveToNext()) {
+                result.put(it.toStatsEvent().toJson())
+            }
+        }
+        return result
+    }
+
+    fun mergeAllEvents(events: JSONArray): Int {
+        val db = writableDatabase
+        var imported = 0
+        db.beginTransaction()
+        try {
+            for (index in 0 until events.length()) {
+                val item = events.optJSONObject(index)
+                    ?: throw IllegalArgumentException("Invalid statistics event at index $index")
+                val event = item.toStatsEventForBackup()
+                val rowId = db.insertWithOnConflict(
+                    TABLE_EVENTS,
+                    null,
+                    event.toContentValues(),
+                    SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (rowId != -1L) imported++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return imported
+    }
+
+    private fun JSONObject.toStatsEventForBackup(): PlaybackStatsEvent {
+        val accountKey = getString("accountKey")
+        require(accountKey.isNotBlank()) { "Statistics event has no account identity" }
+        val instanceUrl = getString("instanceUrl")
+        require(instanceUrl.startsWith("http://") || instanceUrl.startsWith("https://")) {
+            "Statistics event has an invalid instance URL"
+        }
+        val userId = getLong("userId")
+        require(userId > 0L) { "Statistics event has an invalid user ID" }
+        return PlaybackStatsEvent(
+            eventId = getString("eventId"),
+            accountKey = accountKey,
+            instanceUrl = instanceUrl,
+            userId = userId,
+            ownerId = getLong("ownerId"),
+            audioId = getLong("audioId"),
+            title = optString("title"),
+            artist = optString("artist"),
+            coverUrl = optString("coverUrl").takeIf { it.isNotBlank() && it != "null" },
+            durationMs = optLong("durationMs").coerceAtLeast(0L),
+            startedAt = getLong("startedAt"),
+            listenedMs = optLong("listenedMs").coerceAtLeast(0L),
+            completed = optBoolean("completed", false)
+        )
+    }
+
     private fun PlaybackStatsEvent.toContentValues() = ContentValues().apply {
         put("event_id", eventId)
         put("account_key", accountKey)
