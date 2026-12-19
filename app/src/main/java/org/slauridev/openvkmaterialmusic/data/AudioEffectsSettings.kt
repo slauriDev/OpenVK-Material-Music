@@ -43,7 +43,7 @@ data class AudioEffectsSettings(
             1.2f -> 1.2f
             else -> 1f
         },
-        equalizerPreset = equalizerPreset.takeIf { it in presets } ?: "flat"
+        equalizerPreset = equalizerPreset.takeIf { it == "custom" || it in presets } ?: "flat"
     )
 }
 
