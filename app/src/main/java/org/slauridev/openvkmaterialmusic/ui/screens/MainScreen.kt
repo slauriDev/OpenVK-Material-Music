@@ -364,6 +364,7 @@ fun MainScreen(
         }
     }
     val colors = MaterialTheme.colorScheme
+    val motionScheme = MaterialTheme.motionScheme
     val context = LocalContext.current
     val mainScope = rememberCoroutineScope()
     val downloadManager = remember(context) { DownloadManager.get(context) }
@@ -841,7 +842,6 @@ fun MainScreen(
                         }
                     }
                 ) { innerPadding ->
-                    val motionScheme = MaterialTheme.motionScheme
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -1204,6 +1204,7 @@ fun MainScreen(
                     .clickable { showAccountSwitcherMenu = false }
             )
         }
+}
 }
 }
 
