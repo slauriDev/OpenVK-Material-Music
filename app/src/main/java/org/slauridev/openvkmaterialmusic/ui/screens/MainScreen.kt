@@ -4534,7 +4534,7 @@ private fun PlaylistScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Download,
-                        contentDescription = "Скачать весь плейлист",
+                        contentDescription = "Скачать все треки",
                         tint = if (canDownloadAllTracks) {
                             colors.onSurface
                         } else {
