@@ -13,10 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -95,9 +96,20 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
         MaterialTheme.colorScheme.secondaryContainer
     )
     val currentSnapshot = snapshot
-    val allFiles = currentSnapshot?.categories.orEmpty().flatMap { it.files }
-    val selectedFiles = allFiles.filter { it.filePath in selectedPaths && !it.protected }
-    val selectedBytes = selectedFiles.sumOf { it.sizeBytes }
+    val allFiles = remember(currentSnapshot) {
+        currentSnapshot?.categories.orEmpty().flatMap { it.files }
+    }
+    val selectedFiles = remember(allFiles, selectedPaths) {
+        allFiles.filter { it.filePath in selectedPaths && !it.protected }
+    }
+    val selectedBytes = remember(selectedFiles) {
+        selectedFiles.sumOf { it.sizeBytes }
+    }
+    val sortedFiles = remember(currentSnapshot) {
+        currentSnapshot?.categories.orEmpty().flatMap { category ->
+            category.files.map { it to (category.id in deletableMemoryCategories) }
+        }.sortedByDescending { it.first.sizeBytes }
+    }
 
     Scaffold(
         topBar = {
@@ -136,138 +148,209 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (currentSnapshot == null) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 56.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                item(key = "loading") {
+                    Box(
+                        Modifier.fillMaxWidth().padding(vertical = 56.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
             } else {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                item(key = "summary") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
                     ) {
-                        Box(Modifier.size(196.dp), contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxSize().padding(12.dp)) {
-                                val strokeWidth = 22.dp.toPx()
-                                drawArc(
-                                    color = chartBackgroundColor,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    style = Stroke(strokeWidth, cap = StrokeCap.Round)
-                                )
-                                if (currentSnapshot.totalBytes > 0L) {
-                                    var startAngle = -90f
-                                    currentSnapshot.categories.forEachIndexed { index, category ->
-                                        val sweep = category.sizeBytes.toFloat() / currentSnapshot.totalBytes.toFloat() * 360f
-                                        if (sweep > 0f) {
-                                            drawArc(
-                                                color = chartColors[index % chartColors.size],
-                                                startAngle = startAngle,
-                                                sweepAngle = sweep,
-                                                useCenter = false,
-                                                style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
-                                            )
-                                            startAngle += sweep
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(Modifier.size(196.dp), contentAlignment = Alignment.Center) {
+                                Canvas(Modifier.fillMaxSize().padding(12.dp)) {
+                                    val strokeWidth = 22.dp.toPx()
+                                    drawArc(
+                                        color = chartBackgroundColor,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        style = Stroke(strokeWidth, cap = StrokeCap.Round)
+                                    )
+                                    if (currentSnapshot.totalBytes > 0L) {
+                                        var startAngle = -90f
+                                        currentSnapshot.categories.forEachIndexed { index, category ->
+                                            val sweep = category.sizeBytes.toFloat() /
+                                                currentSnapshot.totalBytes.toFloat() * 360f
+                                            if (sweep > 0f) {
+                                                drawArc(
+                                                    color = chartColors[index % chartColors.size],
+                                                    startAngle = startAngle,
+                                                    sweepAngle = sweep,
+                                                    useCenter = false,
+                                                    style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                                                )
+                                                startAngle += sweep
+                                            }
                                         }
                                     }
                                 }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        formatMemorySize(currentSnapshot.totalBytes),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "занято приложением",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(formatMemorySize(currentSnapshot.totalBytes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                                Text("занято приложением", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (isScanning) {
+                                Text(
+                                    "Обновление данных…",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        }
-                        if (isScanning) {
-                            Text("Обновление данных…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Категории", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    currentSnapshot.categories.forEachIndexed { index, category ->
-                        val canDelete = category.id in deletableMemoryCategories && category.files.isNotEmpty()
-                        val isSelected = canDelete && category.files.all { it.filePath in selectedPaths }
-                        MemoryCategoryRow(
-                            category = category,
-                            color = chartColors[index % chartColors.size],
-                            totalBytes = currentSnapshot.totalBytes,
-                            selected = isSelected,
-                            canSelect = canDelete,
-                            onToggle = {
-                                val paths = category.files.map { it.filePath }.toSet()
-                                selectedPaths = if (isSelected) selectedPaths - paths else selectedPaths + paths
-                            }
+                item(key = "categories") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Категории",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        currentSnapshot.categories.forEachIndexed { index, category ->
+                            val canDelete = category.id in deletableMemoryCategories &&
+                                category.files.isNotEmpty()
+                            val isSelected = canDelete &&
+                                category.files.all { it.filePath in selectedPaths }
+                            MemoryCategoryRow(
+                                category = category,
+                                color = chartColors[index % chartColors.size],
+                                totalBytes = currentSnapshot.totalBytes,
+                                selected = isSelected,
+                                canSelect = canDelete,
+                                onToggle = {
+                                    val paths = category.files.map { it.filePath }.toSet()
+                                    selectedPaths = if (isSelected) {
+                                        selectedPaths - paths
+                                    } else {
+                                        selectedPaths + paths
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
-
-                val sortedFiles = currentSnapshot.categories.flatMap { category ->
-                    category.files.map { it to (category.id in deletableMemoryCategories) }
-                }.sortedByDescending { it.first.sizeBytes }
 
                 if (sortedFiles.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Файлы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        sortedFiles.forEach { (file, canDelete) ->
-                            val checked = file.filePath in selectedPaths && canDelete
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer
+                    item(key = "files_header") {
+                        Text(
+                            "Файлы",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    items(
+                        items = sortedFiles,
+                        key = { (file, _) -> file.filePath },
+                        contentType = { "memory_file" }
+                    ) { (file, canDelete) ->
+                        val checked = file.filePath in selectedPaths && canDelete
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .clickable(
+                                        enabled = canDelete && !file.protected && !isDeleting
+                                    ) {
+                                        selectedPaths = if (checked) {
+                                            selectedPaths - file.filePath
+                                        } else {
+                                            selectedPaths + file.filePath
+                                        }
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .clickable(enabled = canDelete && !file.protected && !isDeleting) {
-                                            selectedPaths = if (checked) selectedPaths - file.filePath else selectedPaths + file.filePath
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(file.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                                        Text(file.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(formatMemorySize(file.sizeBytes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                        if (file.protected) {
-                                            Text("Защищено", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                        } else if (!canDelete) {
-                                            Text("Только просмотр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                    if (canDelete && !file.protected) {
-                                        Checkbox(
-                                            checked = checked,
-                                            onCheckedChange = { selected ->
-                                                selectedPaths = if (selected) selectedPaths + file.filePath else selectedPaths - file.filePath
-                                            },
-                                            enabled = !isDeleting
+                                    Text(
+                                        file.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        file.category,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        formatMemorySize(file.sizeBytes),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    if (file.protected) {
+                                        Text(
+                                            "Защищено",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    } else if (!canDelete) {
+                                        Text(
+                                            "Только просмотр",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
+                                if (canDelete && !file.protected) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { selected ->
+                                            selectedPaths = if (selected) {
+                                                selectedPaths + file.filePath
+                                            } else {
+                                                selectedPaths - file.filePath
+                                            }
+                                        },
+                                        enabled = !isDeleting
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                Text(
-                    "Статистика прослушиваний учитывается в общем объёме, но полностью исключена из выбора и удаления. Системные данные и метаданные загрузок доступны только для просмотра.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                item(key = "disclaimer") {
+                    Text(
+                        "Статистика прослушиваний учитывается в общем объёме, но полностью исключена из выбора и удаления. Системные данные и метаданные загрузок доступны только для просмотра.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
