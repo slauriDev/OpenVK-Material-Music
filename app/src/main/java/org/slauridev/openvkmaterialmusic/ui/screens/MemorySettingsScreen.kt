@@ -77,6 +77,7 @@ fun MemorySettingsScreen(
         scanStorage()
     }
 
+    val chartBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val chartColors = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.secondary,
@@ -148,7 +149,7 @@ fun MemorySettingsScreen(
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val strokeWidth = 22.dp.toPx()
                                 drawArc(
-                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    color = chartBackgroundColor,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
