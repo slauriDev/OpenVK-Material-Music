@@ -841,13 +841,30 @@ fun MainScreen(
                         }
                     }
                 ) { innerPadding ->
+                    val motionScheme = MaterialTheme.motionScheme
                     Box(
                         Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
                             .nestedScroll(scrollConnection)
                     ) {
-                        when (currentTab) {
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                (fadeIn(motionScheme.fastEffectsSpec()) +
+                                    scaleIn(
+                                        animationSpec = motionScheme.fastSpatialSpec(),
+                                        initialScale = 0.985f
+                                    )) togetherWith
+                                    (fadeOut(motionScheme.fastEffectsSpec()) +
+                                        scaleOut(
+                                            animationSpec = motionScheme.fastSpatialSpec(),
+                                            targetScale = 0.985f
+                                        ))
+                            },
+                            label = "main_tab_transition"
+                        ) { tab ->
+                            when (tab) {
                             MainTab.HOME -> HomeScreen(
                                 showAllTracks = showAllTracks,
                                 onAllTracksVisibilityChanged = {
@@ -915,11 +932,11 @@ fun MainScreen(
                                 instanceUrl = instanceUrl,
                                 trackCount = savedAudioKeys.size
                             )
+                            }
                         }
                     }
-                }
-            
-                val motionScheme = MaterialTheme.motionScheme
+                
+
                 AnimatedVisibility(
                     visible = showFullPlayer && mediaController != null,
                     modifier = Modifier.fillMaxSize(),
@@ -1014,8 +1031,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showPlayerSettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     PlayerSettingsScreen(
                         controller = mediaController,
@@ -1031,8 +1050,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showAppearanceSettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     AppearanceSettingsScreen(
                         onBack = { showAppearanceSettings = false }
@@ -1042,8 +1063,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showOtherSettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     OtherSettingsScreen(
                         onBack = { showOtherSettings = false },
@@ -1061,8 +1084,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showMemorySettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     MemorySettingsScreen(
                         onBack = { showMemorySettings = false }
@@ -1072,8 +1097,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showLanguageSettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     LanguageSettingsScreen(
                         onBack = { showLanguageSettings = false }
@@ -1083,8 +1110,10 @@ fun MainScreen(
                 AnimatedVisibility(
                     visible = showOfflineSettings,
                     modifier = Modifier.fillMaxSize(),
-                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
-                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
                 ) {
                     OfflineSettingsScreen(
                         onBack = { showOfflineSettings = false }
@@ -1137,7 +1166,14 @@ fun MainScreen(
                     )
                 }
 
-        if (showDownloadCenter) {
+        AnimatedVisibility(
+            visible = showDownloadCenter,
+            modifier = Modifier.fillMaxSize(),
+            enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+            exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
+        ) {
             DownloadCenterScreen(
                 onBack = { showDownloadCenter = false },
                 controller = mediaController
@@ -1158,8 +1194,8 @@ fun MainScreen(
         androidx.compose.animation.AnimatedVisibility(
             visible = showAccountSwitcherMenu,
             modifier = Modifier.fillMaxSize(),
-            enter = fadeIn(tween(180)),
-            exit = fadeOut(tween(140))
+            enter = fadeIn(motionScheme.fastEffectsSpec()),
+            exit = fadeOut(motionScheme.fastEffectsSpec())
         ) {
             Box(
                 modifier = Modifier
