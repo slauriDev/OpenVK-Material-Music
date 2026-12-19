@@ -4,6 +4,7 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
@@ -58,6 +61,8 @@ fun ProfileScreen(
     var playlistCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var showDateDialog by remember { mutableStateOf(false) }
+    var selectedBucketStart by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedBucketSummary by remember { mutableStateOf<PlaybackStatsSummary?>(null) }
 
     val selectedPeriod = PlaybackStatsPeriod.valueOf(period)
     val today = LocalDate.now()
@@ -70,12 +75,47 @@ fun ProfileScreen(
     LaunchedEffect(statsAccount, range) {
         if (statsAccount == null) {
             summary = null
+            allTimeSummary = null
             return@LaunchedEffect
         }
         loading = true
         summary = runCatching { repository.getSummary(statsAccount, range) }.getOrNull()
         allTimeSummary = runCatching { repository.getAllTimeSummary(statsAccount) }.getOrNull()
         loading = false
+    }
+
+    LaunchedEffect(statsAccount, selectedBucketStart, summary?.bucketSize) {
+        val selectedStart = selectedBucketStart?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        }
+        if (statsAccount == null || selectedStart == null) {
+            selectedBucketSummary = null
+            return@LaunchedEffect
+        }
+
+        val selectedBucket = summary?.buckets?.firstOrNull { it.startDate == selectedStart }
+            ?: run {
+                selectedBucketSummary = null
+                return@LaunchedEffect
+            }
+        val selectedRange = if (summary?.bucketSize == PlaybackStatsBucketSize.MONTH) {
+            val monthStart = selectedBucket.startDate.withDayOfMonth(1)
+            val monthEnd = monthStart.plusMonths(1).minusDays(1)
+            PlaybackStatsRange(
+                maxOf(range.startDate, monthStart),
+                minOf(range.endDate, monthEnd)
+            )
+        } else {
+            PlaybackStatsRange(selectedStart, selectedStart)
+        }
+        selectedBucketSummary = runCatching {
+            repository.getSummary(statsAccount, selectedRange)
+        }.getOrNull()
+    }
+
+    LaunchedEffect(period, customRange) {
+        selectedBucketStart = null
+        selectedBucketSummary = null
     }
 
     LaunchedEffect(accessToken, instanceUrl) {
@@ -135,6 +175,15 @@ fun ProfileScreen(
                         }
                     }
                 }
+                val detailsSummary = if (selectedBucketStart != null) {
+                    selectedBucketSummary
+                } else {
+                    summary
+                }
+                val selectedBucketDate = selectedBucketStart?.let {
+                    runCatching { LocalDate.parse(it) }.getOrNull()
+                }
+
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer
@@ -142,14 +191,20 @@ fun ProfileScreen(
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (selectedPeriod == PlaybackStatsPeriod.CUSTOM && customRange != null)
-                                    "${customRange!!.startDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))} — ${customRange!!.endDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))}"
-                                else "Время прослушивания",
+                                when {
+                                    selectedBucketDate != null && summary?.bucketSize == PlaybackStatsBucketSize.MONTH ->
+                                        selectedBucketDate.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
+                                    selectedBucketDate != null ->
+                                        selectedBucketDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+                                    selectedPeriod == PlaybackStatsPeriod.CUSTOM && customRange != null ->
+                                        "${customRange!!.startDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))} — ${customRange!!.endDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))}"
+                                    else -> "Время прослушивания"
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                formatListeningTime(summary?.totalListenedMs ?: 0L),
+                                formatListeningTime(detailsSummary?.totalListenedMs ?: 0L),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -161,7 +216,16 @@ fun ProfileScreen(
                         } else {
                             ListeningBarChart(
                                 buckets = summary?.buckets.orEmpty(),
-                                scrollable = selectedPeriod == PlaybackStatsPeriod.LAST_30_DAYS,
+                                scrollable = selectedPeriod == PlaybackStatsPeriod.LAST_30_DAYS ||
+                                    selectedPeriod == PlaybackStatsPeriod.CUSTOM,
+                                selectedBucketStart = selectedBucketStart?.let {
+                                    runCatching { LocalDate.parse(it) }.getOrNull()
+                                },
+                                onBucketClick = { bucket ->
+                                    selectedBucketStart =
+                                        if (selectedBucketStart == bucket.startDate.toString()) null
+                                        else bucket.startDate.toString()
+                                },
                                 modifier = Modifier.fillMaxWidth().height(174.dp)
                             )
                         }
@@ -173,11 +237,15 @@ fun ProfileScreen(
             StatsRankingCard(
                 title = "Треки",
                 emptyText = "Пока нет завершённых прослушиваний",
-                tracks = summary?.topTracks.orEmpty()
+                tracks = (if (selectedBucketStart != null) selectedBucketSummary else summary)
+                    ?.topTracks.orEmpty()
             )
         }
         item {
-            StatsArtistCard(artists = summary?.topArtists.orEmpty())
+            StatsArtistCard(
+                artists = (if (selectedBucketStart != null) selectedBucketSummary else summary)
+                    ?.topArtists.orEmpty()
+            )
         }
     }
 
@@ -289,6 +357,8 @@ private fun OverviewMetric(
 private fun ListeningBarChart(
     buckets: List<PlaybackStatsBucket>,
     scrollable: Boolean = false,
+    selectedBucketStart: LocalDate? = null,
+    onBucketClick: (PlaybackStatsBucket) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (buckets.isEmpty()) {
@@ -299,58 +369,67 @@ private fun ListeningBarChart(
     }
 
     val primary = MaterialTheme.colorScheme.primary
+    val selectedColor = MaterialTheme.colorScheme.tertiary
     val inactive = MaterialTheme.colorScheme.surfaceVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val maxValue = max(1L, buckets.maxOfOrNull { it.listenedMs } ?: 0L).toFloat()
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(buckets, scrollable) {
-        if (scrollable) {
-            snapshotFlow { scrollState.maxValue }.first { it > 0 }
-            scrollState.scrollTo(scrollState.maxValue)
-        }
-    }
+    BoxWithConstraints(modifier) {
+        val spacing = 5.dp
+        val barWidth = (maxWidth - spacing * 6) / 7
 
-    Row(
-        modifier = if (scrollable) {
-            modifier.horizontalScroll(scrollState)
-        } else {
-            modifier
-        },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        buckets.forEach { bucket ->
-            Column(
-                modifier = if (scrollable) {
-                    Modifier.width(26.dp).fillMaxHeight()
-                } else {
-                    Modifier.weight(1f).fillMaxHeight()
-                },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                Canvas(Modifier.weight(1f).fillMaxWidth()) {
-                    val barWidth = size.width * 0.62f
-                    val barHeight = (bucket.listenedMs / maxValue * size.height)
-                        .coerceAtLeast(if (bucket.listenedMs > 0) 3.dp.toPx() else 0f)
-                    drawRoundRect(
-                        color = if (bucket.listenedMs > 0L) primary else inactive,
-                        topLeft = androidx.compose.ui.geometry.Offset(
-                            (size.width - barWidth) / 2f,
-                            size.height - barHeight
-                        ),
-                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+        LaunchedEffect(buckets, scrollable) {
+            if (scrollable) {
+                snapshotFlow { scrollState.maxValue }.first { it > 0 }
+                scrollState.scrollTo(scrollState.maxValue)
+            } else {
+                scrollState.scrollTo(0)
+            }
+        }
+
+        Row(
+            modifier = if (scrollable) Modifier.fillMaxSize().horizontalScroll(scrollState) else Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            buckets.forEach { bucket ->
+                val selected = selectedBucketStart == bucket.startDate
+                Column(
+                    modifier = if (scrollable) {
+                        Modifier.width(barWidth).fillMaxHeight().clickable { onBucketClick(bucket) }
+                    } else {
+                        Modifier.weight(1f).fillMaxHeight().clickable { onBucketClick(bucket) }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Canvas(Modifier.weight(1f).fillMaxWidth()) {
+                        val barWidthPx = size.width * 0.62f
+                        val barHeight = (bucket.listenedMs / maxValue * size.height)
+                            .coerceAtLeast(if (bucket.listenedMs > 0) 3.dp.toPx() else 0f)
+                        drawRoundRect(
+                            color = when {
+                                selected -> selectedColor
+                                bucket.listenedMs > 0L -> primary
+                                else -> inactive
+                            },
+                            topLeft = androidx.compose.ui.geometry.Offset(
+                                (size.width - barWidthPx) / 2f,
+                                size.height - barHeight
+                            ),
+                            size = androidx.compose.ui.geometry.Size(barWidthPx, barHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidthPx / 2f)
+                        )
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    Text(
+                        bucket.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) selectedColor else labelColor,
+                        maxLines = 1
                     )
                 }
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    bucket.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = labelColor,
-                    maxLines = 1
-                )
             }
         }
     }
@@ -371,6 +450,7 @@ private fun StatsRankingCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp))
             } else {
+                val maxPlays = tracks.maxOfOrNull { it.completedPlays }?.coerceAtLeast(1) ?: 1
                 tracks.forEachIndexed { index, track ->
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 7.dp),
@@ -384,12 +464,18 @@ private fun StatsRankingCard(
                             contentDescription = null,
                             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
                         )
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleSmall)
                             Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LinearProgressIndicator(
+                                progress = { track.completedPlays.toFloat() / maxPlays },
+                                modifier = Modifier.fillMaxWidth().height(5.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         }
                         Text(
                             "${track.completedPlays} раз",
@@ -466,41 +552,50 @@ private fun CustomStatsDateDialog(
             .toInstant().toEpochMilli()
     )
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Выбор периода") },
-        text = {
-            DateRangePicker(
-                state = dateRangeState,
-                title = null,
-                headline = null,
-                showModeToggle = false,
-                modifier = Modifier.heightIn(max = 560.dp)
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = dateRangeState.selectedStartDateMillis != null &&
-                    dateRangeState.selectedEndDateMillis != null,
-                onClick = {
-                    val startMillis = dateRangeState.selectedStartDateMillis
-                        ?: return@TextButton
-                    val endMillis = dateRangeState.selectedEndDateMillis
-                        ?: return@TextButton
-                    val start = Instant.ofEpochMilli(startMillis)
-                        .atZone(ZoneId.of("UTC")).toLocalDate()
-                    val end = Instant.ofEpochMilli(endMillis)
-                        .atZone(ZoneId.of("UTC")).toLocalDate()
-                    onApply(start, end)
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                DateRangePicker(
+                    state = dateRangeState,
+                    title = { Text("Выбор периода") },
+                    headline = null,
+                    showModeToggle = false,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Отмена") }
+                    TextButton(
+                        enabled = dateRangeState.selectedStartDateMillis != null &&
+                            dateRangeState.selectedEndDateMillis != null,
+                        onClick = {
+                            val startMillis = dateRangeState.selectedStartDateMillis
+                                ?: return@TextButton
+                            val endMillis = dateRangeState.selectedEndDateMillis
+                                ?: return@TextButton
+                            val start = Instant.ofEpochMilli(startMillis)
+                                .atZone(ZoneId.of("UTC")).toLocalDate()
+                            val end = Instant.ofEpochMilli(endMillis)
+                                .atZone(ZoneId.of("UTC")).toLocalDate()
+                            onApply(start, end)
+                        }
+                    ) {
+                        Text("Применить")
+                    }
                 }
-            ) {
-                Text("Применить")
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
         }
-    )
+    }
 }
 
 private fun formatListeningTime(milliseconds: Long): String {
