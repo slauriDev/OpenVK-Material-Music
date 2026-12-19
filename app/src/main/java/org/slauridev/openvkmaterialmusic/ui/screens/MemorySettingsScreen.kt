@@ -146,7 +146,7 @@ fun MemorySettingsScreen(
                             modifier = Modifier.size(196.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
+                            Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
                                 val strokeWidth = 22.dp.toPx()
                                 drawArc(
                                     color = chartBackgroundColor,
