@@ -340,6 +340,70 @@ class DownloadManager private constructor(context: Context) {
         }
     }
 
+    /**
+     * Удаляет только явно разрешённые файлы менеджера памяти.
+     * Для аудиозагрузок использует штатное удаление вместе с историей.
+     */
+    suspend fun deleteMemoryFiles(files: List<MemoryFileItem>): Int =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            var deletedCount = 0
+            val historyEntries = storage.readHistory()
+            val audioRoot = storage.audioDir.canonicalFile
+            val lyricsRoot = storage.lyricsDir.canonicalFile
+            val coversRoot = storage.coversDir.canonicalFile
+            val cacheRoots = listOfNotNull(
+                appContext.cacheDir,
+                appContext.externalCacheDir
+            ).map { it.canonicalFile }
+
+            fun isInside(file: File, root: File): Boolean {
+                val path = file.canonicalPath
+                val rootPath = root.canonicalPath
+                return path.startsWith(rootPath + File.separator)
+            }
+
+            files.distinctBy { it.filePath }.forEach { item ->
+                if (item.protected) return@forEach
+
+                val file = runCatching { File(item.filePath).canonicalFile }
+                    .getOrNull() ?: return@forEach
+                if (!file.isFile) return@forEach
+
+                val deleted = when (item.category) {
+                    "Музыка" -> {
+                        if (!isInside(file, audioRoot)) {
+                            false
+                        } else {
+                            val entry = historyEntries.firstOrNull { history ->
+                                storage.audioFile(
+                                    history.instanceKey,
+                                    history.ownerId,
+                                    history.audioId
+                                ).canonicalPath == file.path
+                            }
+                            if (entry != null) {
+                                storage.deleteDownloaded(entry)
+                            } else if (file.name.endsWith(".part")) {
+                                file.delete()
+                            } else {
+                                false
+                            }
+                        }
+                    }
+
+                    "Тексты" -> isInside(file, lyricsRoot) && file.delete()
+                    "Обложки" -> isInside(file, coversRoot) && file.delete()
+                    "Кэш" -> cacheRoots.any { isInside(file, it) } && file.delete()
+                    else -> false
+                }
+
+                if (deleted) deletedCount++
+            }
+
+            _history.value = storage.readHistory()
+            deletedCount
+        }
+
     private fun startWorker() {
         scope.launch {
             workerMutex.withLock {
