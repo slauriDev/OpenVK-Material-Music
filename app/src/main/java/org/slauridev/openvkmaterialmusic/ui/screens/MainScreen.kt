@@ -307,6 +307,7 @@ fun MainScreen(
     var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
     var showOfflineSettings by rememberSaveable { mutableStateOf(false) }
     var showOtherSettings by rememberSaveable { mutableStateOf(false) }
+    var showLanguageSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
     var selectedTrackForActions by remember { mutableStateOf<OpenVkAudio?>(null) }
     var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
@@ -453,6 +454,7 @@ fun MainScreen(
     BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
     BackHandler(enabled = showOfflineSettings) { showOfflineSettings = false }
     BackHandler(enabled = showOtherSettings) { showOtherSettings = false }
+    BackHandler(enabled = showLanguageSettings) { showLanguageSettings = false }
     BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
 
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
@@ -1020,7 +1022,22 @@ fun MainScreen(
                     exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
                 ) {
                     OtherSettingsScreen(
-                        onBack = { showOtherSettings = false }
+                        onBack = { showOtherSettings = false },
+                        onLanguageClick = {
+                            showOtherSettings = false
+                            showLanguageSettings = true
+                        }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showLanguageSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 5 },
+                    exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { it / 6 }
+                ) {
+                    LanguageSettingsScreen(
+                        onBack = { showLanguageSettings = false }
                     )
                 }
 
