@@ -15,6 +15,10 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,10 +28,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import kotlinx.coroutines.launch
+import org.slauridev.openvkmaterialmusic.data.AppBackupManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +49,85 @@ fun OtherSettingsScreen(
     onLanguageClick: () -> Unit,
     onMemoryClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var isImporting by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching { AppBackupManager.export(context, uri) }
+                    .onSuccess {
+                        Toast.makeText(context, "Резервная копия сохранена", Toast.LENGTH_LONG).show()
+                    }
+                    .onFailure {
+                        Toast.makeText(
+                            context,
+                            "Не удалось создать копию: ${it.localizedMessage ?: "ошибка"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        pendingImportUri = uri
+    }
+
+    if (pendingImportUri != null) {
+        AlertDialog(
+            onDismissRequest = { if (!isImporting) pendingImportUri = null },
+            title = { Text("Импорт резервной копии?") },
+            text = {
+                Text(
+                    "Настройки приложения будут заменены данными из копии. " +
+                        "Статистика прослушиваний будет объединена без дублирования записей. " +
+                        "Аккаунты и скачанная музыка не затрагиваются."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isImporting,
+                    onClick = {
+                        val uri = pendingImportUri ?: return@TextButton
+                        isImporting = true
+                        scope.launch {
+                            runCatching { AppBackupManager.import(context, uri) }
+                                .onSuccess { count ->
+                                    Toast.makeText(
+                                        context,
+                                        "Импорт завершён. Добавлено записей статистики: $count",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    pendingImportUri = null
+                                }
+                                .onFailure {
+                                    Toast.makeText(
+                                        context,
+                                        "Не удалось импортировать копию: ${it.localizedMessage ?: "ошибка"}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            isImporting = false
+                        }
+                    }
+                ) { Text(if (isImporting) "Импорт…" else "Импортировать") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isImporting,
+                    onClick = { pendingImportUri = null }
+                ) { Text("Отмена") }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -84,12 +176,14 @@ fun OtherSettingsScreen(
                     SettingsActionButton(
                         title = "Импорт",
                         icon = { Icon(Icons.Default.Download, contentDescription = null) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
                     )
                     SettingsActionButton(
                         title = "Экспорт",
                         icon = { Icon(Icons.Default.Upload, contentDescription = null) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onClick = { exportLauncher.launch("OpenVK-Material-Music-backup.ovmb") }
                     )
                 }
             }
@@ -163,10 +257,11 @@ private fun SettingsPlaceholderItem(
 private fun SettingsActionButton(
     title: String,
     icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.clickable(enabled = false) {},
+        modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
