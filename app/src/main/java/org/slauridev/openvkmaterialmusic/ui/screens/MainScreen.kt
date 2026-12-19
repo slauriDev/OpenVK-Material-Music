@@ -5342,6 +5342,7 @@ private fun SearchScreen(
     var refreshRevision by remember { mutableIntStateOf(0) }
 
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
+    val motionScheme = MaterialTheme.motionScheme
     val visibleTracks = remember(searchResults, hideExplicit) {
         if (hideExplicit) searchResults.filterNot { it.isExplicit } else searchResults
     }
@@ -5759,24 +5760,42 @@ private fun SearchScreen(
                             )
                         }
                     ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        when (selectedType) {
+                    AnimatedContent(
+                        targetState = selectedType,
+                        transitionSpec = {
+                            (fadeIn(motionScheme.fastEffectsSpec()) +
+                                scaleIn(
+                                    animationSpec = motionScheme.fastSpatialSpec(),
+                                    initialScale = 0.99f
+                                )) togetherWith
+                                (fadeOut(motionScheme.fastEffectsSpec()) +
+                                    scaleOut(
+                                        animationSpec = motionScheme.fastSpatialSpec(),
+                                        targetScale = 0.99f
+                                    ))
+                        },
+                        label = "search_type_content"
+                    ) { searchType ->
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 28.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            when (searchType) {
                             GlobalSearchType.TRACKS -> {
                                 items(
                                     items = visibleTracks,
                                     key = { "${it.ownerId}_${it.id}" }
                                 ) { track ->
-                                    SearchTrackRow(
-                                        track = track,
-                                        currentMediaId = currentMediaId,
-                                        playerIsPlaying = playerIsPlaying,
-                                        onClick = { startPlayback(visibleTracks, track) },
-                                        onMenu = { onTrackMenu(track) }
-                                    )
+                                    Box(Modifier.animateItem()) {
+                                        SearchTrackRow(
+                                            track = track,
+                                            currentMediaId = currentMediaId,
+                                            playerIsPlaying = playerIsPlaying,
+                                            onClick = { startPlayback(visibleTracks, track) },
+                                            onMenu = { onTrackMenu(track) }
+                                        )
+                                    }
                                 }
                             }
 
@@ -5785,26 +5804,28 @@ private fun SearchScreen(
                                     items = visibleLocalTracks,
                                     key = { "local_${it.ownerId}_${it.id}" }
                                 ) { track ->
-                                    SearchTrackRow(
-                                        track = track,
-                                        currentMediaId = currentMediaId,
-                                        playerIsPlaying = playerIsPlaying,
-                                        onClick = {
-                                            val selectedEntry = visibleLocalEntries.firstOrNull {
-                                                it.ownerId == track.ownerId && it.audioId == track.id
-                                            }
-                                            if (selectedEntry == null ||
-                                                mediaController?.playDownloadedTracks(
-                                                    context,
-                                                    visibleLocalEntries,
-                                                    selectedEntry
-                                                ) != true
-                                            ) {
-                                                Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        onMenu = { onTrackMenu(track) }
-                                    )
+                                    Box(Modifier.animateItem()) {
+                                        SearchTrackRow(
+                                            track = track,
+                                            currentMediaId = currentMediaId,
+                                            playerIsPlaying = playerIsPlaying,
+                                            onClick = {
+                                                val selectedEntry = visibleLocalEntries.firstOrNull {
+                                                    it.ownerId == track.ownerId && it.audioId == track.id
+                                                }
+                                                if (selectedEntry == null ||
+                                                    mediaController?.playDownloadedTracks(
+                                                        context,
+                                                        visibleLocalEntries,
+                                                        selectedEntry
+                                                    ) != true
+                                                ) {
+                                                    Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
+                                            onMenu = { onTrackMenu(track) }
+                                        )
+                                    }
                                 }
                             }
 
@@ -5813,13 +5834,15 @@ private fun SearchScreen(
                                     items = foundPlaylists,
                                     key = { "${it.ownerId}_${it.id}" }
                                 ) { album ->
-                                    SearchCollectionRow(
-                                        title = album.title,
-                                        subtitle = album.artist,
-                                        coverUrl = album.coverUrl,
-                                        circular = false,
-                                        onClick = { selectedAlbum = album }
-                                    )
+                                    Box(Modifier.animateItem()) {
+                                        SearchCollectionRow(
+                                            title = album.title,
+                                            subtitle = album.artist,
+                                            coverUrl = album.coverUrl,
+                                            circular = false,
+                                            onClick = { selectedAlbum = album }
+                                        )
+                                    }
                                 }
                             }
 
@@ -5828,15 +5851,18 @@ private fun SearchScreen(
                                     items = foundArtists,
                                     key = { it.name }
                                 ) { artist ->
-                                    SearchCollectionRow(
-                                        title = artist.name,
-                                        subtitle = "Исполнитель",
-                                        coverUrl = artist.coverUrl,
-                                        circular = true,
-                                        onClick = { selectedArtist = artist }
-                                    )
+                                    Box(Modifier.animateItem()) {
+                                        SearchCollectionRow(
+                                            title = artist.name,
+                                            subtitle = "Исполнитель",
+                                            coverUrl = artist.coverUrl,
+                                            circular = true,
+                                            onClick = { selectedArtist = artist }
+                                        )
+                                    }
                                 }
                             }
+                        }
                         }
                     }
                     }
