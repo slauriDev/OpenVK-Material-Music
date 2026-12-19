@@ -27,6 +27,7 @@ object AppBackupManager {
         val appContext = context.applicationContext
         val appearance = AppearanceSettingsManager.observe(appContext).first()
         val player = PlayerSettingsManager.load(appContext)
+        val audioEffects = AudioEffectsSettingsManager.load(appContext)
         OfflineModeManager.initialize(appContext)
         val offlineMode = OfflineModeManager.isEnabled()
         val stats = PlaybackStatsStorage(appContext).use { it.exportAllEvents() }
@@ -40,6 +41,7 @@ object AppBackupManager {
         val settings = JSONObject().apply {
             put("appearance", appearance.toJson())
             put("player", player.toJson())
+            put("audioEffects", audioEffects.toJson())
             put("offlineMode", offlineMode)
         }
 
@@ -105,6 +107,8 @@ object AppBackupManager {
         val player = settings.optJSONObject("player")
             ?.toPlayerSettings()
             ?: throw IllegalArgumentException("Invalid player settings")
+        val audioEffects = settings.optJSONObject("audioEffects")
+            ?.toAudioEffectsSettings() ?: AudioEffectsSettings()
         val offlineMode = settings.optBoolean("offlineMode", false)
 
         // Merge first: duplicate event IDs are ignored, existing records are never replaced.
@@ -113,6 +117,7 @@ object AppBackupManager {
         }
         AppearanceSettingsManager.update(appContext, appearance)
         PlayerSettingsManager.save(appContext, player)
+        AudioEffectsSettingsManager.save(appContext, audioEffects)
         OfflineModeManager.setEnabled(appContext, offlineMode)
         importedEvents
     }
@@ -142,6 +147,35 @@ object AppBackupManager {
             snowfallIntensity = optDouble("snowfallIntensity", defaults.snowfallIntensity.toDouble())
                 .toFloat().coerceIn(0f, 5f)
         )
+    }
+
+    private fun AudioEffectsSettings.toJson() = JSONObject().apply {
+        put("bassLevel", bassLevel)
+        put("equalizerEnabled", equalizerEnabled)
+        put("equalizerPreset", equalizerPreset)
+        put("equalizerBandsDb", JSONArray().apply {
+            equalizerBandsDb.forEach { put(it.toDouble()) }
+        })
+        put("preampDb", preampDb.toDouble())
+        put("playbackSpeed", playbackSpeed.toDouble())
+    }
+
+    private fun JSONObject.toAudioEffectsSettings(): AudioEffectsSettings {
+        val defaults = AudioEffectsSettings()
+        val bandsJson = optJSONArray("equalizerBandsDb")
+        val bands = if (bandsJson != null) {
+            List(bandsJson.length()) { index -> bandsJson.optDouble(index, 0.0).toFloat() }
+        } else {
+            defaults.equalizerBandsDb
+        }
+        return AudioEffectsSettings(
+            bassLevel = optInt("bassLevel", defaults.bassLevel),
+            equalizerEnabled = optBoolean("equalizerEnabled", defaults.equalizerEnabled),
+            equalizerPreset = optString("equalizerPreset", defaults.equalizerPreset),
+            equalizerBandsDb = bands,
+            preampDb = optDouble("preampDb", defaults.preampDb.toDouble()).toFloat(),
+            playbackSpeed = optDouble("playbackSpeed", defaults.playbackSpeed.toDouble()).toFloat()
+        ).normalized()
     }
 
     private fun PlayerSettings.toJson() = JSONObject().apply {
