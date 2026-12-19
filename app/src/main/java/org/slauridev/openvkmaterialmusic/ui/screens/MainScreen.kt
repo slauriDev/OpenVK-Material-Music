@@ -3394,6 +3394,8 @@ private fun HomeScreen(
                     artist = "",
                     coverUrl = selectedArtist!!.coverUrl
                 ),
+                accessToken = accessToken,
+                instanceUrl = instanceUrl,
                 tracks = selectedArtistTracks,
                 isLoading = isLoadingAllTracks,
                 error = allTracksError,
@@ -4291,6 +4293,11 @@ private fun PlaylistScreen(
             .toSet()
     }
     val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
+    val canDownloadAllTracks = downloadSnapshotTracks.any { !it.url.isNullOrBlank() } &&
+        !isLoading &&
+        !instanceUrl.isNullOrBlank() &&
+        !offlineModeEnabled &&
+        (isArtist || album.id >= 0L)
     val canManageAlbum = !isArtist &&
         album.id > 0L &&
         currentUserId > 0L &&
@@ -4522,19 +4529,17 @@ private fun PlaylistScreen(
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
-                    enabled = downloadSnapshotTracks.isNotEmpty() && !isLoading &&
-                        !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
-                        !isArtist && album.id > 0L,
+                    enabled = canDownloadAllTracks,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Download,
                         contentDescription = "Скачать весь плейлист",
-                        tint = if (
-                            downloadSnapshotTracks.isNotEmpty() && !isLoading &&
-                            !instanceUrl.isNullOrBlank() && !offlineModeEnabled &&
-                            !isArtist && album.id > 0L
-                        ) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
+                        tint = if (canDownloadAllTracks) {
+                            colors.onSurface
+                        } else {
+                            colors.onSurfaceVariant.copy(alpha = 0.38f)
+                        },
                         modifier = Modifier.size(23.dp)
                     )
                 }
