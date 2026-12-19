@@ -40,8 +40,6 @@ class PlaybackService : MediaSessionService() {
 
         val effectsProcessor = AudioEffectsProcessor()
         audioEffectsProcessor = effectsProcessor
-        AudioEffectsRuntime.attach(effectsProcessor)
-
         val exoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this, effectsProcessor))
             .setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
@@ -59,6 +57,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         player = exoPlayer
+        AudioEffectsRuntime.attach(effectsProcessor, exoPlayer)
         statsTracker = PlaybackStatsTracker(this, exoPlayer, serviceScope)
         mediaSession = MediaSession.Builder(this, exoPlayer)
             .build()
@@ -101,7 +100,7 @@ class PlaybackService : MediaSessionService() {
 
         mediaSession = null
         player = null
-        AudioEffectsRuntime.attach(null)
+        AudioEffectsRuntime.attach(null, null)
         audioEffectsProcessor = null
         serviceScope.cancel()
 
