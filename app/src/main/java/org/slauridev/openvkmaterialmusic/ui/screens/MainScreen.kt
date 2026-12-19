@@ -7134,34 +7134,22 @@ private fun FullScreenPlayer(
                     val coverTargetSize = if (showLyricsSheet) 64.dp else coverSize
                     val coverAnimatedSize by animateDpAsState(
                         targetValue = coverTargetSize,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
+                        animationSpec = motionScheme.defaultSpatialSpec(),
                         label = "player_cover_size"
                     )
                     val coverAnimatedX by animateDpAsState(
                         targetValue = if (showLyricsSheet) 0.dp else (maxWidth - coverSize) / 2,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
+                        animationSpec = motionScheme.defaultSpatialSpec(),
                         label = "player_cover_x"
                     )
                     val coverAnimatedCorner by animateDpAsState(
                         targetValue = if (showLyricsSheet) 14.dp else 48.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
+                        animationSpec = motionScheme.defaultSpatialSpec(),
                         label = "player_cover_corner"
                     )
                     val coverAnimatedHeight by animateDpAsState(
                         targetValue = if (showLyricsSheet) 72.dp else coverSize,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
+                        animationSpec = motionScheme.defaultSpatialSpec(),
                         label = "player_cover_container_height"
                     )
                     val coverSwipeThreshold = with(density) { 56.dp.toPx() }
@@ -7197,8 +7185,10 @@ private fun FullScreenPlayer(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(start = 78.dp, top = 2.dp),
-                            enter = fadeIn(tween(260)) + slideInHorizontally(tween(320)) { -it / 5 },
-                            exit = fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 5 }
+                            enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                                slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 6 },
+                            exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { -it / 6 }
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
