@@ -16,7 +16,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * PCM effects chain: five-band parametric EQ, bass boost and preamp.
+ * PCM effects chain: nine-band parametric EQ, bass boost and preamp.
  * Settings are replaced atomically and picked up by the audio thread.
  */
 class AudioEffectsProcessor : BaseAudioProcessor() {
