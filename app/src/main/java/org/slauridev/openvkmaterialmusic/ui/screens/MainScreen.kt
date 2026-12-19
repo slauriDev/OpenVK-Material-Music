@@ -919,7 +919,15 @@ fun MainScreen(
                     }
                 }
             
-                if (showFullPlayer) {
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedVisibility(
+                    visible = showFullPlayer && mediaController != null,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.slowSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
+                ) {
                     mediaController?.let { controller ->
                         FullScreenPlayer(
                             controller = controller,
@@ -6852,6 +6860,10 @@ private fun FullScreenPlayer(
         cap = StrokeCap.Round
     )
 
+    val motionScheme = MaterialTheme.motionScheme
+    val spatialFast = motionScheme.fastSpatialSpec<Float>()
+    val effectsFast = motionScheme.fastEffectsSpec<Float>()
+
     val previousInteraction = remember { MutableInteractionSource() }
     val playInteraction = remember { MutableInteractionSource() }
     val nextInteraction = remember { MutableInteractionSource() }
@@ -6860,17 +6872,30 @@ private fun FullScreenPlayer(
     val playPressed by playInteraction.collectIsPressedAsState()
     val nextPressed by nextInteraction.collectIsPressedAsState()
 
-    val previousMorph by animateFloatAsState(targetValue = if (previousPressed) 1f else 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "previous_button_morph")
-    val playMorph by animateFloatAsState(targetValue = if (playPressed) 1f else 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "play_button_morph")
-    val nextMorph by animateFloatAsState(targetValue = if (nextPressed) 1f else 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "next_button_morph")
+    val previousMorph by animateFloatAsState(targetValue = if (previousPressed) 1f else 0f, animationSpec = spatialFast, label = "previous_button_morph")
+    val playMorph by animateFloatAsState(targetValue = if (playPressed) 1f else 0f, animationSpec = spatialFast, label = "play_button_morph")
+    val nextMorph by animateFloatAsState(targetValue = if (nextPressed) 1f else 0f, animationSpec = spatialFast, label = "next_button_morph")
+    val playingMorph by animateFloatAsState(targetValue = if (isPlaying) 1f else 0f, animationSpec = motionScheme.defaultSpatialSpec(), label = "play_state_morph")
+
     val neighborMorph = maxOf(previousMorph, nextMorph)
-    val previousWidth = 56.dp + 8.dp * previousMorph - 8.dp * playMorph
-    val playWidth = 92.dp + 18.dp * playMorph - 8.dp * neighborMorph
-    val nextWidth = 56.dp + 8.dp * nextMorph - 8.dp * playMorph
-    val previousCorner = 28.dp - 8.dp * maxOf(previousMorph, playMorph)
-    val nextCorner = 28.dp - 8.dp * maxOf(nextMorph, playMorph)
-    val playCorner = 28.dp - 4.dp * playMorph
-    val playHeight = 88.dp + 16.dp * playMorph
+    val previousScale = (1f + 0.12f * previousMorph - 0.08f * playMorph).coerceIn(0.85f, 1.2f)
+    val playScale = (1f + 0.10f * playMorph - 0.06f * neighborMorph).coerceIn(0.88f, 1.18f)
+    val nextScale = (1f + 0.12f * nextMorph - 0.08f * playMorph).coerceIn(0.85f, 1.2f)
+
+    val previousCorner = (28.dp - 10.dp * maxOf(previousMorph, playMorph)).coerceAtLeast(12.dp)
+    val nextCorner = (28.dp - 10.dp * maxOf(nextMorph, playMorph)).coerceAtLeast(12.dp)
+    val playCorner = (44.dp - 18.dp * playingMorph - 6.dp * playMorph).coerceAtLeast(18.dp)
+
+    val playContainerColor by animateColorAsState(
+        targetValue = if (isPlaying) colors.primary else colors.primaryContainer,
+        animationSpec = effectsFast,
+        label = "play_container_color"
+    )
+    val playContentColor by animateColorAsState(
+        targetValue = if (isPlaying) colors.onPrimary else colors.onPrimaryContainer,
+        animationSpec = effectsFast,
+        label = "play_content_color"
+    )
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -7364,7 +7389,11 @@ private fun FullScreenPlayer(
                                     onClick = { controller.seekToPreviousMediaItem() },
                                     interactionSource = previousInteraction,
                                     modifier = Modifier.align(Alignment.CenterStart)
-                                        .width(previousWidth).height(56.dp),
+                                        .size(width = 64.dp, height = 56.dp)
+                                        .graphicsLayer {
+                                            scaleX = previousScale
+                                            scaleY = previousScale
+                                        },
                                     shape = RoundedCornerShape(previousCorner),
                                     color = colors.secondaryContainer,
                                     contentColor = colors.primary
@@ -7377,7 +7406,11 @@ private fun FullScreenPlayer(
                                     onClick = { controller.seekToNextMediaItem() },
                                     interactionSource = nextInteraction,
                                     modifier = Modifier.align(Alignment.CenterEnd)
-                                        .width(nextWidth).height(56.dp),
+                                        .size(width = 64.dp, height = 56.dp)
+                                        .graphicsLayer {
+                                            scaleX = nextScale
+                                            scaleY = nextScale
+                                        },
                                     shape = RoundedCornerShape(nextCorner),
                                     color = colors.secondaryContainer,
                                     contentColor = colors.primary
@@ -7390,17 +7423,32 @@ private fun FullScreenPlayer(
                                     onClick = { if (controller.isPlaying) controller.pause() else controller.play() },
                                     interactionSource = playInteraction,
                                     modifier = Modifier.align(Alignment.Center)
-                                        .width(playWidth).height(playHeight),
+                                        .size(width = 96.dp, height = 88.dp)
+                                        .graphicsLayer {
+                                            scaleX = playScale
+                                            scaleY = playScale
+                                        },
                                     shape = RoundedCornerShape(playCorner),
-                                    color = colors.primary,
-                                    contentColor = colors.onPrimary
+                                    color = playContainerColor,
+                                    contentColor = playContentColor
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                            contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
-                                            modifier = Modifier.size(if (isPlaying) 44.dp else 54.dp)
-                                        )
+                                        AnimatedContent(
+                                            targetState = isPlaying,
+                                            transitionSpec = {
+                                                (scaleIn(motionScheme.fastSpatialSpec()) + fadeIn(motionScheme.fastEffectsSpec()))
+                                                    .togetherWith(
+                                                        scaleOut(motionScheme.fastSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec())
+                                                    )
+                                            },
+                                            label = "play_pause_icon"
+                                        ) { playing ->
+                                            Icon(
+                                                imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                                contentDescription = if (playing) "Пауза" else "Воспроизвести",
+                                                modifier = Modifier.size(48.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -7450,17 +7498,17 @@ private fun FullScreenPlayer(
             // Floating controls remain anchored to the bottom edge.
             val effectsCorner by animateDpAsState(
                 targetValue = if (showEffectsSheet) 50.dp else 26.dp,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = motionScheme.fastSpatialSpec(),
                 label = "effects_button_corner"
             )
             val lyricsCorner by animateDpAsState(
                 targetValue = if (showLyricsSheet) 50.dp else 8.dp,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = motionScheme.fastSpatialSpec(),
                 label = "lyrics_button_corner"
             )
             val queueButtonCorner by animateDpAsState(
                 targetValue = if (showQueueSheet) 50.dp else 26.dp,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = motionScheme.fastSpatialSpec(),
                 label = "queue_button_corner"
             )
             Row(
