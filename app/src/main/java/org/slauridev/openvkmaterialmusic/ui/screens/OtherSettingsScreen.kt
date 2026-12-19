@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun OtherSettingsScreen(
     onBack: () -> Unit,
-    onLanguageClick: () -> Unit
+    onLanguageClick: () -> Unit,
+    onMemoryClick: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -67,7 +68,8 @@ fun OtherSettingsScreen(
                 SettingsPlaceholderItem(
                     title = "Память",
                     description = "Управление файлами и занимаемым местом",
-                    icon = { Icon(Icons.Default.Storage, contentDescription = null) }
+                    icon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                    onClick = onMemoryClick
                 )
             }
 
