@@ -118,6 +118,7 @@ object AppBackupManager {
         AppearanceSettingsManager.update(appContext, appearance)
         PlayerSettingsManager.save(appContext, player)
         AudioEffectsSettingsManager.save(appContext, audioEffects)
+        org.slauridev.openvkmaterialmusic.player.AudioEffectsRuntime.apply(audioEffects)
         OfflineModeManager.setEnabled(appContext, offlineMode)
         importedEvents
     }
