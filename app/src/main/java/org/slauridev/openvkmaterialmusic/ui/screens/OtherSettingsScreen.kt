@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
+import android.app.Activity
+import android.content.Intent
 import kotlinx.coroutines.launch
 import org.slauridev.openvkmaterialmusic.data.AppBackupManager
 
@@ -53,6 +55,7 @@ fun OtherSettingsScreen(
     val scope = rememberCoroutineScope()
     var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var isImporting by remember { mutableStateOf(false) }
+    var showRestartDialog by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -78,6 +81,41 @@ fun OtherSettingsScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         pendingImportUri = uri
+    }
+
+    if (showRestartDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestartDialog = false },
+            title = { Text("Перезапустить приложение?") },
+            text = { Text("Приложение будет закрыто и запущено заново.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRestartDialog = false
+                        val launchIntent = context.packageManager
+                            .getLaunchIntentForPackage(context.packageName)
+                            ?.apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            }
+                        if (launchIntent != null) {
+                            context.startActivity(launchIntent)
+                            (context as? Activity)?.finish()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Не удалось перезапустить приложение",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                ) { Text("Перезапустить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestartDialog = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 
     if (pendingImportUri != null) {
@@ -192,7 +230,8 @@ fun OtherSettingsScreen(
                 SettingsPlaceholderItem(
                     title = "Перезапустить приложение",
                     description = "Повторный запуск приложения",
-                    icon = { Icon(Icons.Default.Refresh, contentDescription = null) }
+                    icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                    onClick = { showRestartDialog = true }
                 )
             }
         }
