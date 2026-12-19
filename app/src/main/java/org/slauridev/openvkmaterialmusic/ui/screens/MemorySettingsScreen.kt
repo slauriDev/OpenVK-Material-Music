@@ -1,12 +1,13 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -27,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,44 +44,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.slauridev.openvkmaterialmusic.data.DownloadManager
 import org.slauridev.openvkmaterialmusic.data.MemoryCategory
 import org.slauridev.openvkmaterialmusic.data.MemorySnapshot
 import org.slauridev.openvkmaterialmusic.data.MemoryStorageScanner
 import java.text.DecimalFormat
 
+private val deletableMemoryCategories = setOf("audio", "lyrics", "covers", "cache")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MemorySettingsScreen(
-    onBack: () -> Unit
-) {
+fun MemorySettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val downloadManager = remember(context) { DownloadManager.get(context) }
     var snapshot by remember { mutableStateOf<MemorySnapshot?>(null) }
     var isScanning by remember { mutableStateOf(false) }
+    var isDeleting by remember { mutableStateOf(false) }
+    var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     fun scanStorage() {
-        if (isScanning) return
+        if (isScanning || isDeleting) return
         scope.launch {
             isScanning = true
-            snapshot = withContext(Dispatchers.IO) {
-                MemoryStorageScanner.scan(context)
-            }
+            snapshot = withContext(Dispatchers.IO) { MemoryStorageScanner.scan(context) }
+            selectedPaths = emptySet()
             isScanning = false
         }
     }
 
-    LaunchedEffect(Unit) {
-        scanStorage()
-    }
+    LaunchedEffect(Unit) { scanStorage() }
 
     val chartBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val chartColors = listOf(
@@ -86,6 +94,10 @@ fun MemorySettingsScreen(
         MaterialTheme.colorScheme.primaryContainer,
         MaterialTheme.colorScheme.secondaryContainer
     )
+    val currentSnapshot = snapshot
+    val allFiles = currentSnapshot?.categories.orEmpty().flatMap { it.files }
+    val selectedFiles = allFiles.filter { it.filePath in selectedPaths && !it.protected }
+    val selectedBytes = selectedFiles.sumOf { it.sizeBytes }
 
     Scaffold(
         topBar = {
@@ -93,42 +105,45 @@ fun MemorySettingsScreen(
                 title = { Text("Память") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = ::scanStorage,
-                        enabled = !isScanning
-                    ) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = "Обновить"
-                        )
+                    IconButton(onClick = ::scanStorage, enabled = !isScanning && !isDeleting) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Обновить")
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (selectedFiles.isNotEmpty()) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 4.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Выбрано: ${selectedFiles.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(formatMemorySize(selectedBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Button(onClick = { showDeleteConfirmation = true }, enabled = !isDeleting) {
+                            Icon(Icons.Default.Delete, contentDescription = null)
+                            Text("Удалить", modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val currentSnapshot = snapshot
             if (currentSnapshot == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 56.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 56.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             } else {
@@ -142,11 +157,8 @@ fun MemorySettingsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.size(196.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                        Box(Modifier.size(196.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize().padding(12.dp)) {
                                 val strokeWidth = 22.dp.toPx()
                                 drawArc(
                                     color = chartBackgroundColor,
@@ -155,22 +167,17 @@ fun MemorySettingsScreen(
                                     useCenter = false,
                                     style = Stroke(strokeWidth, cap = StrokeCap.Round)
                                 )
-
                                 if (currentSnapshot.totalBytes > 0L) {
                                     var startAngle = -90f
                                     currentSnapshot.categories.forEachIndexed { index, category ->
-                                        val sweep = category.sizeBytes.toFloat() /
-                                            currentSnapshot.totalBytes.toFloat() * 360f
+                                        val sweep = category.sizeBytes.toFloat() / currentSnapshot.totalBytes.toFloat() * 360f
                                         if (sweep > 0f) {
                                             drawArc(
                                                 color = chartColors[index % chartColors.size],
                                                 startAngle = startAngle,
                                                 sweepAngle = sweep,
                                                 useCenter = false,
-                                                style = Stroke(
-                                                    width = strokeWidth,
-                                                    cap = StrokeCap.Butt
-                                                )
+                                                style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                                             )
                                             startAngle += sweep
                                         }
@@ -178,104 +185,77 @@ fun MemorySettingsScreen(
                                 }
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    formatMemorySize(currentSnapshot.totalBytes),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    "занято приложением",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text(formatMemorySize(currentSnapshot.totalBytes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                Text("занято приложением", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-
                         if (isScanning) {
-                            Text(
-                                "Обновление данных…",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("Обновление данных…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Категории",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text("Категории", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     currentSnapshot.categories.forEachIndexed { index, category ->
+                        val canDelete = category.id in deletableMemoryCategories && category.files.isNotEmpty()
+                        val isSelected = canDelete && category.files.all { it.filePath in selectedPaths }
                         MemoryCategoryRow(
                             category = category,
                             color = chartColors[index % chartColors.size],
-                            totalBytes = currentSnapshot.totalBytes
-                        )
-                    }
-                    if (currentSnapshot.categories.isEmpty()) {
-                        Text(
-                            "Данные приложения пока не занимают заметного места.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            totalBytes = currentSnapshot.totalBytes,
+                            selected = isSelected,
+                            canSelect = canDelete,
+                            onToggle = {
+                                val paths = category.files.map { it.filePath }.toSet()
+                                selectedPaths = if (isSelected) selectedPaths - paths else selectedPaths + paths
+                            }
                         )
                     }
                 }
 
-                val largestFiles = currentSnapshot.categories
-                    .flatMap { it.files }
-                    .sortedByDescending { it.sizeBytes }
-                    .take(30)
+                val sortedFiles = currentSnapshot.categories.flatMap { category ->
+                    category.files.map { it to (category.id in deletableMemoryCategories) }
+                }.sortedByDescending { it.first.sizeBytes }
 
-                if (largestFiles.isNotEmpty()) {
+                if (sortedFiles.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            "Крупнейшие файлы",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        largestFiles.forEach { file ->
+                        Text("Файлы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        sortedFiles.forEach { (file, canDelete) ->
+                            val checked = file.filePath in selectedPaths && canDelete
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(
-                                        horizontal = 14.dp,
-                                        vertical = 11.dp
-                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                        .clickable(enabled = canDelete && !file.protected && !isDeleting) {
+                                            selectedPaths = if (checked) selectedPaths - file.filePath else selectedPaths + file.filePath
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            file.name,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            file.category,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(file.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                        Text(file.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            formatMemorySize(file.sizeBytes),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        Text(formatMemorySize(file.sizeBytes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                         if (file.protected) {
-                                            Text(
-                                                "Защищено",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
+                                            Text("Защищено", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        } else if (!canDelete) {
+                                            Text("Только просмотр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
+                                    }
+                                    if (canDelete && !file.protected) {
+                                        Checkbox(
+                                            checked = checked,
+                                            onCheckedChange = { selected ->
+                                                selectedPaths = if (selected) selectedPaths + file.filePath else selectedPaths - file.filePath
+                                            },
+                                            enabled = !isDeleting
+                                        )
                                     }
                                 }
                             }
@@ -284,12 +264,45 @@ fun MemorySettingsScreen(
                 }
 
                 Text(
-                    "Статистика прослушиваний учитывается в общем объёме, но не может быть удалена через этот экран.",
+                    "Статистика прослушиваний учитывается в общем объёме, но полностью исключена из выбора и удаления. Системные данные и метаданные загрузок доступны только для просмотра.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) showDeleteConfirmation = false },
+            title = { Text("Удалить выбранные файлы?") },
+            text = {
+                Text(
+                    "Будет удалено файлов: ${selectedFiles.size}\n" +
+                        "Освободится примерно: ${formatMemorySize(selectedBytes)}\n\n" +
+                        "Это действие нельзя отменить."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeleting,
+                    onClick = {
+                        showDeleteConfirmation = false
+                        scope.launch {
+                            isDeleting = true
+                            val deletedCount = downloadManager.deleteMemoryFiles(selectedFiles)
+                            selectedPaths = emptySet()
+                            snapshot = withContext(Dispatchers.IO) { MemoryStorageScanner.scan(context) }
+                            isDeleting = false
+                            Toast.makeText(context, "Удалено файлов: $deletedCount", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) { Text("Удалить") }
+            },
+            dismissButton = {
+                TextButton(enabled = !isDeleting, onClick = { showDeleteConfirmation = false }) { Text("Отмена") }
+            }
+        )
     }
 }
 
@@ -297,64 +310,43 @@ fun MemorySettingsScreen(
 private fun MemoryCategoryRow(
     category: MemoryCategory,
     color: Color,
-    totalBytes: Long
+    totalBytes: Long,
+    selected: Boolean,
+    canSelect: Boolean,
+    onToggle: () -> Unit
 ) {
-    val fraction = if (totalBytes > 0L) {
-        category.sizeBytes.toFloat() / totalBytes.toFloat()
-    } else {
-        0f
-    }
-
+    val fraction = if (totalBytes > 0L) category.sizeBytes.toFloat() / totalBytes.toFloat() else 0f
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.then(if (canSelect) Modifier.clickable(onClick = onToggle) else Modifier)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                )
-                Text(
-                    category.title,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    formatMemorySize(category.sizeBytes),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+                Text(category.title, modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(formatMemorySize(category.sizeBytes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                if (canSelect) {
+                    Checkbox(checked = selected, onCheckedChange = { onToggle() })
+                } else if (category.protected) {
+                    Text("Защищено", modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
             }
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(color)
+                    modifier = Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp)
+                        .clip(CircleShape).background(color)
                 )
             }
-            if (category.protected) {
-                Text(
-                    "Защищённая категория",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            if (!canSelect && !category.protected) {
+                Text("Только просмотр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
