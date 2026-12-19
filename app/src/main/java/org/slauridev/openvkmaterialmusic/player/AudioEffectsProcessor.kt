@@ -1,6 +1,8 @@
 package org.slauridev.openvkmaterialmusic.player
 
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import org.slauridev.openvkmaterialmusic.data.AudioEffectsSettings
@@ -158,11 +160,16 @@ object AudioEffectsRuntime {
     @Volatile
     private var activeProcessor: AudioEffectsProcessor? = null
 
-    internal fun attach(processor: AudioEffectsProcessor?) {
+    @Volatile
+    private var activePlayer: Player? = null
+
+    internal fun attach(processor: AudioEffectsProcessor?, player: Player?) {
         activeProcessor = processor
+        activePlayer = player
     }
 
-    fun apply(settings: org.slauridev.openvkmaterialmusic.data.AudioEffectsSettings) {
+    fun apply(settings: AudioEffectsSettings) {
         activeProcessor?.setSettings(settings)
+        activePlayer?.setPlaybackParameters(PlaybackParameters(settings.playbackSpeed))
     }
 }
