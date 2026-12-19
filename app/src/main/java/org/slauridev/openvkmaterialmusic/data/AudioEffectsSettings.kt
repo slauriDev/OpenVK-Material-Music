@@ -15,28 +15,28 @@ data class AudioEffectsSettings(
     val bassLevel: Int = 0,
     val equalizerEnabled: Boolean = false,
     val equalizerPreset: String = "flat",
-    val equalizerBandsDb: List<Float> = List(5) { 0f },
+    val equalizerBandsDb: List<Float> = List(9) { 0f },
     val preampDb: Float = 0f,
     val playbackSpeed: Float = 1f
 ) {
     companion object {
-        val bandFrequenciesHz = listOf(60, 230, 910, 3600, 14000)
+        val bandFrequenciesHz = listOf(60, 120, 250, 500, 1000, 2000, 4000, 8000, 16000)
 
         val presets = linkedMapOf(
-            "flat" to ("Обычный" to listOf(0f, 0f, 0f, 0f, 0f)),
-            "rock" to ("Рок" to listOf(4f, 2f, -1f, 2f, 4f)),
-            "pop" to ("Поп" to listOf(-1f, 2f, 4f, 2f, -1f)),
-            "classical" to ("Классика" to listOf(3f, 2f, 0f, 2f, 3f)),
-            "electronic" to ("Электроника" to listOf(4f, 1f, 0f, 2f, 4f)),
-            "vocal" to ("Вокал" to listOf(-2f, 1f, 4f, 3f, 0f)),
-            "jazz" to ("Джаз" to listOf(3f, 1f, -1f, 2f, 3f))
+            "flat" to ("Обычный" to listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
+            "rock" to ("Рок" to listOf(4f, 3f, 1f, -1f, -1f, 1f, 3f, 4f, 4f)),
+            "pop" to ("Поп" to listOf(-1f, 0f, 2f, 3f, 4f, 3f, 1f, 0f, -1f)),
+            "classical" to ("Классика" to listOf(3f, 2f, 1f, 0f, 0f, 1f, 2f, 3f, 3f)),
+            "electronic" to ("Электроника" to listOf(4f, 3f, 0f, -1f, 0f, 2f, 3f, 4f, 4f)),
+            "vocal" to ("Вокал" to listOf(-2f, -1f, 0f, 2f, 4f, 3f, 1f, 0f, -1f)),
+            "jazz" to ("Джаз" to listOf(3f, 2f, 0f, -1f, -1f, 0f, 2f, 3f, 3f))
         )
     }
 
     fun normalized(): AudioEffectsSettings = copy(
         bassLevel = bassLevel.coerceIn(0, 3),
-        equalizerBandsDb = equalizerBandsDb.take(5).map { it.coerceIn(-12f, 12f) }
-            .let { values -> values + List(5 - values.size) { 0f } },
+        equalizerBandsDb = equalizerBandsDb.take(9).map { it.coerceIn(-12f, 12f) }
+            .let { values -> values + List(9 - values.size) { 0f } },
         preampDb = preampDb.coerceIn(-12f, 12f),
         playbackSpeed = when (playbackSpeed) {
             0.8f -> 0.8f
@@ -60,7 +60,7 @@ object AudioEffectsSettingsManager {
         val bands = preferences[equalizerBandsKey]
             ?.split(",")
             ?.mapNotNull { it.toFloatOrNull() }
-            ?: List(5) { 0f }
+            ?: List(9) { 0f }
 
         return AudioEffectsSettings(
             bassLevel = preferences[bassLevelKey] ?: 0,
