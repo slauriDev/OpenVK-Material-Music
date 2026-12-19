@@ -734,7 +734,7 @@ fun MainScreen(
         Scaffold(
         containerColor = colors.background,
         topBar = {
-            MainTopBar(
+            if (!showFullPlayer) MainTopBar(
                 title = currentTab.title,
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
@@ -758,90 +758,94 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            Box(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    MiniPlayer(
-                        controller = mediaController,
-                        settings = playerSettings,
-                        onOpenFullPlayer = {
-                            showFullPlayer = true
-                        }
-                    )
-            
-                    ShortNavigationBar(
-                        containerColor = Color.Transparent,
-                        contentColor = colors.onSurface,
-                        arrangement = ShortNavigationBarArrangement.EqualWeight
-                    ) {
-                        MainTab.entries.forEachIndexed { index, tab ->
-                            ShortNavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = {
-                                    selectedTab = index
-                                    scrollOffset = 0f
-                                },
-                                modifier = if (tab == MainTab.PROFILE) {
-                                    Modifier.pointerInput(Unit) {
-                                        awaitEachGesture {
-                                            val down = awaitFirstDown(requireUnconsumed = false)
-                                            val longPress = awaitLongPressOrCancellation(down.id)
-                                            if (longPress != null) {
-                                                longPress.consume()
-                                                showAccountSwitcherMenu = true
-                                                do {
-                                                    val event = awaitPointerEvent()
-                                                    event.changes.forEach { it.consume() }
-                                                } while (event.changes.any { it.pressed })
+            if (!showFullPlayer) {
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        MiniPlayer(
+                            controller = mediaController,
+                            settings = playerSettings,
+                            onOpenFullPlayer = {
+                                showFullPlayer = true
+                            }
+                        )
+                
+                        ShortNavigationBar(
+                            containerColor = Color.Transparent,
+                            contentColor = colors.onSurface,
+                            arrangement = ShortNavigationBarArrangement.EqualWeight
+                        ) {
+                            MainTab.entries.forEachIndexed { index, tab ->
+                                ShortNavigationBarItem(
+                                    selected = selectedTab == index,
+                                    onClick = {
+                                        selectedTab = index
+                                        scrollOffset = 0f
+                                    },
+                                    modifier = if (tab == MainTab.PROFILE) {
+                                        Modifier.pointerInput(Unit) {
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = false)
+                                                val longPress = awaitLongPressOrCancellation(down.id)
+                                                if (longPress != null) {
+                                                    longPress.consume()
+                                                    showAccountSwitcherMenu = true
+                                                    do {
+                                                        val event = awaitPointerEvent()
+                                                        event.changes.forEach { it.consume() }
+                                                    } while (event.changes.any { it.pressed })
+                                                }
                                             }
                                         }
-                                    }
-                                } else Modifier,
-                                icon = {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = null
-                                        )
-                                        if (tab == MainTab.PROFILE) {
-                                            AccountQuickSwitcherMenu(
-                                                expanded = showAccountSwitcherMenu,
-                                                accounts = savedAccounts,
-                                                accountProfiles = accountProfiles,
-                                                activeAccountId = activeAccountId,
-                                                onDismiss = { showAccountSwitcherMenu = false },
-                                                onAddAccount = {
-                                                    showAccountSwitcherMenu = false
-                                                    onAddAccount()
-                                                },
-                                                onSwitchAccount = { accountId ->
-                                                    showAccountSwitcherMenu = false
-                                                    onSwitchAccount(accountId)
-                                                }
+                                    } else Modifier,
+                                    icon = {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = tab.icon,
+                                                contentDescription = null
                                             )
+                                            if (tab == MainTab.PROFILE) {
+                                                AccountQuickSwitcherMenu(
+                                                    expanded = showAccountSwitcherMenu,
+                                                    accounts = savedAccounts,
+                                                    accountProfiles = accountProfiles,
+                                                    activeAccountId = activeAccountId,
+                                                    onDismiss = { showAccountSwitcherMenu = false },
+                                                    onAddAccount = {
+                                                        showAccountSwitcherMenu = false
+                                                        onAddAccount()
+                                                    },
+                                                    onSwitchAccount = { accountId ->
+                                                        showAccountSwitcherMenu = false
+                                                        onSwitchAccount(accountId)
+                                                    }
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                                label = {
-                                    Text(tab.title)
-                                },
-                                iconPosition = NavigationItemIconPosition.Top,
-                                colors = ShortNavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.onSecondaryContainer,
-                                    selectedTextColorTopIconPosition = colors.onSecondaryContainer,
-                                    selectedTextColorStartIconPosition = colors.onSecondaryContainer,
-                                    selectedIndicatorColor = colors.secondaryContainer,
-                                    unselectedIconColor = colors.onSurfaceVariant,
-                                    unselectedTextColor = colors.onSurfaceVariant
+                                    },
+                                    label = {
+                                        Text(tab.title)
+                                    },
+                                    iconPosition = NavigationItemIconPosition.Top,
+                                    colors = ShortNavigationBarItemDefaults.colors(
+                                        selectedIconColor = colors.onSecondaryContainer,
+                                        selectedTextColorTopIconPosition = colors.onSecondaryContainer,
+                                        selectedTextColorStartIconPosition = colors.onSecondaryContainer,
+                                        selectedIndicatorColor = colors.secondaryContainer,
+                                        unselectedIconColor = colors.onSurfaceVariant,
+                                        unselectedTextColor = colors.onSurfaceVariant
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
-                }
+                            }
                         }
-                    }
-                ) { innerPadding ->
+    
+            }
+        },
+        ) { innerPadding ->
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -1289,55 +1293,54 @@ private fun MainTopBar(
                     )
                 }
             } else {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .drawWithContent {
-                            drawContent()
+                Box(
+                    modifier = Modifier.align(Alignment.Center),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
 
-                            val hatWidth = 22.dp.toPx()
-                            val hatHeight = 16.dp.toPx()
-                            val left = size.width - hatWidth * 0.78f
-                            val top = 0f
-
-                            val hatPath = Path().apply {
-                                moveTo(left, top + hatHeight * 0.78f)
-                                quadraticTo(
-                                    left + hatWidth * 0.48f,
-                                    top + hatHeight * 0.92f,
-                                    left + hatWidth * 0.86f,
-                                    top + hatHeight * 0.16f
-                                )
-                                quadraticTo(
-                                    left + hatWidth * 1.08f,
-                                    top + hatHeight * 0.48f,
-                                    left + hatWidth * 0.92f,
-                                    top + hatHeight * 0.82f
-                                )
-                                close()
-                            }
-
-                            drawPath(hatPath, Color(0xFFD32F2F))
-                            drawRoundRect(
-                                color = Color.White,
-                                topLeft = Offset(left, top + hatHeight * 0.72f),
-                                size = Size(hatWidth * 0.96f, hatHeight * 0.22f),
-                                cornerRadius = CornerRadius(hatHeight * 0.11f)
+                    Canvas(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-9).dp)
+                            .size(width = 22.dp, height = 17.dp)
+                    ) {
+                        val hatPath = Path().apply {
+                            moveTo(size.width * 0.08f, size.height * 0.88f)
+                            quadraticTo(
+                                size.width * 0.48f,
+                                size.height * 0.96f,
+                                size.width * 0.78f,
+                                size.height * 0.18f
                             )
-                            drawCircle(
-                                color = Color.White,
-                                radius = hatHeight * 0.14f,
-                                center = Offset(
-                                    left + hatWidth * 0.88f,
-                                    top + hatHeight * 0.15f
-                                )
+                            quadraticTo(
+                                size.width * 1.02f,
+                                size.height * 0.28f,
+                                size.width * 0.88f,
+                                size.height * 0.88f
                             )
+                            close()
                         }
-                )
+
+                        drawPath(hatPath, Color(0xFFD32F2F))
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(size.width * 0.04f, size.height * 0.76f),
+                            size = Size(size.width * 0.9f, size.height * 0.2f),
+                            cornerRadius = CornerRadius(size.height * 0.1f)
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = size.height * 0.13f,
+                            center = Offset(size.width * 0.8f, size.height * 0.13f)
+                        )
+                    }
+                }
             }
 
             Row(
