@@ -844,15 +844,15 @@ fun MainScreen(
                         AnimatedContent(
                             targetState = currentTab,
                             transitionSpec = {
-                                (fadeIn(motionScheme.fastEffectsSpec()) +
+                                (fadeIn(animationSpec = tween(100)) +
                                     scaleIn(
-                                        animationSpec = motionScheme.fastSpatialSpec(),
-                                        initialScale = 0.985f
+                                        animationSpec = tween(140),
+                                        initialScale = 0.99f
                                     )) togetherWith
-                                    (fadeOut(motionScheme.fastEffectsSpec()) +
+                                    (fadeOut(animationSpec = tween(80)) +
                                         scaleOut(
-                                            animationSpec = motionScheme.fastSpatialSpec(),
-                                            targetScale = 0.985f
+                                            animationSpec = tween(120),
+                                            targetScale = 0.99f
                                         ))
                             },
                             label = "main_tab_transition"
