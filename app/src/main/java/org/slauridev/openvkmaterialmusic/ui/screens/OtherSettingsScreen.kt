@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +63,6 @@ fun OtherSettingsScreen(
                     description = "Выбор языка приложения",
                     icon = { Icon(Icons.Default.Language, contentDescription = null) }
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsPlaceholderItem(
                     title = "Память",
                     description = "Управление файлами и занимаемым местом",
@@ -70,12 +70,25 @@ fun OtherSettingsScreen(
                 )
             }
 
-            SettingsGroup(title = "Импорт и экспорт") {
-                SettingsPlaceholderItem(
-                    title = "Резервные копии",
-                    description = "Импорт и экспорт данных приложения",
-                    icon = { Icon(Icons.Default.Archive, contentDescription = null) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Импорт и экспорт",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsActionButton(
+                        title = "Импорт",
+                        icon = { Icon(Icons.Default.Download, contentDescription = null) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsActionButton(
+                        title = "Экспорт",
+                        icon = { Icon(Icons.Default.Upload, contentDescription = null) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             SettingsGroup(title = "Прочее") {
@@ -101,12 +114,8 @@ private fun SettingsGroup(
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold
         )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer
-        ) {
-            Column { content() }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            content()
         }
     }
 }
@@ -117,24 +126,56 @@ private fun SettingsPlaceholderItem(
     description: String,
     icon: @Composable () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = false) {}
-            .padding(horizontal = 16.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        icon()
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = false) {}
+                .padding(horizontal = 16.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            icon()
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionButton(
+    title: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clickable(enabled = false) {},
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            icon()
             Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title,
+                modifier = Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }
