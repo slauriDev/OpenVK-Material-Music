@@ -7,6 +7,7 @@ data class MemoryFileItem(
     val name: String,
     val category: String,
     val sizeBytes: Long,
+    val filePath: String,
     val protected: Boolean = false
 )
 
@@ -53,7 +54,8 @@ object MemoryStorageScanner {
                         result += MemoryFileItem(
                             name = file.name,
                             category = "",
-                            sizeBytes = size
+                            sizeBytes = size,
+                            filePath = file.absolutePath
                         )
                     }
                 } else if (file.isDirectory) {
