@@ -2,6 +2,8 @@ package org.slauridev.openvkmaterialmusic.player
 
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
+import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -170,6 +172,16 @@ object AudioEffectsRuntime {
 
     fun apply(settings: AudioEffectsSettings) {
         activeProcessor?.setSettings(settings)
-        activePlayer?.setPlaybackParameters(PlaybackParameters(settings.playbackSpeed))
+        val player = activePlayer ?: return
+        val applySpeed = {
+            if (activePlayer === player) {
+                player.setPlaybackParameters(PlaybackParameters(settings.playbackSpeed))
+            }
+        }
+        if (Looper.myLooper() == player.applicationLooper) {
+            applySpeed()
+        } else {
+            Handler(player.applicationLooper).post(applySpeed)
+        }
     }
 }
