@@ -619,7 +619,7 @@ fun LoginScreen(
                         if (twoFactorCode.isNotBlank()) {
                             authenticate(twoFactorCode)
                         } else {
-                            twoFactorError = stringResource(R.string.login_enter_confirmation_code)
+                            twoFactorError = context.getString(R.string.login_enter_confirmation_code)
                         }
                     },
                     enabled = !isLoading && twoFactorCode.isNotBlank(),
