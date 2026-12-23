@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,7 +125,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                 },
                 actions = {
                     IconButton(onClick = ::scanStorage, enabled = !isScanning && !isDeleting) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_refresh))
                     }
                 }
             )
@@ -141,7 +144,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                         }
                         Button(onClick = { showDeleteConfirmation = true }, enabled = !isDeleting) {
                             Icon(Icons.Default.Delete, contentDescription = null)
-                            Text("Удалить", modifier = Modifier.padding(start = 8.dp))
+                            Text(stringResource(R.string.action_delete), modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                 }
@@ -209,7 +212,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "занято приложением",
+                                        stringResource(R.string.memory_used_by_app),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -217,7 +220,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                             }
                             if (isScanning) {
                                 Text(
-                                    "Обновление данных…",
+                                    stringResource(R.string.memory_refreshing),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -229,7 +232,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                 item(key = "categories") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "Категории",
+                            stringResource(R.string.memory_categories),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -260,7 +263,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                 if (sortedFiles.isNotEmpty()) {
                     item(key = "files_header") {
                         Text(
-                            "Файлы",
+                            stringResource(R.string.memory_files),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -314,13 +317,13 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                     )
                                     if (file.protected) {
                                         Text(
-                                            "Защищено",
+                                            stringResource(R.string.memory_protected),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     } else if (!canDelete) {
                                         Text(
-                                            "Только просмотр",
+                                            stringResource(R.string.memory_read_only),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -346,7 +349,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
 
                 item(key = "disclaimer") {
                     Text(
-                        "Статистика прослушиваний учитывается в общем объёме, но полностью исключена из выбора и удаления. Системные данные и метаданные загрузок доступны только для просмотра.",
+                        stringResource(R.string.memory_info),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -358,12 +361,12 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { if (!isDeleting) showDeleteConfirmation = false },
-            title = { Text("Удалить выбранные файлы?") },
+            title = { Text(stringResource(R.string.memory_delete_confirm_title)) },
             text = {
                 Text(
                     "Будет удалено файлов: ${selectedFiles.size}\n" +
                         "Освободится примерно: ${formatMemorySize(selectedBytes)}\n\n" +
-                        "Это действие нельзя отменить."
+                        stringResource(R.string.action_irreversible_warning)
                 )
             },
             confirmButton = {
@@ -391,17 +394,17 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    "Не удалось завершить удаление",
+                                    stringResource(R.string.memory_delete_failed),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                             isDeleting = false
                         }
                     }
-                ) { Text("Удалить") }
+                ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(enabled = !isDeleting, onClick = { showDeleteConfirmation = false }) { Text("Отмена") }
+                TextButton(enabled = !isDeleting, onClick = { showDeleteConfirmation = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -434,7 +437,7 @@ private fun MemoryCategoryRow(
                 if (canSelect) {
                     Checkbox(checked = selected, onCheckedChange = { onToggle() })
                 } else if (category.protected) {
-                    Text("Защищено", modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.memory_protected), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
             Box(
@@ -447,7 +450,7 @@ private fun MemoryCategoryRow(
                 )
             }
             if (!canSelect && !category.protected) {
-                Text("Только просмотр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.memory_read_only), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -455,7 +458,7 @@ private fun MemoryCategoryRow(
 
 private fun formatMemorySize(bytes: Long): String {
     if (bytes < 1024L) return "$bytes Б"
-    val units = listOf("КБ", "МБ", "ГБ", "ТБ")
+    val units = listOf(stringResource(R.string.unit_kb), stringResource(R.string.unit_mb), stringResource(R.string.unit_gb), stringResource(R.string.unit_tb))
     var value = bytes.toDouble()
     var unitIndex = -1
     do {
