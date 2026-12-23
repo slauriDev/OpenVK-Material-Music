@@ -192,7 +192,7 @@ fun LoginScreen(
         if (isLoading) return
 
         if (email.isBlank() || password.isBlank()) {
-            statusMessage = stringResource(R.string.login_enter_credentials)
+            statusMessage = context.getString(R.string.login_enter_credentials)
             statusIsError = true
             return
         }
@@ -230,18 +230,18 @@ fun LoginScreen(
                         if (apiError?.requiresTwoFactor == true) {
                             showTwoFactorDialog = true
                             twoFactorError = apiError.message
-                                ?: stringResource(R.string.login_enter_confirmation_code)
+                                ?: context.getString(R.string.login_enter_confirmation_code)
                         } else {
                             showTwoFactorDialog = false
                             statusMessage = error.message
-                                ?: stringResource(R.string.login_failed)
+                                ?: context.getString(R.string.login_failed)
                             statusIsError = true
                         }
                     }
                 )
             } catch (error: Exception) {
                 statusMessage = error.message
-                    ?: stringResource(R.string.login_unknown_error)
+                    ?: context.getString(R.string.login_unknown_error)
                 statusIsError = true
             } finally {
                 isLoading = false
@@ -672,9 +672,9 @@ fun LoginScreen(
                     onClick = {
                         showTokenDialog = false
                         statusMessage = if (token.isBlank()) {
-                            stringResource(R.string.login_token_prompt)
+                            context.getString(R.string.login_token_prompt)
                         } else {
-                            stringResource(R.string.login_token_unavailable)
+                            context.getString(R.string.login_token_unavailable)
                         }
                         statusIsError = token.isBlank()
                     },
