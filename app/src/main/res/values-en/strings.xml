@@ -22,6 +22,7 @@
     <string name="language_russian">Russian</string>
     <string name="language_russian_english">Russian</string>
     <string name="language_english">English</string>
+    <string name="language_translator">@slauriDev</string>
     <string name="settings_title">Settings</string>
 
     <string name="appearance_title">Appearance</string>
