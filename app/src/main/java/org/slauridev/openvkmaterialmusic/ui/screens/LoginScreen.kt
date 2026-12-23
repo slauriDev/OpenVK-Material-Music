@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -54,6 +56,7 @@ import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -189,7 +192,7 @@ fun LoginScreen(
         if (isLoading) return
 
         if (email.isBlank() || password.isBlank()) {
-            statusMessage = "Введите логин и пароль"
+            statusMessage = stringResource(R.string.login_enter_credentials)
             statusIsError = true
             return
         }
@@ -227,18 +230,18 @@ fun LoginScreen(
                         if (apiError?.requiresTwoFactor == true) {
                             showTwoFactorDialog = true
                             twoFactorError = apiError.message
-                                ?: "Введите код подтверждения"
+                                ?: stringResource(R.string.login_enter_confirmation_code)
                         } else {
                             showTwoFactorDialog = false
                             statusMessage = error.message
-                                ?: "Не удалось выполнить авторизацию"
+                                ?: stringResource(R.string.login_failed)
                             statusIsError = true
                         }
                     }
                 )
             } catch (error: Exception) {
                 statusMessage = error.message
-                    ?: "Неизвестная ошибка авторизации"
+                    ?: stringResource(R.string.login_unknown_error)
                 statusIsError = true
             } finally {
                 isLoading = false
@@ -284,7 +287,7 @@ fun LoginScreen(
                                 onClick = onCancel,
                                 enabled = !isLoading
                             ) {
-                                Text("← Назад")
+                                Text(stringResource(R.string.action_back_arrow))
                             }
                         }
                     
@@ -292,9 +295,9 @@ fun LoginScreen(
                     }
                     Text(
                         text = if (isAddingAccount) {
-                            "Добавление аккаунта"
+                            stringResource(R.string.login_add_account)
                         } else {
-                            "Добро пожаловать!"
+                            stringResource(R.string.login_welcome)
                         },
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -306,9 +309,9 @@ fun LoginScreen(
 
                     Text(
                         text = if (isAddingAccount) {
-                            "Войдите в другой аккаунт OpenVK"
+                            stringResource(R.string.login_other_account)
                         } else {
-                            "Войдите в свой аккаунт OpenVK\nили создайте новый"
+                            stringResource(R.string.login_welcome_description)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -329,7 +332,7 @@ fun LoginScreen(
                                 .fillMaxWidth()
                                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                             readOnly = true,
-                            label = { Text("Инстанс") },
+                            label = { Text(stringResource(R.string.login_instance)) },
                             lineLimits = TextFieldLineLimits.SingleLine,
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = showInstanceMenu)
@@ -360,7 +363,7 @@ fun LoginScreen(
                             HorizontalDivider()
 
                             DropdownMenuItem(
-                                text = { Text("Свой инстанс…") },
+                                text = { Text(stringResource(R.string.login_custom_instance)) },
                                 onClick = {
                                     showInstanceMenu = false
                                     showCustomInstanceDialog = true
@@ -374,7 +377,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         state = emailFieldState,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Email или логин") },
+                        label = { Text(stringResource(R.string.login_email_or_username)) },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email
@@ -387,7 +390,7 @@ fun LoginScreen(
                     SecureTextField(
                         state = passwordFieldState,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Пароль") },
+                        label = { Text(stringResource(R.string.login_password)) },
                         textObfuscationMode = if (passwordVisible) {
                             TextObfuscationMode.Visible
                         } else {
@@ -400,7 +403,7 @@ fun LoginScreen(
                                 },
                                 enabled = !isLoading
                             ) {
-                                Text(if (passwordVisible) "Скрыть" else "Показать")
+                                Text(if (passwordVisible) stringResource(R.string.action_hide) else stringResource(R.string.action_show))
                             }
                         },
                         enabled = !isLoading
@@ -430,7 +433,7 @@ fun LoginScreen(
                             )
                         } else {
                             Text(
-                                text = if (isAddingAccount) "Добавить аккаунт" else "Войти",
+                                text = if (isAddingAccount) stringResource(R.string.login_add_account) else stringResource(R.string.login_sign_in),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -481,7 +484,7 @@ fun LoginScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.widthIn(min = 6.dp))
-                            Text("Регистрация")
+                            Text(stringResource(R.string.login_register))
                         }
 
                         ElevatedButton(
@@ -497,7 +500,7 @@ fun LoginScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.widthIn(min = 6.dp))
-                            Text("По токену")
+                            Text(stringResource(R.string.login_by_token))
                         }
                     }
                 }
@@ -512,12 +515,12 @@ fun LoginScreen(
                 showCustomInstanceDialog = false
             },
             title = {
-                Text("Свой инстанс")
+                Text(stringResource(R.string.login_custom_instance))
             },
             text = {
                 Column {
                     Text(
-                        "Укажите адрес сервера OpenVK.",
+                        stringResource(R.string.login_instance_prompt),
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -550,7 +553,7 @@ fun LoginScreen(
                     },
                     shapes = ButtonDefaults.shapes()
                 ) {
-                    Text("ОК")
+                    Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
@@ -560,7 +563,7 @@ fun LoginScreen(
                     },
                     shapes = ButtonDefaults.shapes()
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -577,7 +580,7 @@ fun LoginScreen(
                 }
             },
             title = {
-                Text("Двухфакторная авторизация")
+                Text(stringResource(R.string.login_two_factor))
             },
             text = {
                 Column {
@@ -591,7 +594,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         state = twoFactorFieldState,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Код подтверждения") },
+                        label = { Text(stringResource(R.string.login_confirmation_code)) },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
@@ -616,7 +619,7 @@ fun LoginScreen(
                         if (twoFactorCode.isNotBlank()) {
                             authenticate(twoFactorCode)
                         } else {
-                            twoFactorError = "Введите код подтверждения"
+                            twoFactorError = stringResource(R.string.login_enter_confirmation_code)
                         }
                     },
                     enabled = !isLoading && twoFactorCode.isNotBlank(),
@@ -627,7 +630,7 @@ fun LoginScreen(
                             modifier = Modifier.size(24.dp)
                         )
                     } else {
-                        Text("Подтвердить")
+                        Text(stringResource(R.string.action_confirm))
                     }
                 }
             },
@@ -641,7 +644,7 @@ fun LoginScreen(
                     enabled = !isLoading,
                     shapes = ButtonDefaults.shapes()
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -654,13 +657,13 @@ fun LoginScreen(
                 showTokenDialog = false
             },
             title = {
-                Text("Вход по токену")
+                Text(stringResource(R.string.login_token_title))
             },
             text = {
                 OutlinedTextField(
                     state = tokenFieldState,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Токен") },
+                    label = { Text(stringResource(R.string.login_token)) },
                     lineLimits = TextFieldLineLimits.SingleLine
                 )
             },
@@ -669,15 +672,15 @@ fun LoginScreen(
                     onClick = {
                         showTokenDialog = false
                         statusMessage = if (token.isBlank()) {
-                            "Введите токен"
+                            stringResource(R.string.login_token_prompt)
                         } else {
-                            "Вход по токену пока не реализован"
+                            stringResource(R.string.login_token_unavailable)
                         }
                         statusIsError = token.isBlank()
                     },
                     shapes = ButtonDefaults.shapes()
                 ) {
-                    Text("ОК")
+                    Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
@@ -687,7 +690,7 @@ fun LoginScreen(
                     },
                     shapes = ButtonDefaults.shapes()
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
