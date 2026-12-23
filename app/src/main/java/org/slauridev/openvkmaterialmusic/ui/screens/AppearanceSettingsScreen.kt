@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,10 +92,10 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
             Text(
-                "Внешний вид",
+                stringResource(R.string.appearance_title),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
@@ -107,19 +108,19 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 .padding(horizontal = 18.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            AppearanceGroup("Тема") {
-                Text("Оформление", color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+            AppearanceGroup(stringResource(R.string.appearance_theme)) {
+                Text(stringResource(R.string.appearance_style), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
                 AppearanceSegmentedRow(
-                    options = listOf("Системная", "Светлая", "Тёмная"),
+                    options = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
                     selected = when (settings.themeMode) {
-                        "light" -> "Светлая"
-                        "dark" -> "Тёмная"
-                        else -> "Системная"
+                        "light" -> stringResource(R.string.theme_light)
+                        "dark" -> stringResource(R.string.theme_dark)
+                        else -> stringResource(R.string.theme_system)
                     },
                     onSelect = {
                         update(settings.copy(themeMode = when (it) {
-                            "Светлая" -> "light"
-                            "Тёмная" -> "dark"
+                            stringResource(R.string.theme_light) -> "light"
+                            stringResource(R.string.theme_dark) -> "dark"
                             else -> "system"
                         }))
                     }
@@ -127,8 +128,8 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 androidx.compose.animation.AnimatedVisibility(visible = darkMode) {
                     Column {
                         AppearanceSwitch(
-                            title = "Использовать натуральный чёрный фон",
-                            subtitle = "Экономит заряд на AMOLED-экранах благодаря полностью чёрному фону",
+                            title = stringResource(R.string.appearance_amoled),
+                            subtitle = stringResource(R.string.appearance_amoled_description),
                             checked = settings.amoledBlack,
                             onCheckedChange = { update(settings.copy(amoledBlack = it)) }
                         )
@@ -136,9 +137,9 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            AppearanceGroup("Цвет") {
+            AppearanceGroup(stringResource(R.string.appearance_color)) {
                 Text(
-                    "Акцент приложения",
+                    stringResource(R.string.appearance_accent),
                     color = colors.onSurface,
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -164,22 +165,22 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                                 .clickable(enabled = !settings.materialYou) { showColorPicker = true },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Свой цвет", tint = colors.onSurface.copy(alpha = if (settings.materialYou) 0.38f else 1f))
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.appearance_custom_color), tint = colors.onSurface.copy(alpha = if (settings.materialYou) 0.38f else 1f))
                         }
                     }
                 }
                 AppearanceSwitch(
                     title = "Material You",
-                    subtitle = "Использовать динамическую палитру устройства вместо выбранного акцента",
+                    subtitle = stringResource(R.string.appearance_dynamic_color),
                     checked = settings.materialYou,
                     onCheckedChange = { update(settings.copy(materialYou = it)) }
                 )
             }
 
-            AppearanceGroup("Частицы") {
+            AppearanceGroup(stringResource(R.string.appearance_particles)) {
                 AppearanceSwitch(
-                    title = "Включить снежинки",
-                    subtitle = "Показывать анимированные снежинки поверх интерфейса",
+                    title = stringResource(R.string.appearance_snowflakes),
+                    subtitle = stringResource(R.string.appearance_snowflakes_description),
                     checked = settings.snowfallEnabled,
                     onCheckedChange = { update(settings.copy(snowfallEnabled = it)) }
                 )
@@ -187,7 +188,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Количество снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.appearance_snowflake_count), Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
                                 Text("${(26f + snowfallCountSlider / 10f * 134f).roundToInt()}", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
@@ -203,7 +204,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Размер снежинок", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.appearance_snowflake_size), Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
                                 Text("${"%.1f".format(java.util.Locale.getDefault(), snowfallSizeSlider)} dp", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
@@ -217,7 +218,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Интенсивность", Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.appearance_intensity), Modifier.weight(1f), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
                                 Text("${"%.1f".format(java.util.Locale.getDefault(), snowfallIntensitySlider)}×", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                             }
                             Slider(
@@ -355,7 +356,7 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onApply
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Свой акцент", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(stringResource(R.string.appearance_custom_accent), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Canvas(
                 Modifier.size(248.dp).pointerInput(Unit) {
                     detectTapGestures { point ->
@@ -392,14 +393,14 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onApply
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
                 shapes = ButtonDefaults.shapes()
-                ) { Text("Отмена") }
+                ) { Text(stringResource(R.string.action_cancel)) }
                 Button(
                     onClick = {
                         val hex = "#%02X%02X%02X".format((selected.red * 255).toInt(), (selected.green * 255).toInt(), (selected.blue * 255).toInt())
                     onApply(hex)},
                     modifier = Modifier.weight(1f),
                     shapes = ButtonDefaults.shapes()
-                ) { Text("Применить") }
+                ) { Text(stringResource(R.string.action_apply)) }
             }
         }
     }
