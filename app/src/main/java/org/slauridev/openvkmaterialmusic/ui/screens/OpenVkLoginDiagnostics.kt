@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +36,7 @@ fun OpenVkLoginDiagnostics(
     modifier: Modifier = Modifier
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Ожидание запуска…") }
+    var status by remember { mutableStateOf(stringResource(R.string.login_diag_waiting)) }
     var result by remember { mutableStateOf("") }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var authConfirmed by remember { mutableStateOf(false) }
@@ -46,14 +47,14 @@ fun OpenVkLoginDiagnostics(
         TextButton(
             onClick = {
                 result = ""
-                status = "Открываю страницу входа…"
+                status = stringResource(R.string.login_diag_opening)
                 authConfirmed = false
                 webView = null
                 isOpen = true
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Войти и открыть загрузку")
+            Text(stringResource(R.string.login_diag_open_upload))
         }
     }
 
@@ -79,11 +80,11 @@ fun OpenVkLoginDiagnostics(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "OpenVK — загрузка аудио",
+                        text = stringResource(R.string.login_diag_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "Войди на сайте. После подтверждения авторизации приложение автоматически откроет страницу загрузки. Веб-сессия хранится в CookieManager отдельно от API-токена.",
+                        text = stringResource(R.string.login_diag_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -101,10 +102,10 @@ fun OpenVkLoginDiagnostics(
                             val isUploadPage = url.substringBefore("?").trimEnd('/')
                                 .endsWith("/player/upload")
                             if (isUploadPage) {
-                                status = "Проверяю страницу загрузки…"
+                                status = stringResource(R.string.login_diag_check_upload)
                                 view.evaluateJavascript(UPLOAD_FORM_DIAGNOSTICS_SCRIPT, null)
                             } else if (!authConfirmed) {
-                                status = "Проверяю веб-сессию…"
+                                status = stringResource(R.string.login_diag_check_session)
                                 view.evaluateJavascript(AUTH_STATUS_SCRIPT, null)
                             }
                         },
@@ -131,10 +132,10 @@ fun OpenVkLoginDiagnostics(
                                                     targetWebView.loadUrl(uploadUrl)
                                                 }
                                             } else {
-                                                status = "Вход подтверждён, но WebView недоступен."
+                                                status = stringResource(R.string.login_diag_webview_unavailable)
                                             }
                                         } else {
-                                            status = "Вход уже подтверждён; ожидаю загрузку."
+                                            status = stringResource(R.string.login_diag_wait_upload)
                                         }
                                     } else {
                                         status = "Сессия не подтверждена: login=$loginFormPresent, logout=$logoutDetected"
@@ -145,9 +146,9 @@ fun OpenVkLoginDiagnostics(
                                     val hasUploadForm =
                                         report?.optBoolean("uploadFormDetected", false) ?: false
                                     status = if (hasUploadForm) {
-                                        "Сессия активна. Форма загрузки найдена."
+                                        stringResource(R.string.login_diag_form_found)
                                     } else {
-                                        "Страница загрузки открылась, форма пока не найдена."
+                                        stringResource(R.string.login_diag_form_missing)
                                     }
                                 }
                             }
@@ -186,11 +187,11 @@ fun OpenVkLoginDiagnostics(
                                     clipboardManager.setText(AnnotatedString(result))
                                 }
                             ) {
-                                Text("Скопировать диагностику")
+                                Text(stringResource(R.string.login_diag_copy))
                             }
                         }
                         TextButton(onClick = { isOpen = false }) {
-                            Text("Закрыть")
+                            Text(stringResource(R.string.action_close))
                         }
                     }
                 }
