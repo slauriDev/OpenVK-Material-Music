@@ -109,7 +109,7 @@ fun DownloadCenterScreen(
                             activeController == null -> {
                                 Toast.makeText(
                                     context,
-                                    stringResource(R.string.downloads_player_connecting),
+                                    context.getString(R.string.downloads_player_connecting),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -120,7 +120,7 @@ fun DownloadCenterScreen(
                             ) -> {
                                 Toast.makeText(
                                     context,
-                                    stringResource(R.string.downloads_local_files_not_found),
+                                    context.getString(R.string.downloads_local_files_not_found),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
