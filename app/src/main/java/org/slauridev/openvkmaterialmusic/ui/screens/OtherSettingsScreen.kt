@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,8 +89,8 @@ fun OtherSettingsScreen(
     if (showRestartDialog) {
         AlertDialog(
             onDismissRequest = { showRestartDialog = false },
-            title = { Text("Перезапустить приложение?") },
-            text = { Text("Приложение будет закрыто и запущено заново.") },
+            title = { Text(stringResource(R.string.restart_confirm_title)) },
+            text = { Text(stringResource(R.string.restart_confirm_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -103,16 +106,16 @@ fun OtherSettingsScreen(
                         } else {
                             Toast.makeText(
                                 context,
-                                "Не удалось перезапустить приложение",
+                                stringResource(R.string.restart_failed),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     }
-                ) { Text("Перезапустить") }
+                ) { Text(stringResource(R.string.action_restart)) }
             },
             dismissButton = {
                 TextButton(onClick = { showRestartDialog = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -121,7 +124,7 @@ fun OtherSettingsScreen(
     if (pendingImportUri != null) {
         AlertDialog(
             onDismissRequest = { if (!isImporting) pendingImportUri = null },
-            title = { Text("Импорт резервной копии?") },
+            title = { Text(stringResource(R.string.backup_import_confirm_title)) },
             text = {
                 Text(
                     "Настройки приложения будут заменены данными из копии. " +
@@ -155,13 +158,13 @@ fun OtherSettingsScreen(
                             isImporting = false
                         }
                     }
-                ) { Text(if (isImporting) "Импорт…" else "Импортировать") }
+                ) { Text(if (isImporting) stringResource(R.string.backup_importing) else stringResource(R.string.backup_import)) }
             },
             dismissButton = {
                 TextButton(
                     enabled = !isImporting,
                     onClick = { pendingImportUri = null }
-                ) { Text("Отмена") }
+                ) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -169,12 +172,12 @@ fun OtherSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Прочее") },
+                title = { Text(stringResource(R.string.settings_other)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -188,16 +191,16 @@ fun OtherSettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            SettingsGroup(title = "Настройки приложения") {
+            SettingsGroup(title = stringResource(R.string.settings_app)) {
                 SettingsPlaceholderItem(
-                    title = "Язык",
-                    description = "Выбор языка приложения",
+                    title = stringResource(R.string.settings_language),
+                    description = stringResource(R.string.settings_language_description),
                     icon = { Icon(Icons.Default.Language, contentDescription = null) },
                     onClick = onLanguageClick
                 )
                 SettingsPlaceholderItem(
-                    title = "Память",
-                    description = "Управление файлами и занимаемым местом",
+                    title = stringResource(R.string.settings_memory),
+                    description = stringResource(R.string.settings_memory_description),
                     icon = { Icon(Icons.Default.Storage, contentDescription = null) },
                     onClick = onMemoryClick
                 )
@@ -205,20 +208,20 @@ fun OtherSettingsScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Импорт и экспорт",
+                    stringResource(R.string.settings_import_export),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingsActionButton(
-                        title = "Импорт",
+                        title = stringResource(R.string.backup_import),
                         icon = { Icon(Icons.Default.Download, contentDescription = null) },
                         modifier = Modifier.weight(1f),
                         onClick = { importLauncher.launch(arrayOf("*/*")) }
                     )
                     SettingsActionButton(
-                        title = "Экспорт",
+                        title = stringResource(R.string.backup_export),
                         icon = { Icon(Icons.Default.Upload, contentDescription = null) },
                         modifier = Modifier.weight(1f),
                         onClick = { exportLauncher.launch("OpenVK-Material-Music-backup.ovmb") }
@@ -226,10 +229,10 @@ fun OtherSettingsScreen(
                 }
             }
 
-            SettingsGroup(title = "Прочее") {
+            SettingsGroup(title = stringResource(R.string.settings_other)) {
                 SettingsPlaceholderItem(
                     title = "Перезапустить приложение",
-                    description = "Повторный запуск приложения",
+                    description = stringResource(R.string.restart_description),
                     icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                     onClick = { showRestartDialog = true }
                 )
