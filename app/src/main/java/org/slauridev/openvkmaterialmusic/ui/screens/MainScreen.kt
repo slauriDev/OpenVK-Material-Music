@@ -1463,21 +1463,21 @@ private fun getProfileGreeting(context: android.content.Context): String {
         context.getString(R.string.main_55),
         context.getString(R.string.main_56),
         context.getString(R.string.main_57),
-        stringResource(R.string.main_58),
-        stringResource(R.string.main_59),
-        stringResource(R.string.main_60),
-        stringResource(R.string.main_61),
-        stringResource(R.string.main_62),
-        stringResource(R.string.main_63),
-        stringResource(R.string.main_64),
-        stringResource(R.string.main_65),
-        stringResource(R.string.main_66),
-        stringResource(R.string.main_67),
-        stringResource(R.string.main_68),
-        stringResource(R.string.main_69),
-        stringResource(R.string.main_70),
-        stringResource(R.string.main_71),
-        stringResource(R.string.main_72)
+        context.getString(R.string.main_58),
+        context.getString(R.string.main_59),
+        context.getString(R.string.main_60),
+        context.getString(R.string.main_61),
+        context.getString(R.string.main_62),
+        context.getString(R.string.main_63),
+        context.getString(R.string.main_64),
+        context.getString(R.string.main_65),
+        context.getString(R.string.main_66),
+        context.getString(R.string.main_67),
+        context.getString(R.string.main_68),
+        context.getString(R.string.main_69),
+        context.getString(R.string.main_70),
+        context.getString(R.string.main_71),
+        context.getString(R.string.main_72)
     )
 
     val timeBased = when (hour) {
@@ -3363,18 +3363,18 @@ private fun HomeScreen(
                 onPlay = { sortedTracks ->
                     val first = sortedTracks.firstOrNull()
                     when {
-                        first == null -> Toast.makeText(context, stringResource(R.string.main_99), Toast.LENGTH_SHORT).show()
-                        mediaController == null -> Toast.makeText(context, stringResource(R.string.main_19), Toast.LENGTH_SHORT).show()
-                        !playHomeQueue(sortedTracks, first) -> Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
+                        first == null -> Toast.makeText(context, context.getString(R.string.main_99), Toast.LENGTH_SHORT).show()
+                        mediaController == null -> Toast.makeText(context, context.getString(R.string.main_19), Toast.LENGTH_SHORT).show()
+                        !playHomeQueue(sortedTracks, first) -> Toast.makeText(context, context.getString(R.string.main_100), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onShuffle = { sortedTracks ->
                     val shuffledTracks = sortedTracks.shuffled()
                     val first = shuffledTracks.firstOrNull()
                     when {
-                        first == null -> Toast.makeText(context, stringResource(R.string.main_99), Toast.LENGTH_SHORT).show()
-                        mediaController == null -> Toast.makeText(context, stringResource(R.string.main_19), Toast.LENGTH_SHORT).show()
-                        !playHomeQueue(shuffledTracks, first) -> Toast.makeText(context, stringResource(R.string.main_101), Toast.LENGTH_SHORT).show()
+                        first == null -> Toast.makeText(context, context.getString(R.string.main_99), Toast.LENGTH_SHORT).show()
+                        mediaController == null -> Toast.makeText(context, context.getString(R.string.main_19), Toast.LENGTH_SHORT).show()
+                        !playHomeQueue(shuffledTracks, first) -> Toast.makeText(context, context.getString(R.string.main_101), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onDisableShuffle = {
@@ -3385,7 +3385,7 @@ private fun HomeScreen(
                     if (controller == null) {
                         Toast.makeText(
                             context,
-                            stringResource(R.string.main_19),
+                            context.getString(R.string.main_19),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (offlineModeEnabled || selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
@@ -3394,12 +3394,12 @@ private fun HomeScreen(
                         }
                         val selectedEntry = orderedEntries.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
                         if (selectedEntry == null || !controller.playDownloadedTracks(context, orderedEntries, selectedEntry)) {
-                            Toast.makeText(context, stringResource(R.string.main_102), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_102), Toast.LENGTH_SHORT).show()
                         }
                     } else if (!playHomeQueue(sortedTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
-                            stringResource(R.string.main_20),
+                            context.getString(R.string.main_20),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -3427,21 +3427,21 @@ private fun HomeScreen(
                 onPlay = { queue ->
                     queue.firstOrNull()?.let { selected ->
                         if (!playHomeQueue(queue, selected)) {
-                            Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_100), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
                 onShuffle = { queue ->
                     queue.firstOrNull()?.let { selected ->
                         if (!playHomeQueue(queue, selected, shuffle = true)) {
-                            Toast.makeText(context, stringResource(R.string.main_103), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_103), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
                 onDisableShuffle = { mediaController?.shuffleModeEnabled = false },
                 onTrackClick = { queue, selected ->
                     if (!playHomeQueue(queue, selected)) {
-                        Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.main_100), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onTrackMenu = onTrackMenu,
@@ -3484,13 +3484,13 @@ private fun HomeScreen(
                     if (controller == null) {
                         Toast.makeText(
                             context,
-                            stringResource(R.string.main_19),
+                            context.getString(R.string.main_19),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (!playHomeQueue(allTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
-                            stringResource(R.string.main_20),
+                            context.getString(R.string.main_20),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -3522,7 +3522,7 @@ private fun HomeScreen(
                                 shuffledTracks.isEmpty() -> {
                                     Toast.makeText(
                                         context,
-                                        stringResource(R.string.main_104),
+                                        context.getString(R.string.main_104),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3530,7 +3530,7 @@ private fun HomeScreen(
                                 controller == null -> {
                                     Toast.makeText(
                                         context,
-                                        stringResource(R.string.main_19),
+                                        context.getString(R.string.main_19),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3538,7 +3538,7 @@ private fun HomeScreen(
                                 !playHomeQueue(shuffledTracks, shuffledTracks.first()) -> {
                                     Toast.makeText(
                                         context,
-                                        stringResource(R.string.main_20),
+                                        context.getString(R.string.main_20),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3553,13 +3553,13 @@ private fun HomeScreen(
                             if (controller == null) {
                                 Toast.makeText(
                                     context,
-                                    stringResource(R.string.main_19),
+                                    context.getString(R.string.main_19),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else if (!playHomeQueue(tracks, selectedTrack)) {
                                 Toast.makeText(
                                     context,
-                                    stringResource(R.string.main_20),
+                                    context.getString(R.string.main_20),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -4521,7 +4521,7 @@ private fun PlaylistScreen(
                     onClick = {
                         val host = instanceUrl
                         if (host.isNullOrBlank()) {
-                            Toast.makeText(context, stringResource(R.string.main_129), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_129), Toast.LENGTH_SHORT).show()
                             return@IconButton
                         }
 
@@ -4759,7 +4759,7 @@ private fun PlaylistScreen(
                         val token = accessToken
                         val host = instanceUrl
                         if (token.isNullOrBlank() || host.isNullOrBlank()) {
-                            Toast.makeText(context, stringResource(R.string.main_144), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_144), Toast.LENGTH_SHORT).show()
                             return@TextButton
                         }
                         isSavingAlbum = true
@@ -4814,7 +4814,7 @@ private fun PlaylistScreen(
                         val token = accessToken
                         val host = instanceUrl
                         if (token.isNullOrBlank() || host.isNullOrBlank()) {
-                            Toast.makeText(context, stringResource(R.string.main_144), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.main_144), Toast.LENGTH_SHORT).show()
                             return@TextButton
                         }
                         scope.launch {
@@ -4825,7 +4825,7 @@ private fun PlaylistScreen(
                             result.onSuccess {
                                 showDeleteAlbumDialog = false
                                 onAlbumDeleted()
-                                Toast.makeText(context, stringResource(R.string.main_149), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.main_149), Toast.LENGTH_SHORT).show()
                             }.onFailure {
                                 Toast.makeText(
                                     context,
@@ -5587,17 +5587,17 @@ private fun SearchScreen(
         when {
             queue.isEmpty() -> Toast.makeText(
                 context,
-                stringResource(R.string.main_104),
+                context.getString(R.string.main_104),
                 Toast.LENGTH_SHORT
             ).show()
             mediaController == null -> Toast.makeText(
                 context,
-                stringResource(R.string.main_19),
+                context.getString(R.string.main_19),
                 Toast.LENGTH_SHORT
             ).show()
             mediaController?.playTracks(queue, selectedTrack, shuffle) != true -> Toast.makeText(
                 context,
-                stringResource(R.string.main_20),
+                context.getString(R.string.main_20),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -5881,7 +5881,7 @@ private fun SearchScreen(
                                                         selectedEntry
                                                     ) != true
                                                 ) {
-                                                    Toast.makeText(context, stringResource(R.string.main_102), Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, context.getString(R.string.main_102), Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                             onMenu = { onTrackMenu(track) }
@@ -6403,7 +6403,7 @@ private fun LibraryScreen(
                     first != null && controller?.playTracks(queue, first) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.main_100), Toast.LENGTH_SHORT).show()
                 }
             },
             onShuffle = { queue ->
@@ -6416,7 +6416,7 @@ private fun LibraryScreen(
                     first != null && controller?.playTracks(queue, first, shuffle = true) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, stringResource(R.string.main_101), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.main_101), Toast.LENGTH_SHORT).show()
                 }
             },
             onDisableShuffle = { controller?.shuffleModeEnabled = false },
@@ -6429,7 +6429,7 @@ private fun LibraryScreen(
                     controller?.playTracks(queue, track) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.main_100), Toast.LENGTH_SHORT).show()
                 }
             },
             onTrackMenu = onTrackMenu,
@@ -6661,12 +6661,12 @@ private fun TrackActionsBottomSheet(
                         connection.getInputStream().use { input ->
                             context.contentResolver.openOutputStream(destination, "w")?.use { output ->
                                 input.copyTo(output)
-                            } ?: error(stringResource(R.string.main_176))
+                            } ?: error(context.getString(R.string.main_176))
                         }
                     }
                 }
                 result.onSuccess {
-                    Toast.makeText(context, stringResource(R.string.main_177), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.main_177), Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     Toast.makeText(context, it.message ?: stringResource(R.string.main_178), Toast.LENGTH_LONG).show()
                 }
@@ -6811,7 +6811,7 @@ private fun TrackActionsBottomSheet(
                         putExtra(Intent.EXTRA_SUBJECT, "${track.artist} — ${track.title}")
                         putExtra(Intent.EXTRA_TEXT, "${track.artist} — ${track.title}\n${track.url}")
                     }
-                    context.startActivity(Intent.createChooser(shareIntent, stringResource(R.string.main_186)))
+                    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.main_186)))
                 }
             }
             if (hasSelectedLyrics) {
@@ -6819,7 +6819,7 @@ private fun TrackActionsBottomSheet(
                 Surface(
                     onClick = {
                         onDeleteLyrics()
-                        Toast.makeText(context, stringResource(R.string.main_187), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.main_187), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
