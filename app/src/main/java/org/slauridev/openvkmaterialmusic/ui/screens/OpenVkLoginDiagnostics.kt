@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,8 +36,9 @@ fun OpenVkLoginDiagnostics(
     pageUrl: String,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var isOpen by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf(stringResource(R.string.login_diag_waiting)) }
+    var status by remember { mutableStateOf(context.getString(R.string.login_diag_waiting)) }
     var result by remember { mutableStateOf("") }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var authConfirmed by remember { mutableStateOf(false) }
@@ -47,14 +49,14 @@ fun OpenVkLoginDiagnostics(
         TextButton(
             onClick = {
                 result = ""
-                status = stringResource(R.string.login_diag_opening)
+                status = context.getString(R.string.login_diag_opening)
                 authConfirmed = false
                 webView = null
                 isOpen = true
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.login_diag_open_upload))
+            Text(context.getString(R.string.login_diag_open_upload))
         }
     }
 
@@ -80,11 +82,11 @@ fun OpenVkLoginDiagnostics(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.login_diag_title),
+                        text = context.getString(R.string.login_diag_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = stringResource(R.string.login_diag_description),
+                        text = context.getString(R.string.login_diag_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -102,10 +104,10 @@ fun OpenVkLoginDiagnostics(
                             val isUploadPage = url.substringBefore("?").trimEnd('/')
                                 .endsWith("/player/upload")
                             if (isUploadPage) {
-                                status = stringResource(R.string.login_diag_check_upload)
+                                status = context.getString(R.string.login_diag_check_upload)
                                 view.evaluateJavascript(UPLOAD_FORM_DIAGNOSTICS_SCRIPT, null)
                             } else if (!authConfirmed) {
-                                status = stringResource(R.string.login_diag_check_session)
+                                status = context.getString(R.string.login_diag_check_session)
                                 view.evaluateJavascript(AUTH_STATUS_SCRIPT, null)
                             }
                         },
@@ -132,10 +134,10 @@ fun OpenVkLoginDiagnostics(
                                                     targetWebView.loadUrl(uploadUrl)
                                                 }
                                             } else {
-                                                status = stringResource(R.string.login_diag_webview_unavailable)
+                                                status = context.getString(R.string.login_diag_webview_unavailable)
                                             }
                                         } else {
-                                            status = stringResource(R.string.login_diag_wait_upload)
+                                            status = context.getString(R.string.login_diag_wait_upload)
                                         }
                                     } else {
                                         status = "Сессия не подтверждена: login=$loginFormPresent, logout=$logoutDetected"
@@ -146,9 +148,9 @@ fun OpenVkLoginDiagnostics(
                                     val hasUploadForm =
                                         report?.optBoolean("uploadFormDetected", false) ?: false
                                     status = if (hasUploadForm) {
-                                        stringResource(R.string.login_diag_form_found)
+                                        context.getString(R.string.login_diag_form_found)
                                     } else {
-                                        stringResource(R.string.login_diag_form_missing)
+                                        context.getString(R.string.login_diag_form_missing)
                                     }
                                 }
                             }
@@ -187,11 +189,11 @@ fun OpenVkLoginDiagnostics(
                                     clipboardManager.setText(AnnotatedString(result))
                                 }
                             ) {
-                                Text(stringResource(R.string.login_diag_copy))
+                                Text(context.getString(R.string.login_diag_copy))
                             }
                         }
                         TextButton(onClick = { isOpen = false }) {
-                            Text(stringResource(R.string.action_close))
+                            Text(context.getString(R.string.action_close))
                         }
                     }
                 }
