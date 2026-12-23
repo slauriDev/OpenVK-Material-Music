@@ -384,4 +384,33 @@
     <string name="main_203">треков</string>
     <string name="main_204">трек</string>
     <string name="main_205">трека</string>
+
+    <string name="about_app_icon">Иконка OpenVK Material Music</string>
+    <string name="about_check_updates">Проверить обновления</string>
+    <string name="about_developer">Разработчик</string>
+    <string name="about_developer_avatar">Аватар GitHub slauriDev</string>
+    <string name="about_developer_role">Основатель и разработчик</string>
+    <string name="about_telegram_channel">Telegram-канал</string>
+    <string name="about_what_is_title">Что такое OpenVK Material Music</string>
+    <string name="about_what_is_body">OpenVK Material Music — независимый Android-клиент для прослушивания музыки через OpenVK. Приложение подключается к выбранному пользователем инстансу и использует его API. Это не официальный клиент команды OpenVK.</string>
+    <string name="about_server_title">Серверная часть</string>
+    <string name="about_server_platform">Платформа: OpenVK — любительская CMS для создания социальной сети в стиле старого ВКонтакте. </string>
+    <string name="about_current_instance">Текущий инстанс: </string>
+    <string name="about_instance_unknown">не выбран или не удалось определить</string>
+    <string name="about_license">Лицензия движка OpenVK: GNU LGPL 2.1.</string>
+    <string name="about_source_code">Официальный исходный код и сведения о проекте — github.com/OpenVK/openvk</string>
+    <string name="about_developer_links">Страницы разработчика</string>
+    <string name="action_close">Закрыть</string>
+    <string name="login_diag_waiting">Ожидание запуска…</string>
+    <string name="login_diag_opening">Открываю страницу входа…</string>
+    <string name="login_diag_open_upload">Войти и открыть загрузку</string>
+    <string name="login_diag_title">OpenVK — загрузка аудио</string>
+    <string name="login_diag_description">Войди на сайте. После подтверждения авторизации приложение автоматически откроет страницу загрузки. Веб-сессия хранится в CookieManager отдельно от API-токена.</string>
+    <string name="login_diag_check_upload">Проверяю страницу загрузки…</string>
+    <string name="login_diag_check_session">Проверяю веб-сессию…</string>
+    <string name="login_diag_webview_unavailable">Вход подтверждён, но WebView недоступен.</string>
+    <string name="login_diag_wait_upload">Вход уже подтверждён; ожидаю загрузку.</string>
+    <string name="login_diag_form_found">Сессия активна. Форма загрузки найдена.</string>
+    <string name="login_diag_form_missing">Страница загрузки открылась, форма пока не найдена.</string>
+    <string name="login_diag_copy">Скопировать диагностику</string>
 </resources>
