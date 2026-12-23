@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,7 +105,7 @@ private fun AboutScreen() {
     ) {
         Image(
             bitmap = appIcon,
-            contentDescription = "Иконка OpenVK Material Music",
+            contentDescription = stringResource(R.string.about_app_icon),
             modifier = Modifier
                 .size(88.dp)
                 .clip(RoundedCornerShape(14.dp))
@@ -138,11 +139,11 @@ private fun AboutScreen() {
         ) {
             BrandIcon(R.drawable.ic_brand_github)
             Spacer(Modifier.size(8.dp))
-            Text("Проверить обновления")
+            Text(stringResource(R.string.about_check_updates))
         }
 
         Spacer(Modifier.height(28.dp))
-        SectionHeading("Разработчик")
+        SectionHeading(stringResource(R.string.about_developer))
 
         Card(
             onClick = { developerDialogVisible = true },
@@ -160,7 +161,7 @@ private fun AboutScreen() {
             ) {
                 AsyncImage(
                     model = "https://github.com/slauriDev.png",
-                    contentDescription = "Аватар GitHub slauriDev",
+                    contentDescription = stringResource(R.string.about_developer_avatar),
                     modifier = Modifier
                         .size(52.dp)
                         .clip(CircleShape),
@@ -173,7 +174,7 @@ private fun AboutScreen() {
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "Основатель и разработчик",
+                        stringResource(R.string.about_developer_role),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -195,27 +196,27 @@ private fun AboutScreen() {
         ) {
             BrandIcon(R.drawable.ic_brand_telegram)
             Spacer(Modifier.size(8.dp))
-            Text("Telegram-канал", maxLines = 1)
+            Text(stringResource(R.string.about_telegram_channel), maxLines = 1)
         }
 
         Spacer(Modifier.height(24.dp))
         InfoCard(
-            title = "Что такое OpenVK Material Music",
-            body = "OpenVK Material Music — независимый Android-клиент для прослушивания музыки через OpenVK. Приложение подключается к выбранному пользователем инстансу и использует его API. Это не официальный клиент команды OpenVK."
+            title = stringResource(R.string.about_what_is_title),
+            body = stringResource(R.string.about_what_is_body)
         )
 
         Spacer(Modifier.height(12.dp))
         InfoCard(
-            title = "Серверная часть",
+            title = stringResource(R.string.about_server_title),
             body = buildString {
-                append("Платформа: OpenVK — любительская CMS для создания социальной сети в стиле старого ВКонтакте. ")
+                append(stringResource(R.string.about_server_platform))
                 append("Проект не связан с ООО «ВК».\n\n")
-                append("Текущий инстанс: ")
-                append(instanceUrl?.takeIf { it.isNotBlank() } ?: "не выбран или не удалось определить")
+                append(stringResource(R.string.about_current_instance))
+                append(instanceUrl?.takeIf { it.isNotBlank() } ?: stringResource(R.string.about_instance_unknown))
                 append("\nОператор: приложение не получает подтверждённые сведения о владельце этого сервера.\n")
-                append("Лицензия движка OpenVK: GNU LGPL 2.1.")
+                append(stringResource(R.string.about_license))
             },
-            footer = "Официальный исходный код и сведения о проекте — github.com/OpenVK/openvk"
+            footer = stringResource(R.string.about_source_code)
         )
 
         Spacer(Modifier.height(24.dp))
@@ -306,7 +307,7 @@ private fun DeveloperLinksDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Страницы разработчика") },
+        title = { Text(stringResource(R.string.about_developer_links)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
@@ -352,7 +353,7 @@ private fun DeveloperLinksDialog(
                 onClick = onDismiss,
                 colors = surfaceButtonColors()
             ) {
-                Text("Закрыть")
+                Text(stringResource(R.string.action_close))
             }
         }
     )
