@@ -111,6 +111,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 
 import androidx.compose.ui.Alignment
@@ -252,16 +253,16 @@ private enum class MainTab(
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
-    HOME("Главная", Icons.Default.Home),
-    SEARCH("Поиск", Icons.Default.Search),
-    LIBRARY("Медиатека", Icons.Default.LibraryMusic),
-    PROFILE("Профиль", Icons.Default.Person)
+    HOME(stringResource(R.string.main_1), Icons.Default.Home),
+    SEARCH(stringResource(R.string.main_2), Icons.Default.Search),
+    LIBRARY(stringResource(R.string.main_3), Icons.Default.LibraryMusic),
+    PROFILE(stringResource(R.string.main_4), Icons.Default.Person)
 }
 
 private enum class PlaylistSortMode(val title: String) {
-    ORDER("По порядку"),
-    DURATION("По длительности"),
-    TITLE("По названию")
+    ORDER(stringResource(R.string.main_5)),
+    DURATION(stringResource(R.string.main_6)),
+    TITLE(stringResource(R.string.main_7))
 }
 
 private const val DOWNLOADED_PLAYLIST_ID = -1L
@@ -285,10 +286,10 @@ private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Cont
 }
 
 private enum class GlobalSearchType(val title: String) {
-    ARTISTS("Исполнители"),
-    TRACKS("Музыка"),
-    DOWNLOADS("Загрузки"),
-    PLAYLISTS("Плейлисты")
+    ARTISTS(stringResource(R.string.main_8)),
+    TRACKS(stringResource(R.string.main_9)),
+    DOWNLOADS(stringResource(R.string.main_10)),
+    PLAYLISTS(stringResource(R.string.main_11))
 }
 
 @Composable
@@ -426,7 +427,7 @@ fun MainScreen(
             result.onSuccess {
                 savedAudioKeys = if (wasSaved) savedAudioKeys - key else savedAudioKeys + key
             }.onFailure {
-                Toast.makeText(context, it.message ?: "Не удалось изменить медиатеку", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, it.message ?: stringResource(R.string.main_12), Toast.LENGTH_SHORT).show()
             }
             favoriteUpdateInProgress = false
         }
@@ -435,13 +436,13 @@ fun MainScreen(
     fun enqueueTrackDownload(track: OpenVkAudio) {
         val host = instanceUrl
         if (host.isNullOrBlank()) {
-            Toast.makeText(context, "Не удалось определить сервер OpenVK", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, stringResource(R.string.main_13), Toast.LENGTH_SHORT).show()
             return
         }
         val added = downloadManager.enqueue(track, host)
         Toast.makeText(
             context,
-            if (added) "Трек добавлен в очередь загрузки" else "Трек уже загружается, загружен или недоступен",
+            if (added) stringResource(R.string.main_14) else stringResource(R.string.main_15),
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -456,12 +457,12 @@ fun MainScreen(
             }?.key }
 
         if (key == null) {
-            Toast.makeText(context, "Загруженный файл не найден", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, stringResource(R.string.main_16), Toast.LENGTH_SHORT).show()
             return
         }
 
         downloadManager.deleteDownloaded(key)
-        Toast.makeText(context, "Трек удалён из загрузок", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, stringResource(R.string.main_17), Toast.LENGTH_SHORT).show()
     }
 
     BackHandler(enabled = showPlayerSettings) { showPlayerSettings = false }
@@ -756,7 +757,7 @@ fun MainScreen(
                 }?.progress,
                 onDownloadsClick = { showDownloadCenter = true },
                 showAllTracks = showAllTracks || selectedAlbum != null || nestedPageTitle != null,
-                backTitle = nestedPageTitle ?: selectedAlbum?.title ?: "Все треки",
+                backTitle = nestedPageTitle ?: selectedAlbum?.title ?: stringResource(R.string.main_18),
                 onProfileClick = {
                     showProfileSheet = true
                 },
@@ -994,9 +995,9 @@ fun MainScreen(
                         onPlay = {
                             val controller = mediaController
                             if (controller == null) {
-                                Toast.makeText(context, "Плеер ещё подключается", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, stringResource(R.string.main_19), Toast.LENGTH_SHORT).show()
                             } else if (!controller.playTracks(listOf(track), track)) {
-                                Toast.makeText(context, "Нет доступных аудиоссылок", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, stringResource(R.string.main_20), Toast.LENGTH_SHORT).show()
                             }
                             selectedTrackForActions = null
                         },
@@ -1231,7 +1232,7 @@ private fun MainTopBar(
     activeDownloadProgress: Float? = null,
     onDownloadsClick: () -> Unit,
     showAllTracks: Boolean = false,
-    backTitle: String = "Все треки",
+    backTitle: String = stringResource(R.string.main_18),
     onProfileClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -1287,7 +1288,7 @@ private fun MainTopBar(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.main_21),
                             tint = colors.onBackground
                         )
                     }
@@ -1383,7 +1384,7 @@ private fun MainTopBar(
                         }
                         Icon(
                             imageVector = Icons.Default.Download,
-                            contentDescription = "Скачивания",
+                            contentDescription = stringResource(R.string.main_22),
                             tint = if (hasDownloads) colors.primary else colors.onSurfaceVariant,
                             modifier = Modifier.size(21.dp)
                         )
@@ -1415,68 +1416,68 @@ private fun getProfileGreeting(): String {
     val hour = LocalTime.now().hour
 
     val morning = listOf(
-        "Пора вставать и сиять!",
-        "Доброе утро! Как спалось?",
-        "Не забудь про завтрак.",
-        "Начни день с улыбки.",
-        "Пора заварить чай.",
-        "Новый день — новые возможности.",
-        "Просыпайся, мир ждёт."
+        stringResource(R.string.main_23),
+        stringResource(R.string.main_24),
+        stringResource(R.string.main_25),
+        stringResource(R.string.main_26),
+        stringResource(R.string.main_27),
+        stringResource(R.string.main_28),
+        stringResource(R.string.main_29)
     )
 
     val afternoon = listOf(
-        "Как проходит день?",
-        "Не забывай пить воду.",
-        "Время сделать небольшой перерыв.",
-        "Продолжай в том же духе!",
-        "Уже обедал?",
-        "Половина дня уже позади.",
-        "Сделай глубокий вдох."
+        stringResource(R.string.main_30),
+        stringResource(R.string.main_31),
+        stringResource(R.string.main_32),
+        stringResource(R.string.main_33),
+        stringResource(R.string.main_34),
+        stringResource(R.string.main_35),
+        stringResource(R.string.main_36)
     )
 
     val evening = listOf(
-        "Надеюсь, день прошёл отлично.",
-        "Время немного расслабиться.",
-        "Хорошего вечера!",
-        "Отложи телефон и отдохни.",
-        "Как прошёл твой день?",
-        "Уютного вечера."
+        stringResource(R.string.main_37),
+        stringResource(R.string.main_38),
+        stringResource(R.string.main_39),
+        stringResource(R.string.main_40),
+        stringResource(R.string.main_41),
+        stringResource(R.string.main_42)
     )
 
     val night = listOf(
-        "Уже поздновато, пора спать.",
-        "Сон важен для здоровья.",
-        "Не засиживайся допоздна.",
-        "Завтра будет новый день.",
-        "Глазам тоже нужен отдых.",
-        "Всё ещё не спишь?"
+        stringResource(R.string.main_43),
+        stringResource(R.string.main_44),
+        stringResource(R.string.main_45),
+        stringResource(R.string.main_46),
+        stringResource(R.string.main_47),
+        stringResource(R.string.main_48)
     )
 
     val generic = listOf(
-        "Осторожно: телефон может вызывать привыкание.",
-        "Батарея заряжена? Проверь.",
-        "Ты снова проверяешь экран?",
-        "Просто дыши.",
-        "Здесь могла быть ваша реклама.",
-        "OpenVK Material Music делает вещи.",
-        "Работает на магии и коде.",
-        "Не смотри на меня так.",
-        "Всё под контролем.",
-        "Скучно? Сделай что-нибудь крутое.",
-        "Твой телефон скучал по тебе.",
-        "У тебя всё получится!",
-        "Сделай этот день особенным.",
-        "Не забудь размять спину.",
-        "Улыбнись прямо сейчас.",
-        "Наслаждайся моментом.",
-        "Маленькие шаги ведут к большим целям.",
-        "Ты справляешься лучше, чем думаешь.",
-        "Gradle сегодня не падал. Наслаждайся моментом.",
-        "Аватарка загружена. Чудеса технологий.",
-        "Музыка сама себя не послушает.",
-        "Ты пришёл сюда за музыкой. Мы оба это знаем.",
-        "Кэш работает. Пока что.",
-        "Код компилируется, жизнь продолжается."
+        stringResource(R.string.main_49),
+        stringResource(R.string.main_50),
+        stringResource(R.string.main_51),
+        stringResource(R.string.main_52),
+        stringResource(R.string.main_53),
+        stringResource(R.string.main_54),
+        stringResource(R.string.main_55),
+        stringResource(R.string.main_56),
+        stringResource(R.string.main_57),
+        stringResource(R.string.main_58),
+        stringResource(R.string.main_59),
+        stringResource(R.string.main_60),
+        stringResource(R.string.main_61),
+        stringResource(R.string.main_62),
+        stringResource(R.string.main_63),
+        stringResource(R.string.main_64),
+        stringResource(R.string.main_65),
+        stringResource(R.string.main_66),
+        stringResource(R.string.main_67),
+        stringResource(R.string.main_68),
+        stringResource(R.string.main_69),
+        stringResource(R.string.main_70),
+        stringResource(R.string.main_71),
+        stringResource(R.string.main_72)
     )
 
     val timeBased = when (hour) {
@@ -1547,7 +1548,7 @@ private fun AccountQuickSwitcherMenu(
         ) {
             DropdownMenuItem(
                 onClick = onAddAccount,
-                text = { Text("Добавить аккаунт") },
+                text = { Text(stringResource(R.string.main_73)) },
                 shape = RoundedCornerShape(12.dp),
                 leadingIcon = {
                     Box(
@@ -1605,7 +1606,7 @@ private fun AccountQuickSwitcherMenu(
                         if (isActive) {
                             Icon(
                                 Icons.Default.Check,
-                                contentDescription = "Активный аккаунт",
+                                contentDescription = stringResource(R.string.main_75),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -1705,7 +1706,7 @@ private fun ProfileBottomSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Закрыть"
+                            contentDescription = stringResource(R.string.main_76)
                         )
                     }
 
@@ -1766,12 +1767,12 @@ private fun ProfileBottomSheet(
                     )
                 },
                 content = {
-                    Text("Профиль")
+                    Text(stringResource(R.string.main_4))
                 }
             )
 
             // Settings
-            SheetSectionTitle("Настройки")
+            SheetSectionTitle(stringResource(R.string.main_77))
 
             val settingsCount = 3
 
@@ -1791,7 +1792,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Плеер")
+                        Text(stringResource(R.string.main_78))
                     }
                 )
 
@@ -1806,7 +1807,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Внешний вид и ощущения")
+                        Text(stringResource(R.string.main_79))
                     }
                 )
 
@@ -1824,7 +1825,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Прочее")
+                        Text(stringResource(R.string.main_80))
                     }
                 )
             }
@@ -1892,7 +1893,7 @@ private fun ProfileBottomSheet(
                             tint = colors.onSurface
                         )
                         Text(
-                            text = "Скачивания",
+                            text = stringResource(R.string.main_22),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -1920,7 +1921,7 @@ private fun ProfileBottomSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Настройки скачиваний",
+                            contentDescription = stringResource(R.string.main_81),
                             modifier = Modifier.offset(x = iconOpticalOffset)
                         )
                     }
@@ -1928,7 +1929,7 @@ private fun ProfileBottomSheet(
             }
 
             // About
-            SheetSectionTitle("О приложении")
+            SheetSectionTitle(stringResource(R.string.main_82))
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(
@@ -1952,7 +1953,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Исходный код на GitHub")
+                        Text(stringResource(R.string.main_83))
                     }
                 )
 
@@ -1971,7 +1972,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Справка")
+                        Text(stringResource(R.string.main_84))
                     }
                 )
             }
@@ -2005,7 +2006,7 @@ private fun ProfileBottomSheet(
                         )
                     },
                     content = {
-                        Text("Сменить аккаунт")
+                        Text(stringResource(R.string.main_85))
                     }
                 )
 
@@ -2027,7 +2028,7 @@ private fun ProfileBottomSheet(
                     },
                     content = {
                         Text(
-                            "Выйти",
+                            stringResource(R.string.main_86),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -2084,10 +2085,10 @@ private fun ProfileBottomSheet(
                 showLogoutDialog = false
             },
             title = {
-                Text("Выйти из аккаунта?")
+                Text(stringResource(R.string.main_87))
             },
             text = {
-                Text("Вы действительно хотите выйти из своего аккаунта OpenVK?")
+                Text(stringResource(R.string.main_88))
             },
             confirmButton = {
                 Button(
@@ -2101,12 +2102,12 @@ private fun ProfileBottomSheet(
                         contentColor = colors.onError
                     )
                 ) {
-                    Text("Выйти")
+                    Text(stringResource(R.string.main_86))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.main_89))
                 }
             }
         )
@@ -2159,12 +2160,12 @@ private fun AccountSwitcherBottomSheet(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Закрыть"
+                        contentDescription = stringResource(R.string.main_76)
                     )
                 }
 
                 Text(
-                    text = "Аккаунты",
+                    text = stringResource(R.string.main_90),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.align(Alignment.Center)
@@ -2305,7 +2306,7 @@ private fun AccountSwitcherItem(
                     ) {
                         Icon(
                             Icons.Default.Check,
-                            contentDescription = "Активный аккаунт",
+                            contentDescription = stringResource(R.string.main_75),
                             tint = colors.onPrimary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -2405,7 +2406,7 @@ private fun AccountAddItem(
             }
 
             Text(
-                text = "Добавить аккаунт",
+                text = stringResource(R.string.main_73),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurface,
                 fontWeight = FontWeight.Medium
@@ -2693,7 +2694,7 @@ private fun HomeScreen(
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
-            title = "Загруженная музыка",
+            title = stringResource(R.string.main_91),
             artist = "${localDownloads.size} треков офлайн",
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
@@ -2968,7 +2969,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     allTracksError = result.exceptionOrNull()?.message
-                        ?: "Не удалось загрузить треки"
+                        ?: stringResource(R.string.main_93)
                     break
                 }
 
@@ -3055,7 +3056,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     allAlbumsError = result.exceptionOrNull()?.message
-                        ?: "Не удалось загрузить плейлисты"
+                        ?: stringResource(R.string.main_94)
                     break
                 }
 
@@ -3097,7 +3098,7 @@ private fun HomeScreen(
                 localDownloads.firstOrNull { it.ownerId == saved.ownerId && it.audioId == saved.audioId }
             }
             playlistTracks = entries.map { it.toDownloadedAudio(context) }
-            playlistError = if (entries.isEmpty()) "Этот плейлист не сохранён локально" else null
+            playlistError = if (entries.isEmpty()) stringResource(R.string.main_95) else null
             isLoadingPlaylist = false
             return
         }
@@ -3131,7 +3132,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     playlistError = result.exceptionOrNull()?.message
-                        ?: "Не удалось загрузить плейлист"
+                        ?: stringResource(R.string.main_96)
                     break
                 }
 
@@ -3285,8 +3286,8 @@ private fun HomeScreen(
     }
     val homeNestedTitle = when {
         selectedArtist != null -> selectedArtist?.name
-        showAllPlaylists -> "Все плейлисты"
-        showAllArtists -> "Все исполнители"
+        showAllPlaylists -> stringResource(R.string.main_97)
+        showAllArtists -> stringResource(R.string.main_98)
         else -> null
     }
     val homeNestedBack = remember(homeNestedTitle, selectedArtist) {
@@ -3362,18 +3363,18 @@ private fun HomeScreen(
                 onPlay = { sortedTracks ->
                     val first = sortedTracks.firstOrNull()
                     when {
-                        first == null -> Toast.makeText(context, "В плейлисте пока нет треков", Toast.LENGTH_SHORT).show()
-                        mediaController == null -> Toast.makeText(context, "Плеер ещё подключается", Toast.LENGTH_SHORT).show()
-                        !playHomeQueue(sortedTracks, first) -> Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                        first == null -> Toast.makeText(context, stringResource(R.string.main_99), Toast.LENGTH_SHORT).show()
+                        mediaController == null -> Toast.makeText(context, stringResource(R.string.main_19), Toast.LENGTH_SHORT).show()
+                        !playHomeQueue(sortedTracks, first) -> Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onShuffle = { sortedTracks ->
                     val shuffledTracks = sortedTracks.shuffled()
                     val first = shuffledTracks.firstOrNull()
                     when {
-                        first == null -> Toast.makeText(context, "В плейлисте пока нет треков", Toast.LENGTH_SHORT).show()
-                        mediaController == null -> Toast.makeText(context, "Плеер ещё подключается", Toast.LENGTH_SHORT).show()
-                        !playHomeQueue(shuffledTracks, first) -> Toast.makeText(context, "Не удалось перемешать плейлист", Toast.LENGTH_SHORT).show()
+                        first == null -> Toast.makeText(context, stringResource(R.string.main_99), Toast.LENGTH_SHORT).show()
+                        mediaController == null -> Toast.makeText(context, stringResource(R.string.main_19), Toast.LENGTH_SHORT).show()
+                        !playHomeQueue(shuffledTracks, first) -> Toast.makeText(context, stringResource(R.string.main_101), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onDisableShuffle = {
@@ -3384,7 +3385,7 @@ private fun HomeScreen(
                     if (controller == null) {
                         Toast.makeText(
                             context,
-                            "Плеер ещё подключается",
+                            stringResource(R.string.main_19),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (offlineModeEnabled || selectedAlbum?.id == DOWNLOADED_PLAYLIST_ID) {
@@ -3393,12 +3394,12 @@ private fun HomeScreen(
                         }
                         val selectedEntry = orderedEntries.firstOrNull { it.ownerId == selectedTrack.ownerId && it.audioId == selectedTrack.id }
                         if (selectedEntry == null || !controller.playDownloadedTracks(context, orderedEntries, selectedEntry)) {
-                            Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_102), Toast.LENGTH_SHORT).show()
                         }
                     } else if (!playHomeQueue(sortedTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
-                            "Нет доступных аудиоссылок",
+                            stringResource(R.string.main_20),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -3426,21 +3427,21 @@ private fun HomeScreen(
                 onPlay = { queue ->
                     queue.firstOrNull()?.let { selected ->
                         if (!playHomeQueue(queue, selected)) {
-                            Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
                 onShuffle = { queue ->
                     queue.firstOrNull()?.let { selected ->
                         if (!playHomeQueue(queue, selected, shuffle = true)) {
-                            Toast.makeText(context, "Не удалось перемешать треки", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_103), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
                 onDisableShuffle = { mediaController?.shuffleModeEnabled = false },
                 onTrackClick = { queue, selected ->
                     if (!playHomeQueue(queue, selected)) {
-                        Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onTrackMenu = onTrackMenu,
@@ -3483,13 +3484,13 @@ private fun HomeScreen(
                     if (controller == null) {
                         Toast.makeText(
                             context,
-                            "Плеер ещё подключается",
+                            stringResource(R.string.main_19),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (!playHomeQueue(allTracks, selectedTrack)) {
                         Toast.makeText(
                             context,
-                            "Нет доступных аудиоссылок",
+                            stringResource(R.string.main_20),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -3521,7 +3522,7 @@ private fun HomeScreen(
                                 shuffledTracks.isEmpty() -> {
                                     Toast.makeText(
                                         context,
-                                        "Нет треков для воспроизведения",
+                                        stringResource(R.string.main_104),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3529,7 +3530,7 @@ private fun HomeScreen(
                                 controller == null -> {
                                     Toast.makeText(
                                         context,
-                                        "Плеер ещё подключается",
+                                        stringResource(R.string.main_19),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3537,7 +3538,7 @@ private fun HomeScreen(
                                 !playHomeQueue(shuffledTracks, shuffledTracks.first()) -> {
                                     Toast.makeText(
                                         context,
-                                        "Нет доступных аудиоссылок",
+                                        stringResource(R.string.main_20),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -3552,13 +3553,13 @@ private fun HomeScreen(
                             if (controller == null) {
                                 Toast.makeText(
                                     context,
-                                    "Плеер ещё подключается",
+                                    stringResource(R.string.main_19),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else if (!playHomeQueue(tracks, selectedTrack)) {
                                 Toast.makeText(
                                     context,
-                                    "Нет доступных аудиоссылок",
+                                    stringResource(R.string.main_20),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -3624,7 +3625,7 @@ private fun HomeScreen(
 
                             Text(
                                 text = loadError
-                                    ?: "Здесь пока ничего нет",
+                                    ?: stringResource(R.string.main_105),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
@@ -3707,12 +3708,12 @@ private fun MiniPlayer(
     val title = metadata.title
         ?.toString()
         ?.takeIf { it.isNotBlank() }
-        ?: "Неизвестный трек"
+        ?: stringResource(R.string.main_106)
 
     val artist = metadata.artist
         ?.toString()
         ?.takeIf { it.isNotBlank() }
-        ?: "Неизвестный исполнитель"
+        ?: stringResource(R.string.main_107)
 
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat())
@@ -3801,7 +3802,7 @@ private fun MiniPlayer(
             ) {
                 Icon(
                     Icons.Default.SkipPrevious,
-                    contentDescription = "Предыдущий трек"
+                    contentDescription = stringResource(R.string.main_108)
                 )
             }
 
@@ -3840,9 +3841,9 @@ private fun MiniPlayer(
                             Icons.Default.PlayArrow
                         },
                         contentDescription = if (isPlaying) {
-                            "Пауза"
+                            stringResource(R.string.main_109)
                         } else {
-                            "Воспроизвести"
+                            stringResource(R.string.main_110)
                         },
                         modifier = Modifier.size(28.dp)
                     )
@@ -3857,7 +3858,7 @@ private fun MiniPlayer(
             ) {
                 Icon(
                     Icons.Default.SkipNext,
-                    contentDescription = "Следующий трек"
+                    contentDescription = stringResource(R.string.main_111)
                 )
             }
 
@@ -3867,7 +3868,7 @@ private fun MiniPlayer(
             ) {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Закрыть плеер"
+                    contentDescription = stringResource(R.string.main_112)
                 )
             }
             }
@@ -3939,7 +3940,7 @@ private fun AllPlaylistsScreen(
         if (albums.isEmpty() && !isLoading) {
             item {
                 Text(
-                    text = error ?: "Плейлистов пока нет",
+                    text = error ?: stringResource(R.string.main_113),
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3949,8 +3950,8 @@ private fun AllPlaylistsScreen(
 
         items(albums, key = { "${it.ownerId}_${it.id}" }) { album ->
             SearchCollectionRow(
-                title = album.title.ifBlank { "Без названия" },
-                subtitle = album.artist.ifBlank { "Плейлист" },
+                title = album.title.ifBlank { stringResource(R.string.main_114) },
+                subtitle = album.artist.ifBlank { stringResource(R.string.main_115) },
                 coverUrl = album.coverUrl,
                 circular = false,
                 onClick = { onAlbumClick(album) }
@@ -3971,7 +3972,7 @@ private fun AllPlaylistsScreen(
         if (!hasMore && albums.isNotEmpty()) {
             item {
                 Text(
-                    text = "Все плейлисты загружены",
+                    text = stringResource(R.string.main_116),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -4020,7 +4021,7 @@ private fun AllArtistsScreen(
         if (artists.isEmpty() && !isLoading) {
             item {
                 Text(
-                    text = error ?: "Исполнителей пока нет",
+                    text = error ?: stringResource(R.string.main_117),
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4031,7 +4032,7 @@ private fun AllArtistsScreen(
         items(artists, key = { it.name }) { artist ->
             SearchCollectionRow(
                 title = artist.name,
-                subtitle = "Исполнитель",
+                subtitle = stringResource(R.string.main_118),
                 coverUrl = artist.coverUrl,
                 circular = true,
                 onClick = { onArtistClick(artist) }
@@ -4052,7 +4053,7 @@ private fun AllArtistsScreen(
         if (!hasMore && artists.isNotEmpty()) {
             item {
                 Text(
-                    text = "Все исполнители загружены",
+                    text = stringResource(R.string.main_119),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -4130,7 +4131,7 @@ private fun AllTracksScreen(
                     leadingIcon = {
                         Icon(
                             Icons.Default.Search,
-                            contentDescription = "Поиск"
+                            contentDescription = stringResource(R.string.main_2)
                         )
                     },
                     content = {}
@@ -4157,7 +4158,7 @@ private fun AllTracksScreen(
         ) {
             item {
                 Text(
-                    text = "Ничего не найдено",
+                    text = stringResource(R.string.main_121),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(24.dp),
@@ -4170,7 +4171,7 @@ private fun AllTracksScreen(
         if (tracks.isEmpty() && !isLoading) {
             item {
                 Text(
-                    text = error ?: "Треков пока нет",
+                    text = error ?: stringResource(R.string.main_122),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(24.dp),
@@ -4209,7 +4210,7 @@ private fun AllTracksScreen(
         if (!hasMore && tracks.isNotEmpty()) {
             item {
                 Text(
-                    text = "Все треки загружены",
+                    text = stringResource(R.string.main_123),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
@@ -4359,11 +4360,11 @@ private fun PlaylistScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
+                            contentDescription = stringResource(R.string.main_21)
                         )
                     }
                     Text(
-                        text = if (isArtist) "Исполнитель" else "Плейлист",
+                        text = if (isArtist) stringResource(R.string.main_118) else stringResource(R.string.main_115),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -4378,7 +4379,7 @@ private fun PlaylistScreen(
                         IconButton(onClick = { showAlbumMenu = true }) {
                             Icon(
                                 Icons.Default.MoreHoriz,
-                                contentDescription = "Управление плейлистом"
+                                contentDescription = stringResource(R.string.main_124)
                             )
                         }
                         DropdownMenuPopup(
@@ -4396,7 +4397,7 @@ private fun PlaylistScreen(
                                     DropdownMenuItem(
                                         interactionSource = albumMenuItemInteractionSource,
                                         shape = MaterialTheme.shapes.medium,
-                                        text = { Text("Управление плейлистом") },
+                                        text = { Text(stringResource(R.string.main_124)) },
                                         trailingContent = {
                                             Icon(
                                                 Icons.AutoMirrored.Filled.ArrowRight,
@@ -4422,7 +4423,7 @@ private fun PlaylistScreen(
                                             interactionSource = remember { MutableInteractionSource() }
                                         ) {
                                             DropdownMenuItem(
-                                                text = { Text("Редактировать") },
+                                                text = { Text(stringResource(R.string.main_125)) },
                                                 onClick = {
                                                     showAlbumMenu = false
                                                     showAlbumSubmenu = false
@@ -4434,7 +4435,7 @@ private fun PlaylistScreen(
                                                 }
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Удалить") },
+                                                text = { Text(stringResource(R.string.main_126)) },
                                                 onClick = {
                                                     showAlbumMenu = false
                                                     showAlbumSubmenu = false
@@ -4468,7 +4469,7 @@ private fun PlaylistScreen(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    text = shownAlbum.title.ifBlank { "Без названия" },
+                    text = shownAlbum.title.ifBlank { stringResource(R.string.main_114) },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -4492,7 +4493,7 @@ private fun PlaylistScreen(
 
                 Text(
                     text = if (tracks.isEmpty()) {
-                        if (isLoading) "Загрузка плейлиста…" else "Плейлист"
+                        if (isLoading) stringResource(R.string.main_127) else stringResource(R.string.main_115)
                     } else {
                         "${tracks.size} треков • ${formatAudioDuration(tracks.sumOf { it.duration })}"
                     },
@@ -4520,7 +4521,7 @@ private fun PlaylistScreen(
                     onClick = {
                         val host = instanceUrl
                         if (host.isNullOrBlank()) {
-                            Toast.makeText(context, "Не удалось определить адрес OpenVK", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_129), Toast.LENGTH_SHORT).show()
                             return@IconButton
                         }
 
@@ -4540,7 +4541,7 @@ private fun PlaylistScreen(
 
                         val message = when {
                             addedCount == 0 && skippedCount > 0 ->
-                                "Все треки уже загружены, в очереди или недоступны"
+                                stringResource(R.string.main_130)
                             skippedCount > 0 ->
                                 "Добавлено: $addedCount • пропущено: $skippedCount"
                             else ->
@@ -4553,7 +4554,7 @@ private fun PlaylistScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Download,
-                        contentDescription = "Скачать все треки",
+                        contentDescription = stringResource(R.string.main_133),
                         tint = if (canDownloadAllTracks) {
                             colors.onSurface
                         } else {
@@ -4578,9 +4579,9 @@ private fun PlaylistScreen(
                     Icon(
                         imageVector = Icons.Default.Shuffle,
                         contentDescription = if (shuffleEnabled) {
-                            "Отключить перемешивание"
+                            stringResource(R.string.main_134)
                         } else {
-                            "Перемешать плейлист"
+                            stringResource(R.string.main_135)
                         },
                         tint = if (shuffleEnabled) colors.primary else colors.onSurface,
                         modifier = Modifier.size(25.dp)
@@ -4599,7 +4600,7 @@ private fun PlaylistScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Воспроизвести плейлист",
+                            contentDescription = stringResource(R.string.main_136),
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -4621,7 +4622,7 @@ private fun PlaylistScreen(
         } else if (tracks.isEmpty()) {
             item {
                 Text(
-                    text = error ?: "В этом плейлисте пока нет треков",
+                    text = error ?: stringResource(R.string.main_137),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 24.dp),
@@ -4682,7 +4683,7 @@ private fun PlaylistScreen(
                             Spacer(Modifier.width(3.dp))
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "Трек загружен",
+                                contentDescription = stringResource(R.string.main_138),
                                 tint = colors.primary,
                                 modifier = Modifier.size(13.dp)
                             )
@@ -4692,7 +4693,7 @@ private fun PlaylistScreen(
                     Spacer(Modifier.height(3.dp))
 
                     Text(
-                        text = track.artist.ifBlank { "Неизвестный исполнитель" },
+                        text = track.artist.ifBlank { stringResource(R.string.main_107) },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
@@ -4715,12 +4716,12 @@ private fun PlaylistScreen(
                     val isDownloaded = "${track.ownerId}_${track.id}" in downloadedTrackKeys
                     Icon(
                         if (isDownloaded) Icons.Default.Check else Icons.Default.Download,
-                        contentDescription = if (isDownloaded) "Трек загружен" else "Скачать трек",
+                        contentDescription = if (isDownloaded) stringResource(R.string.main_138) else stringResource(R.string.main_139),
                         tint = if (isDownloaded) colors.primary else colors.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = { onTrackMenu(track) }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.MoreHoriz, contentDescription = "Меню трека", tint = colors.onSurfaceVariant)
+                    Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.main_140), tint = colors.onSurfaceVariant)
                 }
             }
         }
@@ -4731,18 +4732,18 @@ private fun PlaylistScreen(
             onDismissRequest = {
                 if (!isSavingAlbum) showEditAlbumDialog = false
             },
-            title = { Text("Редактировать плейлист") },
+            title = { Text(stringResource(R.string.main_141)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         state = editedTitleFieldState,
-                        label = { Text("Название") },
+                        label = { Text(stringResource(R.string.main_142)) },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         enabled = !isSavingAlbum
                     )
                     OutlinedTextField(
                         state = editedDescriptionFieldState,
-                        label = { Text("Описание") },
+                        label = { Text(stringResource(R.string.main_143)) },
                         lineLimits = TextFieldLineLimits.MultiLine(
                             minHeightInLines = 2,
                             maxHeightInLines = 4
@@ -4758,7 +4759,7 @@ private fun PlaylistScreen(
                         val token = accessToken
                         val host = instanceUrl
                         if (token.isNullOrBlank() || host.isNullOrBlank()) {
-                            Toast.makeText(context, "Необходимо войти в аккаунт", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_144), Toast.LENGTH_SHORT).show()
                             return@TextButton
                         }
                         isSavingAlbum = true
@@ -4779,7 +4780,7 @@ private fun PlaylistScreen(
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    it.message ?: "Не удалось изменить плейлист",
+                                    it.message ?: stringResource(R.string.main_145),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -4788,14 +4789,14 @@ private fun PlaylistScreen(
                     }
                 ) {
                     if (isSavingAlbum) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Сохранить")
+                    else Text(stringResource(R.string.main_146))
                 }
             },
             dismissButton = {
                 TextButton(
                     enabled = !isSavingAlbum,
                     onClick = { showEditAlbumDialog = false }
-                ) { Text("Отмена") }
+                ) { Text(stringResource(R.string.main_89)) }
             }
         )
     }
@@ -4803,7 +4804,7 @@ private fun PlaylistScreen(
     if (showDeleteAlbumDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteAlbumDialog = false },
-            title = { Text("Удалить плейлист?") },
+            title = { Text(stringResource(R.string.main_147)) },
             text = {
                 Text("Плейлист «${shownAlbum.title}» будет удалён. Это действие нельзя отменить.")
             },
@@ -4813,7 +4814,7 @@ private fun PlaylistScreen(
                         val token = accessToken
                         val host = instanceUrl
                         if (token.isNullOrBlank() || host.isNullOrBlank()) {
-                            Toast.makeText(context, "Необходимо войти в аккаунт", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, stringResource(R.string.main_144), Toast.LENGTH_SHORT).show()
                             return@TextButton
                         }
                         scope.launch {
@@ -4824,21 +4825,21 @@ private fun PlaylistScreen(
                             result.onSuccess {
                                 showDeleteAlbumDialog = false
                                 onAlbumDeleted()
-                                Toast.makeText(context, "Плейлист удалён", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, stringResource(R.string.main_149), Toast.LENGTH_SHORT).show()
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    it.message ?: "Не удалось удалить плейлист",
+                                    it.message ?: stringResource(R.string.main_150),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
                         }
                     }
-                ) { Text("Удалить") }
+                ) { Text(stringResource(R.string.main_126)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAlbumDialog = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.main_89))
                 }
             }
         )
@@ -4856,7 +4857,7 @@ private fun PlaylistScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Text(
-                    text = "Сортировка",
+                    text = stringResource(R.string.main_151),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -4886,7 +4887,7 @@ private fun PlaylistScreen(
                                 if (sortMode == mode) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
-                                        contentDescription = "Выбрано",
+                                        contentDescription = stringResource(R.string.main_152),
                                         tint = colors.primary
                                     )
                                 }
@@ -4955,7 +4956,7 @@ private fun HomeSectionHeader(
         ) {
             Icon(
                 Icons.Default.ArrowForward,
-                contentDescription = "Открыть все",
+                contentDescription = stringResource(R.string.main_153),
                 tint = colors.onSurface
             )
         }
@@ -4976,7 +4977,7 @@ private fun RecentTracksSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
-            title = "Недавно добавленные",
+            title = stringResource(R.string.main_154),
             onOpenAll = onOpenAll,
             trailingContent = {
                 Surface(
@@ -4989,7 +4990,7 @@ private fun RecentTracksSection(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Default.Shuffle,
-                            contentDescription = "Перемешать",
+                            contentDescription = stringResource(R.string.main_155),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -5099,7 +5100,7 @@ private fun RecentTrackItem(
                         if (isNotEmpty()) append(" • ")
                         append(formatAudioDuration(track.duration))
                     }
-                }.ifBlank { "Неизвестный исполнитель" },
+                }.ifBlank { stringResource(R.string.main_107) },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
@@ -5113,7 +5114,7 @@ private fun RecentTrackItem(
         ) {
             Icon(
                 Icons.Default.MoreHoriz,
-                contentDescription = "Меню трека",
+                contentDescription = stringResource(R.string.main_140),
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
@@ -5226,7 +5227,7 @@ private fun PlaylistsSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
-            title = "Плейлисты",
+            title = stringResource(R.string.main_11),
             onOpenAll = onOpenAll
         )
 
@@ -5250,14 +5251,14 @@ private fun PlaylistsSection(
                         )
 
                         Text(
-                            text = album.title.ifBlank { "Без названия" },
+                            text = album.title.ifBlank { stringResource(R.string.main_114) },
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
 
                         Text(
-                            text = album.artist.ifBlank { "Неизвестный исполнитель" },
+                            text = album.artist.ifBlank { stringResource(R.string.main_107) },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -5278,7 +5279,7 @@ private fun ArtistsSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         HomeSectionHeader(
-            title = "Исполнители",
+            title = stringResource(R.string.main_8),
             onOpenAll = onOpenAll
         )
 
@@ -5508,7 +5509,7 @@ private fun SearchScreen(
             searchResults = it
         }.onFailure {
             searchResults = emptyList()
-            searchError = it.message ?: "Не удалось выполнить поиск"
+            searchError = it.message ?: stringResource(R.string.main_156)
         }
 
         isSearching = false
@@ -5526,7 +5527,7 @@ private fun SearchScreen(
         }
 
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
-            collectionError = "Необходимо войти в аккаунт"
+            collectionError = stringResource(R.string.main_144)
             return@LaunchedEffect
         }
 
@@ -5547,7 +5548,7 @@ private fun SearchScreen(
                     track.artist.contains(artist.name, ignoreCase = true)
                 }
             }.onFailure {
-                collectionError = it.message ?: "Не удалось загрузить содержимое"
+                collectionError = it.message ?: stringResource(R.string.main_157)
             }
         } else {
             val targetAlbum = album!!
@@ -5563,7 +5564,7 @@ private fun SearchScreen(
                 )
                 if (result.isFailure) {
                     collectionError = result.exceptionOrNull()?.message
-                        ?: "Не удалось загрузить содержимое"
+                        ?: stringResource(R.string.main_157)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -5586,17 +5587,17 @@ private fun SearchScreen(
         when {
             queue.isEmpty() -> Toast.makeText(
                 context,
-                "Нет треков для воспроизведения",
+                stringResource(R.string.main_104),
                 Toast.LENGTH_SHORT
             ).show()
             mediaController == null -> Toast.makeText(
                 context,
-                "Плеер ещё подключается",
+                stringResource(R.string.main_19),
                 Toast.LENGTH_SHORT
             ).show()
             mediaController?.playTracks(queue, selectedTrack, shuffle) != true -> Toast.makeText(
                 context,
-                "Нет доступных аудиоссылок",
+                stringResource(R.string.main_20),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -5676,9 +5677,9 @@ private fun SearchScreen(
             active = false,
             onActiveChange = {},
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Поиск музыки") },
+            placeholder = { Text(stringResource(R.string.main_158)) },
             leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = "Поиск")
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.main_2))
             },
             trailingIcon = {
                 val explicitIconTint = if (hideExplicit) {
@@ -5697,9 +5698,9 @@ private fun SearchScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_explicit),
                                 contentDescription = if (hideExplicit) {
-                                    "Показывать Explicit"
+                                    stringResource(R.string.main_159)
                                 } else {
-                                    "Скрывать Explicit"
+                                    stringResource(R.string.main_160)
                                 },
                                 tint = explicitIconTint,
                                 modifier = Modifier.fillMaxSize()
@@ -5719,7 +5720,7 @@ private fun SearchScreen(
                     }
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Очистить")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.main_161))
                         }
                     }
                 }
@@ -5759,7 +5760,7 @@ private fun SearchScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Введите название трека, плейлиста или исполнителя",
+                        stringResource(R.string.main_162),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -5799,7 +5800,7 @@ private fun SearchScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "Ничего не найдено",
+                            stringResource(R.string.main_121),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -5880,7 +5881,7 @@ private fun SearchScreen(
                                                         selectedEntry
                                                     ) != true
                                                 ) {
-                                                    Toast.makeText(context, "Не удалось запустить локальный трек", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, stringResource(R.string.main_102), Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                             onMenu = { onTrackMenu(track) }
@@ -5914,7 +5915,7 @@ private fun SearchScreen(
                                     Box(Modifier.animateItem()) {
                                         SearchCollectionRow(
                                             title = artist.name,
-                                            subtitle = "Исполнитель",
+                                            subtitle = stringResource(R.string.main_118),
                                             coverUrl = artist.coverUrl,
                                             circular = true,
                                             onClick = { selectedArtist = artist }
@@ -5996,7 +5997,7 @@ private fun SearchTrackRow(
             color = colors.onSurfaceVariant
         )
         IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Default.MoreHoriz, contentDescription = "Меню трека", tint = colors.onSurfaceVariant)
+            Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.main_140), tint = colors.onSurfaceVariant)
         }
     }
 }
@@ -6075,7 +6076,7 @@ private fun LibraryScreen(
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
-            title = "Загруженная музыка",
+            title = stringResource(R.string.main_91),
             artist = "${localDownloads.size} треков офлайн",
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
@@ -6157,8 +6158,8 @@ private fun LibraryScreen(
     }
     SideEffect {
         val pageTitle = when (selectedLibraryPage) {
-            "create_playlist" -> "Создать плейлист"
-            "upload_audio" -> "Загрузить аудио"
+            "create_playlist" -> stringResource(R.string.main_164)
+            "upload_audio" -> stringResource(R.string.main_165)
             else -> selectedAlbum?.title
         }
         onNestedPageChanged(pageTitle, nestedBack)
@@ -6179,7 +6180,7 @@ private fun LibraryScreen(
             return@LaunchedEffect
         }
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank() || userId <= 0L) {
-            loadError = "Не удалось определить текущий аккаунт"
+            loadError = stringResource(R.string.main_166)
             return@LaunchedEffect
         }
 
@@ -6195,7 +6196,7 @@ private fun LibraryScreen(
                     offset = trackOffset
                 )
                 if (result.isFailure) {
-                    loadError = result.exceptionOrNull()?.message ?: "Не удалось загрузить сохранённую музыку"
+                    loadError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_167)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -6216,7 +6217,7 @@ private fun LibraryScreen(
                 )
                 if (result.isFailure) {
                     if (loadError == null) {
-                        loadError = result.exceptionOrNull()?.message ?: "Не удалось загрузить плейлисты"
+                        loadError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_94)
                     }
                     break
                 }
@@ -6251,7 +6252,7 @@ private fun LibraryScreen(
         }
         if (offlineModeEnabled) {
             playlistTracks = emptyList()
-            playlistError = "Этот плейлист не сохранён локально"
+            playlistError = stringResource(R.string.main_95)
             isLoadingPlaylist = false
             return@LaunchedEffect
         }
@@ -6261,7 +6262,7 @@ private fun LibraryScreen(
             return@LaunchedEffect
         }
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
-            playlistError = "Необходимо войти в аккаунт"
+            playlistError = stringResource(R.string.main_144)
             return@LaunchedEffect
         }
 
@@ -6281,7 +6282,7 @@ private fun LibraryScreen(
                     albumId = album.id
                 )
                 if (result.isFailure) {
-                    playlistError = result.exceptionOrNull()?.message ?: "Не удалось загрузить плейлист"
+                    playlistError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_96)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -6327,13 +6328,13 @@ private fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    "Загрузить аудио",
+                    stringResource(R.string.main_165),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 if (instanceUrl.isNullOrBlank()) {
                     Text(
-                        "Не удалось определить адрес OpenVK.",
+                        stringResource(R.string.main_168),
                         color = MaterialTheme.colorScheme.error
                     )
                 } else {
@@ -6402,7 +6403,7 @@ private fun LibraryScreen(
                     first != null && controller?.playTracks(queue, first) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
                 }
             },
             onShuffle = { queue ->
@@ -6415,7 +6416,7 @@ private fun LibraryScreen(
                     first != null && controller?.playTracks(queue, first, shuffle = true) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, "Не удалось перемешать плейлист", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, stringResource(R.string.main_101), Toast.LENGTH_SHORT).show()
                 }
             },
             onDisableShuffle = { controller?.shuffleModeEnabled = false },
@@ -6428,7 +6429,7 @@ private fun LibraryScreen(
                     controller?.playTracks(queue, track) == true
                 }
                 if (!started) {
-                    Toast.makeText(context, "Не удалось начать воспроизведение", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, stringResource(R.string.main_100), Toast.LENGTH_SHORT).show()
                 }
             },
             onTrackMenu = onTrackMenu,
@@ -6459,7 +6460,7 @@ private fun LibraryScreen(
     ) {
         item {
             Text(
-                "Сохранённая музыка",
+                stringResource(R.string.main_169),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -6489,8 +6490,8 @@ private fun LibraryScreen(
                     selectedAlbum = OpenVkAlbum(
                         id = 0L,
                         ownerId = userId,
-                        title = "Любимые треки",
-                        artist = "Сохранённая музыка",
+                        title = stringResource(R.string.main_170),
+                        artist = stringResource(R.string.main_169),
                         coverUrl = null
                     )
                 },
@@ -6519,13 +6520,13 @@ private fun LibraryScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (offlineModeEnabled) "Загруженная музыка" else "Любимые треки",
+                            if (offlineModeEnabled) stringResource(R.string.main_91) else stringResource(R.string.main_170),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             if (offlineModeEnabled) "${localDownloads.size} треков доступно офлайн"
-                            else if (isLoading) "Загрузка…" else "${savedTracks.size} треков",
+                            else if (isLoading) stringResource(R.string.main_172) else "${savedTracks.size} треков",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                         )
@@ -6537,7 +6538,7 @@ private fun LibraryScreen(
 
         item {
             Text(
-                "Плейлисты",
+                stringResource(R.string.main_11),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
@@ -6553,7 +6554,7 @@ private fun LibraryScreen(
         } else if (libraryAlbums.isEmpty()) {
             item {
                 Text(
-                    "Плейлистов пока нет",
+                    stringResource(R.string.main_113),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp)
                 )
@@ -6563,8 +6564,8 @@ private fun LibraryScreen(
         items(libraryAlbums, key = { "${it.ownerId}_${it.id}" }) { album ->
             Box(Modifier.animateItem()) {
                 SearchCollectionRow(
-                    title = album.title.ifBlank { "Без названия" },
-                    subtitle = album.artist.ifBlank { "Плейлист" },
+                    title = album.title.ifBlank { stringResource(R.string.main_114) },
+                    subtitle = album.artist.ifBlank { stringResource(R.string.main_115) },
                     coverUrl = album.coverUrl,
                     circular = false,
                     onClick = { selectedAlbum = album }
@@ -6588,7 +6589,7 @@ private fun LibraryScreen(
                 ) {
                     Icon(
                         imageVector = if (showLibraryFabMenu) Icons.Default.Close else Icons.Default.Add,
-                        contentDescription = if (showLibraryFabMenu) "Закрыть меню" else "Добавить",
+                        contentDescription = if (showLibraryFabMenu) stringResource(R.string.main_174) else stringResource(R.string.main_175),
                         modifier = Modifier.graphicsLayer { rotationZ = fabRotation }
                     )
                 }
@@ -6599,7 +6600,7 @@ private fun LibraryScreen(
                     showLibraryFabMenu = false
                     selectedLibraryPage = "create_playlist"
                 },
-                text = { Text("Создать плейлист") },
+                text = { Text(stringResource(R.string.main_164)) },
                 icon = { Icon(Icons.Default.QueueMusic, contentDescription = null) }
             )
             FloatingActionButtonMenuItem(
@@ -6607,7 +6608,7 @@ private fun LibraryScreen(
                     showLibraryFabMenu = false
                     selectedLibraryPage = "upload_audio"
                 },
-                text = { Text("Загрузить аудио") },
+                text = { Text(stringResource(R.string.main_165)) },
                 icon = { Icon(Icons.Default.MusicNote, contentDescription = null) }
             )
         }
@@ -6660,14 +6661,14 @@ private fun TrackActionsBottomSheet(
                         connection.getInputStream().use { input ->
                             context.contentResolver.openOutputStream(destination, "w")?.use { output ->
                                 input.copyTo(output)
-                            } ?: error("Не удалось открыть файл для записи")
+                            } ?: error(stringResource(R.string.main_176))
                         }
                     }
                 }
                 result.onSuccess {
-                    Toast.makeText(context, "Исходный файл сохранён", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, stringResource(R.string.main_177), Toast.LENGTH_SHORT).show()
                 }.onFailure {
-                    Toast.makeText(context, it.message ?: "Не удалось сохранить файл", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, it.message ?: stringResource(R.string.main_178), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -6731,7 +6732,7 @@ private fun TrackActionsBottomSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        track.artist.ifBlank { "Неизвестный исполнитель" },
+                        track.artist.ifBlank { stringResource(R.string.main_107) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
@@ -6749,10 +6750,10 @@ private fun TrackActionsBottomSheet(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrackAction(Icons.Default.PlayCircleOutline, "Воспроизвести", modifier = Modifier.weight(1f), onClick = onPlay)
+                TrackAction(Icons.Default.PlayCircleOutline, stringResource(R.string.main_110), modifier = Modifier.weight(1f), onClick = onPlay)
                 TrackAction(
                     if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    if (isSavedAudio) "В аудиозаписях" else "Добавить в аудиозаписи",
+                    if (isSavedAudio) stringResource(R.string.main_179) else stringResource(R.string.main_180),
                     modifier = Modifier.weight(1f),
                     enabled = !favoriteUpdateInProgress
                 ) {
@@ -6762,14 +6763,14 @@ private fun TrackActionsBottomSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TrackAction(
                     Icons.Default.MusicNote,
-                    "Альбом",
+                    stringResource(R.string.main_181),
                     modifier = Modifier.weight(1f),
                     enabled = track.albumId != null && !track.albumTitle.isNullOrBlank(),
                     onClick = onOpenAlbum
                 )
                 TrackAction(
                     Icons.Default.Person,
-                    "Автор",
+                    stringResource(R.string.main_182),
                     modifier = Modifier.weight(1f),
                     enabled = track.artist.isNotBlank(),
                     onClick = onOpenArtist
@@ -6778,13 +6779,13 @@ private fun TrackActionsBottomSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TrackAction(
                     if (isDownloaded) Icons.Default.DeleteOutline else Icons.Default.Download,
-                    if (isDownloaded) "Удалить трек" else "Скачать трек",
+                    if (isDownloaded) stringResource(R.string.main_183) else stringResource(R.string.main_139),
                     modifier = Modifier.weight(1f),
                     onClick = onDownloadTrack
                 )
                 TrackAction(
                     Icons.Default.MusicNote,
-                    "Сохранить как…",
+                    stringResource(R.string.main_184),
                     modifier = Modifier.weight(1f),
                     enabled = !track.url.isNullOrBlank()
                 ) {
@@ -6801,7 +6802,7 @@ private fun TrackActionsBottomSheet(
                 }
                 TrackAction(
                     Icons.Default.MoreHoriz,
-                    "Поделиться",
+                    stringResource(R.string.main_185),
                     modifier = Modifier.weight(1f),
                     enabled = !track.url.isNullOrBlank()
                 ) {
@@ -6810,7 +6811,7 @@ private fun TrackActionsBottomSheet(
                         putExtra(Intent.EXTRA_SUBJECT, "${track.artist} — ${track.title}")
                         putExtra(Intent.EXTRA_TEXT, "${track.artist} — ${track.title}\n${track.url}")
                     }
-                    context.startActivity(Intent.createChooser(shareIntent, "Поделиться треком"))
+                    context.startActivity(Intent.createChooser(shareIntent, stringResource(R.string.main_186)))
                 }
             }
             if (hasSelectedLyrics) {
@@ -6818,7 +6819,7 @@ private fun TrackActionsBottomSheet(
                 Surface(
                     onClick = {
                         onDeleteLyrics()
-                        Toast.makeText(context, "Выбранный текст удалён", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, stringResource(R.string.main_187), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -6832,7 +6833,7 @@ private fun TrackActionsBottomSheet(
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Удалить выбранный текст")
+                        Text(stringResource(R.string.main_188))
                     }
                 }
             }
@@ -6939,10 +6940,10 @@ private fun FullScreenPlayer(
     val metadata = mediaItem.mediaMetadata
     val title = metadata.title?.toString()
         ?.takeIf { it.isNotBlank() }
-        ?: "Неизвестный трек"
+        ?: stringResource(R.string.main_106)
     val artist = metadata.artist?.toString()
         ?.takeIf { it.isNotBlank() }
-        ?: "Неизвестный исполнитель"
+        ?: stringResource(R.string.main_107)
     val mediaKey = mediaItem.mediaId
     val localDownloadKey = mediaKey
         .takeIf { it.startsWith("download_") }
@@ -7167,11 +7168,11 @@ private fun FullScreenPlayer(
                     IconButton(onClick = onClose) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Закрыть плеер"
+                            contentDescription = stringResource(R.string.main_112)
                         )
                     }
                     Text(
-                        text = "Сейчас играет",
+                        text = stringResource(R.string.main_189),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
@@ -7179,7 +7180,7 @@ private fun FullScreenPlayer(
                     IconButton(onClick = { currentTrack?.let(onTrackMenu) }, enabled = currentTrack != null) {
                         Icon(
                             Icons.Default.MoreHoriz,
-                            contentDescription = "Действия с треком"
+                            contentDescription = stringResource(R.string.main_190)
                         )
                     }
                 }
@@ -7341,7 +7342,7 @@ private fun FullScreenPlayer(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = if (currentTrackDownloaded) Icons.Default.DeleteOutline else Icons.Default.Download,
-                                        contentDescription = if (currentTrackDownloaded) "Удалить трек" else "Скачать трек",
+                                        contentDescription = if (currentTrackDownloaded) stringResource(R.string.main_183) else stringResource(R.string.main_139),
                                         modifier = Modifier.size(23.dp)
                                     )
                                 }
@@ -7357,7 +7358,7 @@ private fun FullScreenPlayer(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = if (isSavedAudio) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = if (isSavedAudio) "Удалить из медиатеки" else "Добавить в медиатеку",
+                                        contentDescription = if (isSavedAudio) stringResource(R.string.main_191) else stringResource(R.string.main_192),
                                         modifier = Modifier.size(25.dp)
                                     )
                                 }
@@ -7490,7 +7491,7 @@ private fun FullScreenPlayer(
                                     contentColor = if (shuffleEnabled) colors.onSecondaryContainer else colors.onSurfaceVariant
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Shuffle, contentDescription = if (shuffleEnabled) "Выключить перемешивание" else "Включить перемешивание", modifier = Modifier.size(24.dp))
+                                        Icon(Icons.Default.Shuffle, contentDescription = if (shuffleEnabled) stringResource(R.string.main_193) else stringResource(R.string.main_194), modifier = Modifier.size(24.dp))
                                     }
                                 }
                                 Spacer(Modifier.width(8.dp))
@@ -7517,7 +7518,7 @@ private fun FullScreenPlayer(
                                     contentColor = colors.primary
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Предыдущий трек", modifier = Modifier.size(34.dp))
+                                        Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.main_108), modifier = Modifier.size(34.dp))
                                     }
                                 }
                                 Surface(
@@ -7534,7 +7535,7 @@ private fun FullScreenPlayer(
                                     contentColor = colors.primary
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.SkipNext, contentDescription = "Следующий трек", modifier = Modifier.size(34.dp))
+                                        Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.main_111), modifier = Modifier.size(34.dp))
                                     }
                                 }
                                 Surface(
@@ -7563,7 +7564,7 @@ private fun FullScreenPlayer(
                                         ) { playing ->
                                             Icon(
                                                 imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                                contentDescription = if (playing) "Пауза" else "Воспроизвести",
+                                                contentDescription = if (playing) stringResource(R.string.main_109) else stringResource(R.string.main_110),
                                                 modifier = Modifier.size(48.dp)
                                             )
                                         }
@@ -7592,9 +7593,9 @@ private fun FullScreenPlayer(
                             Box(contentAlignment = Alignment.Center) {
                                 Box(modifier = Modifier.size(24.dp)) {
                                     Icon(Icons.Default.Repeat, contentDescription = when (repeatMode) {
-                                        Player.REPEAT_MODE_ALL -> "Повтор всего"
-                                        Player.REPEAT_MODE_ONE -> "Повтор одного трека"
-                                        else -> "Включить повтор"
+                                        Player.REPEAT_MODE_ALL -> stringResource(R.string.main_195)
+                                        Player.REPEAT_MODE_ONE -> stringResource(R.string.main_196)
+                                        else -> stringResource(R.string.main_197)
                                     }, modifier = Modifier.fillMaxSize())
                                     if (repeatMode == Player.REPEAT_MODE_ONE) {
                                         Box(
@@ -7655,7 +7656,7 @@ private fun FullScreenPlayer(
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Эффекты", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(stringResource(R.string.main_198), style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
                 Surface(
@@ -7673,7 +7674,7 @@ private fun FullScreenPlayer(
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Subtitles, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Текст", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(stringResource(R.string.main_199), style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
                 Surface(
@@ -7696,7 +7697,7 @@ private fun FullScreenPlayer(
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(actionIconSize))
                         Spacer(Modifier.width(6.dp))
-                        Text("Далее", style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(stringResource(R.string.main_200), style = if (compactLayout) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
             }
@@ -7718,7 +7719,7 @@ private fun FullScreenPlayer(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Далее", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                                Text(stringResource(R.string.main_200), style = MaterialTheme.typography.titleLarge, color = colors.primary)
                                 Text(formatTrackCount(upcomingIndices.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             }
                             val shuffleCorner by animateDpAsState(
@@ -7738,14 +7739,14 @@ private fun FullScreenPlayer(
                             ) {
                                 Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    Text("Перемешать", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(R.string.main_155), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
                         Spacer(Modifier.height(16.dp))
                         val queueIndices = playedIndices + listOf(currentIndex).filter { it in 0 until queueCount } + upcomingIndices
                         if (queueIndices.isEmpty()) {
-                            Text("Нет следующих треков", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                            Text(stringResource(R.string.main_201), modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
                                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                         } else {
                             LazyColumn(
@@ -7762,8 +7763,8 @@ private fun FullScreenPlayer(
                                     val isAlreadyPlayed = index in playedIndices
                                     val isCurrentlyPlaying = index == currentIndex
                                     val queueMetadata = queueItem.mediaMetadata
-                                    val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный трек"
-                                    val queueArtist = queueMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: "Неизвестный исполнитель"
+                                    val queueTitle = queueMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.main_106)
+                                    val queueArtist = queueMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.main_107)
                                     Surface(
                                         onClick = {
                                             controller.seekTo(index, 0L)
@@ -7855,7 +7856,7 @@ private fun FullScreenPlayer(
                                             if (!shuffleEnabled) {
                                                 Icon(
                                                     Icons.Default.DragHandle,
-                                                    contentDescription = "Перетащить трек",
+                                                    contentDescription = stringResource(R.string.main_202),
                                                     tint = colors.onSurfaceVariant,
                                                     modifier = Modifier.size(22.dp)
                                                 )
@@ -7885,10 +7886,10 @@ private fun formatTrackCount(count: Int): String {
     val mod100 = count % 100
     val mod10 = count % 10
     val word = when {
-        mod100 in 11..14 -> "треков"
-        mod10 == 1 -> "трек"
-        mod10 in 2..4 -> "трека"
-        else -> "треков"
+        mod100 in 11..14 -> stringResource(R.string.main_203)
+        mod10 == 1 -> stringResource(R.string.main_204)
+        mod10 in 2..4 -> stringResource(R.string.main_205)
+        else -> stringResource(R.string.main_203)
     }
     return count.toString() + " " + word
 }
