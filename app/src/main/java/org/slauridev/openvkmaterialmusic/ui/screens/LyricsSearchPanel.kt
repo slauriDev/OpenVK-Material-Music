@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import android.util.Xml
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
@@ -25,6 +27,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -131,7 +134,7 @@ internal fun LyricsSearchPanel(
                     onValueChange = { query = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    label = { Text("Название, исполнитель или фрагмент текста") }
+                    label = { Text(stringResource(R.string.lyrics_search_placeholder)) }
                 )
                 IconButton(
                     enabled = query.isNotBlank() && !isLoading,
@@ -142,15 +145,15 @@ internal fun LyricsSearchPanel(
                         scope.launch {
                             repository.search(query.trim()).onSuccess {
                                 results = it
-                                if (it.isEmpty()) error = "Тексты не найдены"
+                                if (it.isEmpty()) error = stringResource(R.string.lyrics_not_found)
                             }.onFailure {
-                                error = it.message ?: "Не удалось выполнить поиск"
+                                error = it.message ?: stringResource(R.string.lyrics_search_failed)
                             }
                             isLoading = false
                         }
                     }
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Найти текст")
+                    Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.lyrics_search_action))
                 }
             }
 
@@ -174,7 +177,7 @@ internal fun LyricsSearchPanel(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Найди подходящий текст песни",
+                        stringResource(R.string.lyrics_search_hint),
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -233,13 +236,13 @@ internal fun LyricsSearchPanel(
                                                 line.words.size > 1 || line.words.any { it.endMs > it.startMs }
                                             } == true -> Icon(
                                                 imageVector = Icons.Rounded.AutoAwesome,
-                                                contentDescription = "Пословная синхронизация",
+                                                contentDescription = stringResource(R.string.lyrics_sync_word),
                                                 tint = colors.primary,
                                                 modifier = Modifier.size(19.dp)
                                             )
                                             result.isSynced -> Icon(
                                                 imageVector = Icons.Rounded.Lyrics,
-                                                contentDescription = "Построчная синхронизация",
+                                                contentDescription = stringResource(R.string.lyrics_sync_line),
                                                 tint = colors.primary,
                                                 modifier = Modifier.size(19.dp)
                                             )
@@ -513,7 +516,7 @@ private fun lyricsText(result: LyricsSearchResult): String {
     result.syncedLyrics?.takeIf { it.isNotBlank() }?.let { return stripLrcTimestamps(it) }
     result.ttmlLyrics?.takeIf { it.isNotBlank() }?.let { return extractTtmlText(it) }
     result.plainLyrics?.takeIf { it.isNotBlank() }?.let { return it }
-    return "Текст недоступен"
+    return stringResource(R.string.lyrics_unavailable)
 }
 
 private fun stripLrcTimestamps(value: String): String =
@@ -542,8 +545,8 @@ private fun extractTtmlText(value: String): String {
             }
             event = parser.next()
         }
-        lines.joinToString("\n").ifBlank { "Текст недоступен" }
-    }.getOrDefault("Не удалось прочитать синхронизированный текст")
+        lines.joinToString("\n").ifBlank { stringResource(R.string.lyrics_unavailable) }
+    }.getOrDefault(stringResource(R.string.lyrics_sync_read_failed))
 }
 
 
