@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.player
 
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
@@ -14,6 +16,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.common.Player
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import org.slauridev.openvkmaterialmusic.MainActivity
 import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
 import org.slauridev.openvkmaterialmusic.data.AudioEffectsSettingsManager
 
@@ -56,11 +61,71 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        player = exoPlayer
-        AudioEffectsRuntime.attach(effectsProcessor, exoPlayer)
-        statsTracker = PlaybackStatsTracker(this, exoPlayer, serviceScope)
-        mediaSession = MediaSession.Builder(this, exoPlayer)
-            .build()
+            player = exoPlayer
+            AudioEffectsRuntime.attach(effectsProcessor, exoPlayer)
+            statsTracker = PlaybackStatsTracker(this, exoPlayer, serviceScope)
+
+            // Восстанавливаем предыдущую очередь, если она существует.
+            PlaybackStateStore.restore(this, exoPlayer)
+
+            // Сохраняем состояние при изменениях плеера.
+            exoPlayer.addListener(object : Player.Listener {
+
+                private fun saveState() {
+                    PlaybackStateStore.createSnapshot(exoPlayer)?.let { snapshot ->
+                        PlaybackStateStore.save(this@PlaybackService, snapshot)
+                    }
+                }
+
+                override fun onMediaItemTransition(
+                    mediaItem: androidx.media3.common.MediaItem?,
+                    reason: Int
+                ) {
+                    saveState()
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    saveState()
+                }
+
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int
+                ) {
+                    saveState()
+                }
+
+                override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                    saveState()
+                }
+
+                override fun onRepeatModeChanged(repeatMode: Int) {
+                    saveState()
+                }
+            })
+
+            // Дополнительно сохраняем позицию каждые 5 секунд.
+            serviceScope.launch {
+                while (true) {
+                    delay(5_000)
+
+                    PlaybackStateStore.createSnapshot(exoPlayer)?.let { snapshot ->
+                        PlaybackStateStore.save(this@PlaybackService, snapshot)
+                    }
+                }
+            }
+
+            val sessionIntent = PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            mediaSession = MediaSession.Builder(this, exoPlayer)
+                .setSessionActivity(sessionIntent)
+                .build()
 
         serviceScope.launch {
             val effects = AudioEffectsSettingsManager.load(this@PlaybackService)
@@ -103,6 +168,12 @@ class PlaybackService : MediaSessionService() {
         AudioEffectsRuntime.attach(null, null)
         audioEffectsProcessor = null
         serviceScope.cancel()
+
+        player?.let { exoPlayer ->
+            PlaybackStateStore.createSnapshot(exoPlayer)?.let { snapshot ->
+                PlaybackStateStore.save(this, snapshot)
+            }
+        }
 
         super.onDestroy()
     }
