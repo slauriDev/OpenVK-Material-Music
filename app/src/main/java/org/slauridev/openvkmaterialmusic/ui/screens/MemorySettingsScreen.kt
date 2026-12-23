@@ -419,6 +419,7 @@ private fun MemoryCategoryRow(
     canSelect: Boolean,
     onToggle: () -> Unit
 ) {
+    val context = LocalContext.current
     val fraction = if (totalBytes > 0L) category.sizeBytes.toFloat() / totalBytes.toFloat() else 0f
     Surface(
         modifier = Modifier.fillMaxWidth(),
