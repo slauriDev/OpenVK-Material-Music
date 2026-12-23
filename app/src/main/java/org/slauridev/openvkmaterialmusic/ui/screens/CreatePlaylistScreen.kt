@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ fun CreatePlaylistScreen(
     var isCreating by remember { mutableStateOf(false) }
     var creationError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val filteredTracks = remember(tracks, query) {
         if (query.isBlank()) tracks
@@ -243,15 +245,15 @@ fun CreatePlaylistScreen(
                 val token = accessToken
                 val url = instanceUrl
                 if (token.isNullOrBlank() || url.isNullOrBlank()) {
-                    creationError = stringResource(R.string.error_login_required)
+                    creationError = context.getString(R.string.error_login_required)
                     return@Button
                 }
                 if (title.isBlank()) {
-                    creationError = stringResource(R.string.error_playlist_title_required)
+                    creationError = context.getString(R.string.error_playlist_title_required)
                     return@Button
                 }
                 if (selectedTrackKeys.isEmpty()) {
-                    creationError = stringResource(R.string.error_playlist_track_required)
+                    creationError = context.getString(R.string.error_playlist_track_required)
                     return@Button
                 }
 
@@ -286,13 +288,13 @@ fun CreatePlaylistScreen(
                                     )
                                 )
                             }.onFailure { error ->
-                                creationError = stringResource(R.string.error_playlist_created_tracks_failed, error.message.orEmpty())
+                                creationError = context.getString(R.string.error_playlist_created_tracks_failed, error.message.orEmpty())
                             }
                         }.onFailure { error ->
-                            creationError = error.message ?: stringResource(R.string.error_playlist_create_failed)
+                            creationError = error.message ?: context.getString(R.string.error_playlist_create_failed)
                         }
                     } catch (error: Exception) {
-                        creationError = error.message ?: stringResource(R.string.error_playlist_create_exception)
+                        creationError = error.message ?: context.getString(R.string.error_playlist_create_exception)
                     } finally {
                         isCreating = false
                     }

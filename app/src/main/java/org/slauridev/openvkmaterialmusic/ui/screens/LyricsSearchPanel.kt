@@ -145,9 +145,9 @@ internal fun LyricsSearchPanel(
                         scope.launch {
                             repository.search(query.trim()).onSuccess {
                                 results = it
-                                if (it.isEmpty()) error = stringResource(R.string.lyrics_not_found)
+                                if (it.isEmpty()) error = context.getString(R.string.lyrics_not_found)
                             }.onFailure {
-                                error = it.message ?: stringResource(R.string.lyrics_search_failed)
+                                error = it.message ?: context.getString(R.string.lyrics_search_failed)
                             }
                             isLoading = false
                         }
@@ -457,7 +457,7 @@ internal fun LyricsSearchPanel(
                             }
                         }
                         else -> Text(
-                            text = lyricsText(current),
+                            text = lyricsText(current, context),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
@@ -512,11 +512,11 @@ internal fun LyricsSearchPanel(
     }
 }
 
-private fun lyricsText(result: LyricsSearchResult): String {
+private fun lyricsText(result: LyricsSearchResult, context: android.content.Context): String {
     result.syncedLyrics?.takeIf { it.isNotBlank() }?.let { return stripLrcTimestamps(it) }
-    result.ttmlLyrics?.takeIf { it.isNotBlank() }?.let { return extractTtmlText(it) }
+    result.ttmlLyrics?.takeIf { it.isNotBlank() }?.let { return extractTtmlText(it, context) }
     result.plainLyrics?.takeIf { it.isNotBlank() }?.let { return it }
-    return stringResource(R.string.lyrics_unavailable)
+    return context.getString(R.string.lyrics_unavailable)
 }
 
 private fun stripLrcTimestamps(value: String): String =
@@ -524,7 +524,7 @@ private fun stripLrcTimestamps(value: String): String =
         line.replace(Regex("^\\s*\\[(?:\\d{1,2}:)?\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?\\]"), "").trim()
     }
 
-private fun extractTtmlText(value: String): String {
+private fun extractTtmlText(value: String, context: android.content.Context): String {
     return runCatching {
         val parser = Xml.newPullParser()
         parser.setInput(value.reader())
@@ -545,8 +545,8 @@ private fun extractTtmlText(value: String): String {
             }
             event = parser.next()
         }
-        lines.joinToString("\n").ifBlank { stringResource(R.string.lyrics_unavailable) }
-    }.getOrDefault(stringResource(R.string.lyrics_sync_read_failed))
+        lines.joinToString("\n").ifBlank { context.getString(R.string.lyrics_unavailable) }
+    }.getOrDefault(context.getString(R.string.lyrics_sync_read_failed))
 }
 
 

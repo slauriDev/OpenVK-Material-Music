@@ -76,6 +76,8 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         mutableFloatStateOf(settings.snowfallIntensity.coerceIn(1f, 3f))
     }
     val colors = MaterialTheme.colorScheme
+    val lightThemeLabel = stringResource(R.string.theme_light)
+    val darkThemeLabel = stringResource(R.string.theme_dark)
     val darkMode = when (settings.themeMode) {
         "dark" -> true
         "light" -> false
@@ -119,8 +121,8 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     },
                     onSelect = {
                         update(settings.copy(themeMode = when (it) {
-                            stringResource(R.string.theme_light) -> "light"
-                            stringResource(R.string.theme_dark) -> "dark"
+                            lightThemeLabel -> "light"
+                            darkThemeLabel -> "dark"
                             else -> "system"
                         }))
                     }
