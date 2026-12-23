@@ -41,6 +41,17 @@ fun PlayerSettingsScreen(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    val alignmentLeft = stringResource(R.string.alignment_left)
+    val alignmentCenter = stringResource(R.string.alignment_center)
+    val sizeSmall = stringResource(R.string.size_small)
+    val sizeMedium = stringResource(R.string.size_medium)
+    val sizeLarge = stringResource(R.string.size_large)
+    val controlsCompact = stringResource(R.string.controls_compact)
+    val controlsNormal = stringResource(R.string.controls_normal)
+    val controlsLarge = stringResource(R.string.controls_large)
+    val progressWave = stringResource(R.string.progress_wave)
+    val progressBar = stringResource(R.string.progress_bar)
+    val progressOutline = stringResource(R.string.progress_outline)
     var settings by remember { mutableStateOf(PlayerSettings()) }
     var loaded by remember { mutableStateOf(false) }
 
@@ -99,18 +110,18 @@ fun PlayerSettingsScreen(
                 Text(stringResource(R.string.player_alignment), color = colors.onSurface)
                 ChoiceRow(
                     listOf(stringResource(R.string.alignment_left), stringResource(R.string.alignment_center)),
-                    if (settings.titleAlignment == "start") stringResource(R.string.alignment_left) else stringResource(R.string.alignment_center)
+                    if (settings.titleAlignment == "start") alignmentLeft else alignmentCenter
                 ) {
-                    settings = settings.copy(titleAlignment = if (it == stringResource(R.string.alignment_left)) "start" else "center")
+                    settings = settings.copy(titleAlignment = if (it == alignmentLeft) "start" else "center")
                 }
 
                 Text(stringResource(R.string.player_size), color = colors.onSurface)
                 ChoiceRow(
-                    listOf(stringResource(R.string.size_small), stringResource(R.string.size_medium), stringResource(R.string.size_large)),
-                    mapOf("small" to stringResource(R.string.size_small), "medium" to stringResource(R.string.size_medium), "large" to stringResource(R.string.size_large))[settings.titleSize] ?: stringResource(R.string.size_medium)
+                    listOf(sizeSmall, sizeMedium, sizeLarge),
+                    mapOf("small" to sizeSmall, "medium" to sizeMedium, "large" to sizeLarge)[settings.titleSize] ?: sizeMedium
                 ) {
                     settings = settings.copy(
-                        titleSize = mapOf(stringResource(R.string.size_small) to "small", stringResource(R.string.size_medium) to "medium", stringResource(R.string.size_large) to "large")[it] ?: "medium"
+                        titleSize = mapOf(sizeSmall to "small", sizeMedium to "medium", sizeLarge to "large")[it] ?: "medium"
                     )
                 }
             }
@@ -123,11 +134,11 @@ fun PlayerSettingsScreen(
 
             SettingsSection(stringResource(R.string.player_controls)) {
                 ChoiceRow(
-                    listOf(stringResource(R.string.controls_compact), stringResource(R.string.controls_normal), stringResource(R.string.controls_large)),
-                    mapOf("compact" to stringResource(R.string.controls_compact), "normal" to stringResource(R.string.controls_normal), "large" to stringResource(R.string.controls_large))[settings.controlsSize] ?: stringResource(R.string.controls_normal)
+                    listOf(controlsCompact, controlsNormal, controlsLarge),
+                    mapOf("compact" to controlsCompact, "normal" to controlsNormal, "large" to controlsLarge)[settings.controlsSize] ?: controlsNormal
                 ) {
                     settings = settings.copy(
-                        controlsSize = mapOf(stringResource(R.string.controls_compact) to "compact", stringResource(R.string.controls_normal) to "normal", stringResource(R.string.controls_large) to "large")[it] ?: "normal"
+                        controlsSize = mapOf(controlsCompact to "compact", controlsNormal to "normal", controlsLarge to "large")[it] ?: "normal"
                     )
                 }
                 SettingSwitch(stringResource(R.string.player_shuffle_repeat), settings.shuffleRepeatVisible) {
@@ -144,14 +155,14 @@ fun PlayerSettingsScreen(
             SettingsSection(stringResource(R.string.player_mini)) {
                 Text(stringResource(R.string.player_progress_display), color = colors.primary)
                 ChoiceRow(
-                    listOf(stringResource(R.string.progress_wave), stringResource(R.string.progress_bar), stringResource(R.string.progress_outline)),
-                    mapOf("wave" to stringResource(R.string.progress_wave), "line" to stringResource(R.string.progress_bar), "outline" to stringResource(R.string.progress_outline))[settings.miniProgress] ?: stringResource(R.string.progress_wave)
+                    listOf(progressWave, progressBar, progressOutline),
+                    mapOf("wave" to progressWave, "line" to progressBar, "outline" to progressOutline)[settings.miniProgress] ?: progressWave
                 ) {
                     settings = settings.copy(
                         miniProgress = mapOf(
-                            stringResource(R.string.progress_wave) to "wave",
-                            stringResource(R.string.progress_bar) to "line",
-                            stringResource(R.string.progress_outline) to "outline"
+                            progressWave to "wave",
+                            progressBar to "line",
+                            progressOutline to "outline"
                         )[it] ?: "wave"
                     )
                 }

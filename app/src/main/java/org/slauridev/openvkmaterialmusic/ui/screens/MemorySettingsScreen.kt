@@ -140,7 +140,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Выбрано: ${selectedFiles.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(formatMemorySize(selectedBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(formatMemorySize(selectedBytes, context), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(onClick = { showDeleteConfirmation = true }, enabled = !isDeleting) {
                             Icon(Icons.Default.Delete, contentDescription = null)
@@ -207,7 +207,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        formatMemorySize(currentSnapshot.totalBytes),
+                                        formatMemorySize(currentSnapshot.totalBytes, context),
                                         style = MaterialTheme.typography.headlineMedium,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -311,7 +311,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        formatMemorySize(file.sizeBytes),
+                                        formatMemorySize(file.sizeBytes, context),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -365,7 +365,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
             text = {
                 Text(
                     "Будет удалено файлов: ${selectedFiles.size}\n" +
-                        "Освободится примерно: ${formatMemorySize(selectedBytes)}\n\n" +
+                        "Освободится примерно: ${formatMemorySize(selectedBytes, context)}\n\n" +
                         stringResource(R.string.action_irreversible_warning)
                 )
             },
@@ -394,7 +394,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    stringResource(R.string.memory_delete_failed),
+                                    context.getString(R.string.memory_delete_failed),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -433,7 +433,7 @@ private fun MemoryCategoryRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
                 Text(category.title, modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
-                Text(formatMemorySize(category.sizeBytes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(formatMemorySize(category.sizeBytes, context), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 if (canSelect) {
                     Checkbox(checked = selected, onCheckedChange = { onToggle() })
                 } else if (category.protected) {
@@ -456,9 +456,9 @@ private fun MemoryCategoryRow(
     }
 }
 
-private fun formatMemorySize(bytes: Long): String {
+private fun formatMemorySize(bytes: Long, context: android.content.Context): String {
     if (bytes < 1024L) return "$bytes Б"
-    val units = listOf(stringResource(R.string.unit_kb), stringResource(R.string.unit_mb), stringResource(R.string.unit_gb), stringResource(R.string.unit_tb))
+    val units = listOf(context.getString(R.string.unit_kb), context.getString(R.string.unit_mb), context.getString(R.string.unit_gb), context.getString(R.string.unit_tb))
     var value = bytes.toDouble()
     var unitIndex = -1
     do {

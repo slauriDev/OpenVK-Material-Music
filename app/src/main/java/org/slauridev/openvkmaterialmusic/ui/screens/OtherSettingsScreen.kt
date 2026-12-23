@@ -106,7 +106,7 @@ fun OtherSettingsScreen(
                         } else {
                             Toast.makeText(
                                 context,
-                                stringResource(R.string.restart_failed),
+                                context.getString(R.string.restart_failed),
                                 Toast.LENGTH_LONG
                             ).show()
                         }

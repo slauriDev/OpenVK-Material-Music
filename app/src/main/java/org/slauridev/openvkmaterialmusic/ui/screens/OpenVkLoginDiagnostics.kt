@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.json.JSONObject
+import org.slauridev.openvkmaterialmusic.R
 import org.slauridev.openvkmaterialmusic.web.OpenVkWebViewHost
 
 @Composable
