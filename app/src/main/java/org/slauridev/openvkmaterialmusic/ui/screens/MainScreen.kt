@@ -4780,7 +4780,7 @@ private fun PlaylistScreen(
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    it.message ?: stringResource(R.string.main_145),
+                                    it.message ?: context.getString(R.string.main_145),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -4829,7 +4829,7 @@ private fun PlaylistScreen(
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    it.message ?: stringResource(R.string.main_150),
+                                    it.message ?: context.getString(R.string.main_150),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -5509,7 +5509,7 @@ private fun SearchScreen(
             searchResults = it
         }.onFailure {
             searchResults = emptyList()
-            searchError = it.message ?: stringResource(R.string.main_156)
+            searchError = it.message ?: context.getString(R.string.main_156)
         }
 
         isSearching = false
@@ -5548,7 +5548,7 @@ private fun SearchScreen(
                     track.artist.contains(artist.name, ignoreCase = true)
                 }
             }.onFailure {
-                collectionError = it.message ?: stringResource(R.string.main_157)
+                collectionError = it.message ?: context.getString(R.string.main_157)
             }
         } else {
             val targetAlbum = album!!
@@ -5564,7 +5564,7 @@ private fun SearchScreen(
                 )
                 if (result.isFailure) {
                     collectionError = result.exceptionOrNull()?.message
-                        ?: stringResource(R.string.main_157)
+                        ?: context.getString(R.string.main_157)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -6668,7 +6668,7 @@ private fun TrackActionsBottomSheet(
                 result.onSuccess {
                     Toast.makeText(context, context.getString(R.string.main_177), Toast.LENGTH_SHORT).show()
                 }.onFailure {
-                    Toast.makeText(context, it.message ?: stringResource(R.string.main_178), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, it.message ?: context.getString(R.string.main_178), Toast.LENGTH_LONG).show()
                 }
             }
         }
