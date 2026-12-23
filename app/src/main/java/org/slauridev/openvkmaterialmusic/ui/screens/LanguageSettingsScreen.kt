@@ -75,14 +75,14 @@ fun LanguageSettingsScreen(
         ) {
             LanguageOption(
                 title = stringResource(R.string.language_russian),
-                subtitle = stringResource(R.string.language_russian_english),
+                subtitle = stringResource(R.string.language_translator),
                 selected = selectedLanguage.startsWith("ru"),
                 onClick = { selectLanguage("ru") }
             )
 
             LanguageOption(
                 title = stringResource(R.string.language_english),
-                subtitle = stringResource(R.string.language_english),
+                subtitle = stringResource(R.string.language_translator),
                 selected = selectedLanguage.startsWith("en"),
                 onClick = { selectLanguage("en") }
             )
