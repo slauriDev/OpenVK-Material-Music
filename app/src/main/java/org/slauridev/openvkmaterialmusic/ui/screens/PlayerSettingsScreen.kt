@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +67,7 @@ fun PlayerSettingsScreen(
                 Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
             }
             Text(
-                "Вид плеера",
+                stringResource(R.string.player_view),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
@@ -76,10 +79,10 @@ fun PlayerSettingsScreen(
             }) {
                 Icon(Icons.Default.Refresh, null, tint = colors.primary)
                 Spacer(Modifier.width(4.dp))
-                Text("Сбросить", color = colors.primary)
+                Text(stringResource(R.string.action_reset), color = colors.primary)
             }
             Button(onClick = onDone, shape = RoundedCornerShape(24.dp)) {
-                Text("Готово")
+                Text(stringResource(R.string.action_done))
             }
         }
 
@@ -92,63 +95,63 @@ fun PlayerSettingsScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            SettingsSection("Название") {
-                Text("Выравнивание", color = colors.onSurface)
+            SettingsSection(stringResource(R.string.player_title)) {
+                Text(stringResource(R.string.player_alignment), color = colors.onSurface)
                 ChoiceRow(
-                    listOf("Слева", "По центру"),
-                    if (settings.titleAlignment == "start") "Слева" else "По центру"
+                    listOf(stringResource(R.string.alignment_left), stringResource(R.string.alignment_center)),
+                    if (settings.titleAlignment == "start") stringResource(R.string.alignment_left) else stringResource(R.string.alignment_center)
                 ) {
-                    settings = settings.copy(titleAlignment = if (it == "Слева") "start" else "center")
+                    settings = settings.copy(titleAlignment = if (it == stringResource(R.string.alignment_left)) "start" else "center")
                 }
 
-                Text("Размер", color = colors.onSurface)
+                Text(stringResource(R.string.player_size), color = colors.onSurface)
                 ChoiceRow(
-                    listOf("Мелкое", "Среднее", "Крупное"),
-                    mapOf("small" to "Мелкое", "medium" to "Среднее", "large" to "Крупное")[settings.titleSize] ?: "Среднее"
+                    listOf(stringResource(R.string.size_small), stringResource(R.string.size_medium), stringResource(R.string.size_large)),
+                    mapOf("small" to stringResource(R.string.size_small), "medium" to stringResource(R.string.size_medium), "large" to stringResource(R.string.size_large))[settings.titleSize] ?: stringResource(R.string.size_medium)
                 ) {
                     settings = settings.copy(
-                        titleSize = mapOf("Мелкое" to "small", "Среднее" to "medium", "Крупное" to "large")[it] ?: "medium"
+                        titleSize = mapOf(stringResource(R.string.size_small) to "small", stringResource(R.string.size_medium) to "medium", stringResource(R.string.size_large) to "large")[it] ?: "medium"
                     )
                 }
             }
 
-            SettingsSection("Прогресс") {
-                SettingSwitch("Волновой прогресс", settings.fullscreenWaveEnabled) {
+            SettingsSection(stringResource(R.string.player_progress)) {
+                SettingSwitch(stringResource(R.string.player_wave_progress), settings.fullscreenWaveEnabled) {
                     settings = settings.copy(fullscreenWaveEnabled = it)
                 }
             }
 
-            SettingsSection("Кнопки управления") {
+            SettingsSection(stringResource(R.string.player_controls)) {
                 ChoiceRow(
-                    listOf("Компактные", "Обычные", "Крупные"),
-                    mapOf("compact" to "Компактные", "normal" to "Обычные", "large" to "Крупные")[settings.controlsSize] ?: "Обычные"
+                    listOf(stringResource(R.string.controls_compact), stringResource(R.string.controls_normal), stringResource(R.string.controls_large)),
+                    mapOf("compact" to stringResource(R.string.controls_compact), "normal" to stringResource(R.string.controls_normal), "large" to stringResource(R.string.controls_large))[settings.controlsSize] ?: stringResource(R.string.controls_normal)
                 ) {
                     settings = settings.copy(
-                        controlsSize = mapOf("Компактные" to "compact", "Обычные" to "normal", "Крупные" to "large")[it] ?: "normal"
+                        controlsSize = mapOf(stringResource(R.string.controls_compact) to "compact", stringResource(R.string.controls_normal) to "normal", stringResource(R.string.controls_large) to "large")[it] ?: "normal"
                     )
                 }
-                SettingSwitch("Перемешивание и повтор", settings.shuffleRepeatVisible) {
+                SettingSwitch(stringResource(R.string.player_shuffle_repeat), settings.shuffleRepeatVisible) {
                     settings = settings.copy(shuffleRepeatVisible = it)
                 }
             }
 
-            SettingsSection("Обложка") {
-                SettingSwitch("Листать треки обложкой", settings.swipeCoverToChangeTrack) {
+            SettingsSection(stringResource(R.string.player_cover)) {
+                SettingSwitch(stringResource(R.string.player_swipe_cover), settings.swipeCoverToChangeTrack) {
                     settings = settings.copy(swipeCoverToChangeTrack = it)
                 }
             }
 
-            SettingsSection("Мини-плеер") {
-                Text("Отображение прогресса", color = colors.primary)
+            SettingsSection(stringResource(R.string.player_mini)) {
+                Text(stringResource(R.string.player_progress_display), color = colors.primary)
                 ChoiceRow(
-                    listOf("Волна", "Полоса", "Контур"),
-                    mapOf("wave" to "Волна", "line" to "Полоса", "outline" to "Контур")[settings.miniProgress] ?: "Волна"
+                    listOf(stringResource(R.string.progress_wave), stringResource(R.string.progress_bar), stringResource(R.string.progress_outline)),
+                    mapOf("wave" to stringResource(R.string.progress_wave), "line" to stringResource(R.string.progress_bar), "outline" to stringResource(R.string.progress_outline))[settings.miniProgress] ?: stringResource(R.string.progress_wave)
                 ) {
                     settings = settings.copy(
                         miniProgress = mapOf(
-                            "Волна" to "wave",
-                            "Полоса" to "line",
-                            "Контур" to "outline"
+                            stringResource(R.string.progress_wave) to "wave",
+                            stringResource(R.string.progress_bar) to "line",
+                            stringResource(R.string.progress_outline) to "outline"
                         )[it] ?: "wave"
                     )
                 }
