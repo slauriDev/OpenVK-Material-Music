@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,12 +54,12 @@ fun LanguageSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Язык / Language") },
+                title = { Text(stringResource(R.string.settings_language)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -71,15 +74,15 @@ fun LanguageSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LanguageOption(
-                title = "Русский",
-                subtitle = "Russian",
+                title = stringResource(R.string.language_russian),
+                subtitle = stringResource(R.string.language_russian_english),
                 selected = selectedLanguage.startsWith("ru"),
                 onClick = { selectLanguage("ru") }
             )
 
             LanguageOption(
-                title = "English",
-                subtitle = "English",
+                title = stringResource(R.string.language_english),
+                subtitle = stringResource(R.string.language_english),
                 selected = selectedLanguage.startsWith("en"),
                 onClick = { selectLanguage("en") }
             )
