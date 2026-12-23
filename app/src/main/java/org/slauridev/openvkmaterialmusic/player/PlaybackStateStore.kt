@@ -13,10 +13,25 @@ object PlaybackStateStore {
 
     private const val PREFS_NAME = "playback_state"
     private const val STATE_KEY = "saved_state"
+    private const val DISMISSED_KEY = "player_dismissed"
+
+    fun isDismissed(context: Context): Boolean {
+        return context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(DISMISSED_KEY, false)
+    }
 
     /**
-     * Создаёт снимок текущего состояния плеера.
+     * Сбрасывает закрытие при появлении новой очереди.
      */
+    fun markActive(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(DISMISSED_KEY, false)
+            .apply()
+    }
+
     fun createSnapshot(player: Player): String? {
         if (player.mediaItemCount == 0) return null
 
@@ -66,24 +81,25 @@ object PlaybackStateStore {
         }.getOrNull()
     }
 
-    /**
-     * Сохраняет готовый снимок в SharedPreferences.
-     */
     fun save(context: Context, snapshot: String) {
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
+        val appContext = context.applicationContext
+        val preferences = appContext.getSharedPreferences(
+            PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+
+        if (preferences.getBoolean(DISMISSED_KEY, false)) return
+
+        preferences.edit()
             .putString(STATE_KEY, snapshot)
-            .commit()
+            .apply()
     }
 
-    /**
-     * Восстанавливает очередь и позицию.
-     * Воспроизведение всегда остаётся на паузе.
-     */
     fun restore(context: Context, player: Player): Boolean {
         val preferences = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        if (preferences.getBoolean(DISMISSED_KEY, false)) return false
 
         val snapshot = preferences.getString(STATE_KEY, null)
             ?: return false
@@ -155,12 +171,13 @@ object PlaybackStateStore {
     }
 
     /**
-     * Удаляет сохранённое состояние.
+     * Полностью закрывает плеер и запрещает восстановление очереди.
      */
     fun clear(context: Context) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
+            .putBoolean(DISMISSED_KEY, true)
             .remove(STATE_KEY)
             .commit()
     }

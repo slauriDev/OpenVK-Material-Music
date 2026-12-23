@@ -103,6 +103,16 @@ class PlaybackService : MediaSessionService() {
                 override fun onRepeatModeChanged(repeatMode: Int) {
                     saveState()
                 }
+
+                override fun onTimelineChanged(
+                    timeline: androidx.media3.common.Timeline,
+                    reason: Int
+                ) {
+                    if (exoPlayer.mediaItemCount > 0) {
+                        PlaybackStateStore.markActive(this@PlaybackService)
+                        saveState()
+                    }
+                }
             })
 
             // Дополнительно сохраняем позицию каждые 5 секунд.

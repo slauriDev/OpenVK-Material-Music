@@ -180,6 +180,7 @@ import org.slauridev.openvkmaterialmusic.data.PlayerSettings
 import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
+import org.slauridev.openvkmaterialmusic.player.PlaybackStateStore
 
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
 import android.content.ComponentName
@@ -366,6 +367,11 @@ fun MainScreen(
     val colors = MaterialTheme.colorScheme
     val motionScheme = MaterialTheme.motionScheme
     val context = LocalContext.current
+
+    var miniPlayerDismissed by remember {
+        mutableStateOf(PlaybackStateStore.isDismissed(context))
+    }
+
     val mainScope = rememberCoroutineScope()
     val downloadManager = remember(context) { DownloadManager.get(context) }
     val downloadQueue by downloadManager.queue.collectAsState()
@@ -485,15 +491,21 @@ fun MainScreen(
                 override fun onEvents(player: Player, events: Player.Events) {
                     currentMediaId = player.currentMediaItem?.mediaId
                     playerIsPlaying = player.isPlaying
+                    if (player.mediaItemCount > 0) {
+                        miniPlayerDismissed = false
+                    }
                 }
             }
             currentMediaId = controller.currentMediaItem?.mediaId
             playerIsPlaying = controller.isPlaying
+            if (controller.mediaItemCount > 0) {
+                miniPlayerDismissed = false
+            }
             controller.addListener(listener)
             onDispose { controller.removeListener(listener) }
         }
     }
-    
+
     val controllerFuture = remember(context) {
         val sessionToken = SessionToken(
             context,
@@ -502,14 +514,14 @@ fun MainScreen(
                 PlaybackService::class.java
             )
         )
-    
+
         MediaController.Builder(context, sessionToken)
             .buildAsync()
     }
-    
+
     DisposableEffect(controllerFuture) {
         var disposed = false
-    
+
         controllerFuture.addListener(
             {
                 if (!disposed) {
@@ -523,7 +535,7 @@ fun MainScreen(
             },
             ContextCompat.getMainExecutor(context)
         )
-    
+
         onDispose {
             disposed = true
             MediaController.releaseFuture(controllerFuture)
@@ -556,7 +568,7 @@ fun MainScreen(
     var savedAccounts by remember {
         mutableStateOf<List<SavedAccount>>(emptyList())
     }
-    
+
     var activeAccountId by remember {
         mutableIntStateOf(1)
     }
@@ -564,7 +576,7 @@ fun MainScreen(
     var accountProfiles by remember {
         mutableStateOf<Map<Int, OpenVkUser>>(emptyMap())
     }
-    
+
     LaunchedEffect(accessToken, instanceUrl) {
         showAllTracks = false
         selectedAlbum = null
@@ -573,14 +585,14 @@ fun MainScreen(
 
         val accounts = SessionManager.getAccounts(context)
         val activeId = SessionManager.getActiveAccountId(context)
-    
+
         savedAccounts = accounts
         activeAccountId = activeId
-    
+
         // Сначала отображаем локальный кэш
         // (профили, сохранённые ранее)
         val cachedProfiles = mutableMapOf<Int, OpenVkUser>()
-    
+
         accounts.forEach { account ->
             if (account.firstName != null || account.lastName != null) {
                 cachedProfiles[account.id] = OpenVkUser(
@@ -591,18 +603,18 @@ fun MainScreen(
                 )
             }
         }
-    
+
         accountProfiles = cachedProfiles
-    
+
         // Затем обновляем профили через сеть
         accounts.forEach { account ->
             try {
                 val api = OpenVkApiClient(account.instanceUrl)
                 val result = api.getCurrentUser(account.token)
-    
+
                 result.onSuccess { user ->
                     accountProfiles = accountProfiles + (account.id to user)
-    
+
                     SessionManager.saveProfile(
                         context = context,
                         accountId = account.id,
@@ -619,17 +631,17 @@ fun MainScreen(
             }
         }
     }
-    
+
     LaunchedEffect(accessToken, instanceUrl) {
         userProfile = null
-    
+
         if (!accessToken.isNullOrBlank() && !instanceUrl.isNullOrBlank()) {
             // Загружаем локально сохранённый профиль
             val accounts = SessionManager.getAccounts(context)
             val activeId = SessionManager.getActiveAccountId(context)
-    
+
             val savedAccount = accounts.find { it.id == activeId }
-    
+
             if (savedAccount != null &&
                 (savedAccount.firstName != null || savedAccount.lastName != null)
             ) {
@@ -640,17 +652,17 @@ fun MainScreen(
                     avatarUrl = savedAccount.avatarUrl
                 )
             }
-    
+
             // Пробуем обновить профиль через сеть
             try {
                 val api = OpenVkApiClient(instanceUrl)
                 val result = api.getCurrentUser(accessToken)
-    
+
                 result.onSuccess { user ->
                     userProfile = user
-    
+
                     accountProfiles = accountProfiles + (activeId to user)
-    
+
                     SessionManager.saveProfile(
                         context = context,
                         accountId = activeId,
@@ -761,11 +773,20 @@ fun MainScreen(
             if (!showFullPlayer) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Column {
+                if (!miniPlayerDismissed) {
                     MiniPlayer(
                         controller = mediaController,
                         settings = playerSettings,
-                        onOpenFullPlayer = { showFullPlayer = true }
+                        onOpenFullPlayer = { showFullPlayer = true },
+                        onClose = {
+                            PlaybackStateStore.clear(context)
+                            miniPlayerDismissed = true
+
+                            mediaController?.stop()
+                            mediaController?.clearMediaItems()
+                        }
                     )
+                }
 
                     ShortNavigationBar(
                         containerColor = Color.Transparent,
@@ -928,7 +949,7 @@ fun MainScreen(
                             }
                         }
                     }
-                
+
 
                 AnimatedVisibility(
                     visible = showFullPlayer && mediaController != null,
@@ -1181,7 +1202,7 @@ fun MainScreen(
                 intensity = appearanceSettings.snowfallIntensity
             )
         }
-    
+
         }
 
         androidx.compose.animation.AnimatedVisibility(
@@ -1248,7 +1269,7 @@ private fun MainTopBar(
                 .windowInsetsTopHeight(WindowInsets.statusBars)
                 .background(Color.Black.copy(alpha = fadeProgress.coerceIn(0f, 1f) * 0.45f))
         )
-        
+
         // Контент верхней панели
         Box(
             modifier = Modifier
@@ -1813,12 +1834,12 @@ private fun ProfileBottomSheet(
             val trailingInteraction = remember { MutableInteractionSource() }
             val isLeadingPressed by leadingInteraction.collectIsPressedAsState()
             val isTrailingPressed by trailingInteraction.collectIsPressedAsState()
-            
+
             val springSpec = spring<Dp>(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMediumLow
             )
-            
+
             val leadingInnerCorner by animateDpAsState(
                 targetValue = if (isLeadingPressed) 28.dp else 10.dp,
                 animationSpec = springSpec,
@@ -1834,7 +1855,7 @@ private fun ProfileBottomSheet(
                 animationSpec = springSpec,
                 label = "iconOffset"
             )
-            
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1876,7 +1897,7 @@ private fun ProfileBottomSheet(
                         )
                     }
                 }
-            
+
                 // Правая акцентная кнопка: Настройки скачиваний
                 Surface(
                     onClick = onDownloadSettings,
@@ -2056,7 +2077,7 @@ private fun ProfileBottomSheet(
             }
         )
     }
-    
+
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -2697,19 +2718,19 @@ private fun HomeScreen(
     var allTracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
-    
+
     var allTracksOffset by remember {
         mutableStateOf(0)
     }
-    
+
     var isLoadingAllTracks by remember {
         mutableStateOf(false)
     }
-    
+
     var hasMoreAllTracks by remember {
         mutableStateOf(true)
     }
-    
+
     var allTracksError by remember {
         mutableStateOf<String?>(null)
     }
@@ -2738,7 +2759,7 @@ private fun HomeScreen(
     var playlistError by remember {
         mutableStateOf<String?>(null)
     }
-    
+
     val coroutineScope = rememberCoroutineScope()
     val refreshState = rememberPullToRefreshState()
 
@@ -3222,7 +3243,7 @@ private fun HomeScreen(
             isLoadingPlaylist = false
         }
     }
-    
+
     fun playHomeQueue(queue: List<OpenVkAudio>, selected: OpenVkAudio, shuffle: Boolean = false): Boolean {
         val controller = mediaController ?: return false
         if (offlineModeEnabled) {
@@ -3458,7 +3479,7 @@ private fun HomeScreen(
                 },
                 onTrackClick = { selectedTrack ->
                     val controller = mediaController
-                
+
                     if (controller == null) {
                         Toast.makeText(
                             context,
@@ -3484,7 +3505,7 @@ private fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(32.dp)
             ) {
-    
+
                 // Недавно добавленные
                 item {
                     RecentTracksSection(
@@ -3495,7 +3516,7 @@ private fun HomeScreen(
                         onShuffle = {
                             val shuffledTracks = tracks.shuffled()
                             val controller = mediaController
-                        
+
                             when {
                                 shuffledTracks.isEmpty() -> {
                                     Toast.makeText(
@@ -3504,7 +3525,7 @@ private fun HomeScreen(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
-                        
+
                                 controller == null -> {
                                     Toast.makeText(
                                         context,
@@ -3512,7 +3533,7 @@ private fun HomeScreen(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
-                        
+
                                 !playHomeQueue(shuffledTracks, shuffledTracks.first()) -> {
                                     Toast.makeText(
                                         context,
@@ -3527,7 +3548,7 @@ private fun HomeScreen(
                         },
                         onTrackClick = { selectedTrack ->
                             val controller = mediaController
-                        
+
                             if (controller == null) {
                                 Toast.makeText(
                                     context,
@@ -3545,7 +3566,7 @@ private fun HomeScreen(
                         onTrackMenu = onTrackMenu
                     )
                 }
-    
+
                 // Плейлисты
                 item {
                     PlaylistsSection(
@@ -3558,7 +3579,7 @@ private fun HomeScreen(
                         onAlbumClick = onOpenPlaylist
                     )
                 }
-    
+
                 // Исполнители
                 item {
                     ArtistsSection(
@@ -3576,10 +3597,10 @@ private fun HomeScreen(
                         }
                     )
                 }
-    
+
                 // Подкасты пока не выводим:
                 // источник данных API ещё не определён.
-    
+
                 if (
                     !isLoading &&
                     tracks.isEmpty() &&
@@ -3598,9 +3619,9 @@ private fun HomeScreen(
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-    
+
                             Spacer(Modifier.height(12.dp))
-    
+
                             Text(
                                 text = loadError
                                     ?: "Здесь пока ничего нет",
@@ -3621,7 +3642,8 @@ private fun HomeScreen(
 private fun MiniPlayer(
     controller: MediaController?,
     settings: PlayerSettings = PlayerSettings(),
-    onOpenFullPlayer: () -> Unit
+    onOpenFullPlayer: () -> Unit,
+    onClose: () -> Unit
 ) {
     if (controller == null) return
 
@@ -3840,10 +3862,7 @@ private fun MiniPlayer(
             }
 
             IconButton(
-                onClick = {
-                    controller.stop()
-                    controller.clearMediaItems()
-                },
+                onClick = onClose,
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
@@ -5065,7 +5084,7 @@ private fun RecentTrackItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-            
+
                 if (track.isExplicit) {
                     ExplicitBadge()
                 }
