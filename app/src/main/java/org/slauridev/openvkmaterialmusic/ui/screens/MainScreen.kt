@@ -5527,7 +5527,7 @@ private fun SearchScreen(
         }
 
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
-            collectionError = stringResource(R.string.main_144)
+            collectionError = context.getString(R.string.main_144)
             return@LaunchedEffect
         }
 
