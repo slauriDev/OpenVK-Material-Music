@@ -2,6 +2,8 @@
 
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -151,13 +154,13 @@ fun ProfileScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Общая статистика", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.stats_overview), style = MaterialTheme.typography.titleLarge)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     val options = listOf(
-                        PlaybackStatsPeriod.WEEK to "Неделя",
-                        PlaybackStatsPeriod.LAST_30_DAYS to "30 дней",
-                        PlaybackStatsPeriod.YEAR to "1 год",
-                        PlaybackStatsPeriod.CUSTOM to "Свой"
+                        PlaybackStatsPeriod.WEEK to stringResource(R.string.period_week),
+                        PlaybackStatsPeriod.LAST_30_DAYS to stringResource(R.string.period_30_days),
+                        PlaybackStatsPeriod.YEAR to stringResource(R.string.period_year),
+                        PlaybackStatsPeriod.CUSTOM to stringResource(R.string.period_custom)
                     )
                     options.forEachIndexed { index, (value, label) ->
                         SegmentedButton(
@@ -198,7 +201,7 @@ fun ProfileScreen(
                                         selectedBucketDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
                                     selectedPeriod == PlaybackStatsPeriod.CUSTOM && customRange != null ->
                                         "${customRange!!.startDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))} — ${customRange!!.endDate.format(DateTimeFormatter.ofPattern("dd.MM.yy"))}"
-                                    else -> "Время прослушивания"
+                                    else -> stringResource(R.string.stats_listening_time)
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f)
@@ -235,8 +238,8 @@ fun ProfileScreen(
         }
         item {
             StatsRankingCard(
-                title = "Треки",
-                emptyText = "Пока нет завершённых прослушиваний",
+                title = stringResource(R.string.stats_tracks),
+                emptyText = stringResource(R.string.stats_no_completed_plays),
                 tracks = (if (selectedBucketStart != null) selectedBucketSummary else summary)
                     ?.topTracks.orEmpty()
             )
@@ -272,20 +275,20 @@ private fun ProfileHeader(user: OpenVkUser?) {
     ) {
         AsyncImage(
             model = user?.avatarUrl,
-            contentDescription = "Аватар профиля",
+            contentDescription = stringResource(R.string.profile_avatar),
             modifier = Modifier.size(76.dp).clip(CircleShape)
         )
         Column(Modifier.weight(1f)) {
             Text(
                 listOfNotNull(user?.firstName, user?.lastName).joinToString(" ")
-                    .ifBlank { "Профиль" },
+                    .ifBlank { stringResource(R.string.profile_title) },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                user?.let { "OpenVK ID: ${it.id}" } ?: "Аккаунт OpenVK",
+                user?.let { "OpenVK ID: ${it.id}" } ?: stringResource(R.string.profile_openvk_account),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -305,7 +308,7 @@ private fun ProfileOverviewCard(
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text("Всего прослушано", style = MaterialTheme.typography.labelLarge,
+            Text(stringResource(R.string.stats_total_listened), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 formatListeningTime(listenedMs),
@@ -319,13 +322,13 @@ private fun ProfileOverviewCard(
                     modifier = Modifier.weight(1f),
                     icon = { Icon(Icons.Default.MusicNote, null) },
                     value = trackCount.toString(),
-                    label = "Треков"
+                    label = stringResource(R.string.stats_tracks_count)
                 )
                 OverviewMetric(
                     modifier = Modifier.weight(1f),
                     icon = { Icon(Icons.Default.PlaylistPlay, null) },
                     value = if (loading) "…" else playlistCount.toString(),
-                    label = "Плейлистов"
+                    label = stringResource(R.string.stats_playlists_count)
                 )
             }
         }
@@ -363,7 +366,7 @@ private fun ListeningBarChart(
 ) {
     if (buckets.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
-            Text("Нет данных за этот период", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.stats_no_period_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -498,10 +501,10 @@ private fun StatsRankingCard(
 private fun StatsArtistCard(artists: List<PlaybackStatsArtist>) {
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Исполнители", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.stats_artists), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
             if (artists.isEmpty()) {
-                Text("Пока нет данных о прослушивании исполнителей",
+                Text(stringResource(R.string.stats_no_artists),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp))
@@ -568,7 +571,7 @@ private fun CustomStatsDateDialog(
             Column(Modifier.fillMaxWidth().padding(8.dp)) {
                 DateRangePicker(
                     state = dateRangeState,
-                    title = { Text("Выбор периода") },
+                    title = { Text(stringResource(R.string.period_select)) },
                     headline = null,
                     showModeToggle = false,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
@@ -578,7 +581,7 @@ private fun CustomStatsDateDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) { Text("Отмена") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
                     TextButton(
                         enabled = dateRangeState.selectedStartDateMillis != null &&
                             dateRangeState.selectedEndDateMillis != null,
@@ -594,7 +597,7 @@ private fun CustomStatsDateDialog(
                             onApply(start, end)
                         }
                     ) {
-                        Text("Применить")
+                        Text(stringResource(R.string.action_apply))
                     }
                 }
             }
