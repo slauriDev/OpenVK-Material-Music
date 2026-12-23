@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalSlider
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,18 +68,18 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Text(
-            "Эффекты",
+            stringResource(R.string.effects_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Скорость воспроизведения", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.effects_playback_speed), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(0.8f to "Slowed", 1f to "Обычно", 1.2f to "Speed up").forEach { (speed, label) ->
+                listOf(0.8f to "Slowed", 1f to stringResource(R.string.effects_normal), 1.2f to "Speed up").forEach { (speed, label) ->
                     FilterChip(
                         selected = settings.playbackSpeed == speed,
                         onClick = { settings = settings.copy(playbackSpeed = speed) },
@@ -88,12 +91,12 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Усиление басов", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.effects_bass_boost), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Выкл.", "Слабо", "Средне", "Сильно").forEachIndexed { index, label ->
+                listOf(stringResource(R.string.state_off), stringResource(R.string.intensity_low), stringResource(R.string.intensity_medium), stringResource(R.string.intensity_high)).forEachIndexed { index, label ->
                     FilterChip(
                         selected = settings.bassLevel == index,
                         onClick = { settings = settings.copy(bassLevel = index) },
@@ -110,9 +113,9 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Эквалайзер", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.effects_equalizer), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Девять диапазонов · от −12 до +12 дБ",
+                        stringResource(R.string.effects_equalizer_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -203,7 +206,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Преамп", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.effects_preamp), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
                     "%+.1f дБ".format(settings.preampDb),
                     style = MaterialTheme.typography.labelLarge,
@@ -224,7 +227,7 @@ fun EffectsBottomSheetContent(controller: MediaController?) {
                 }
             )
             Text(
-                "Положительное усиление может приводить к клиппингу на громких фрагментах.",
+                stringResource(R.string.effects_preamp_warning),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
