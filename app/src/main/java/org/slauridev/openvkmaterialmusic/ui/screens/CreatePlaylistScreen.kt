@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,7 +71,7 @@ fun CreatePlaylistScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Новый плейлист",
+            text = stringResource(R.string.playlist_new_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
@@ -80,8 +83,8 @@ fun CreatePlaylistScreen(
                 creationError = null
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Название") },
-            placeholder = { Text("Мой плейлист") },
+            label = { Text(stringResource(R.string.playlist_name)) },
+            placeholder = { Text(stringResource(R.string.playlist_name_placeholder)) },
             singleLine = true,
             shape = RoundedCornerShape(24.dp)
         )
@@ -90,8 +93,8 @@ fun CreatePlaylistScreen(
             value = description,
             onValueChange = { description = it.take(2045) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Описание") },
-            placeholder = { Text("Необязательно") },
+            label = { Text(stringResource(R.string.playlist_description)) },
+            placeholder = { Text(stringResource(R.string.optional)) },
             minLines = 2,
             maxLines = 4,
             shape = RoundedCornerShape(24.dp)
@@ -102,13 +105,13 @@ fun CreatePlaylistScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Добавить треки",
+                text = stringResource(R.string.playlist_add_tracks),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "${selectedTrackKeys.size} выбрано",
+                text = stringResource(R.string.playlist_selected_count, selectedTrackKeys.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -118,7 +121,7 @@ fun CreatePlaylistScreen(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Поиск по медиатеке") },
+            label = { Text(stringResource(R.string.playlist_search_library)) },
             singleLine = true,
             shape = RoundedCornerShape(24.dp)
         )
@@ -138,7 +141,7 @@ fun CreatePlaylistScreen(
 
             tracks.isEmpty() -> {
                 Text(
-                    text = tracksError ?: "В медиатеке пока нет сохранённых треков.",
+                    text = tracksError ?: stringResource(R.string.playlist_library_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -147,7 +150,7 @@ fun CreatePlaylistScreen(
 
             filteredTracks.isEmpty() -> {
                 Text(
-                    text = "По запросу ничего не найдено.",
+                    text = stringResource(R.string.search_no_results),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
@@ -240,15 +243,15 @@ fun CreatePlaylistScreen(
                 val token = accessToken
                 val url = instanceUrl
                 if (token.isNullOrBlank() || url.isNullOrBlank()) {
-                    creationError = "Необходимо войти в аккаунт."
+                    creationError = stringResource(R.string.error_login_required)
                     return@Button
                 }
                 if (title.isBlank()) {
-                    creationError = "Укажи название плейлиста."
+                    creationError = stringResource(R.string.error_playlist_title_required)
                     return@Button
                 }
                 if (selectedTrackKeys.isEmpty()) {
-                    creationError = "Выбери хотя бы один трек."
+                    creationError = stringResource(R.string.error_playlist_track_required)
                     return@Button
                 }
 
@@ -283,13 +286,13 @@ fun CreatePlaylistScreen(
                                     )
                                 )
                             }.onFailure { error ->
-                                creationError = "Плейлист создан, но не удалось добавить треки: ${error.message}"
+                                creationError = stringResource(R.string.error_playlist_created_tracks_failed, error.message.orEmpty())
                             }
                         }.onFailure { error ->
-                            creationError = error.message ?: "Не удалось создать плейлист."
+                            creationError = error.message ?: stringResource(R.string.error_playlist_create_failed)
                         }
                     } catch (error: Exception) {
-                        creationError = error.message ?: "Произошла ошибка при создании плейлиста."
+                        creationError = error.message ?: stringResource(R.string.error_playlist_create_exception)
                     } finally {
                         isCreating = false
                     }
@@ -304,7 +307,7 @@ fun CreatePlaylistScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Создать плейлист")
+                Text(stringResource(R.string.playlist_create))
             }
         }
     }
