@@ -2694,7 +2694,7 @@ private fun HomeScreen(
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
-            title = stringResource(R.string.main_91),
+            title = context.getString(R.string.main_91),
             artist = "${localDownloads.size} треков офлайн",
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
@@ -2969,7 +2969,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     allTracksError = result.exceptionOrNull()?.message
-                        ?: stringResource(R.string.main_93)
+                        ?: context.getString(R.string.main_93)
                     break
                 }
 
@@ -3056,7 +3056,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     allAlbumsError = result.exceptionOrNull()?.message
-                        ?: stringResource(R.string.main_94)
+                        ?: context.getString(R.string.main_94)
                     break
                 }
 
@@ -3098,7 +3098,7 @@ private fun HomeScreen(
                 localDownloads.firstOrNull { it.ownerId == saved.ownerId && it.audioId == saved.audioId }
             }
             playlistTracks = entries.map { it.toDownloadedAudio(context) }
-            playlistError = if (entries.isEmpty()) stringResource(R.string.main_95) else null
+            playlistError = if (entries.isEmpty()) context.getString(R.string.main_95) else null
             isLoadingPlaylist = false
             return
         }
@@ -3132,7 +3132,7 @@ private fun HomeScreen(
 
                 if (result.isFailure) {
                     playlistError = result.exceptionOrNull()?.message
-                        ?: stringResource(R.string.main_96)
+                        ?: context.getString(R.string.main_96)
                     break
                 }
 
@@ -4541,7 +4541,7 @@ private fun PlaylistScreen(
 
                         val message = when {
                             addedCount == 0 && skippedCount > 0 ->
-                                stringResource(R.string.main_130)
+                                context.getString(R.string.main_130)
                             skippedCount > 0 ->
                                 "Добавлено: $addedCount • пропущено: $skippedCount"
                             else ->
@@ -6076,7 +6076,7 @@ private fun LibraryScreen(
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
-            title = stringResource(R.string.main_91),
+            title = context.getString(R.string.main_91),
             artist = "${localDownloads.size} треков офлайн",
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
@@ -6158,8 +6158,8 @@ private fun LibraryScreen(
     }
     SideEffect {
         val pageTitle = when (selectedLibraryPage) {
-            "create_playlist" -> stringResource(R.string.main_164)
-            "upload_audio" -> stringResource(R.string.main_165)
+            "create_playlist" -> context.getString(R.string.main_164)
+            "upload_audio" -> context.getString(R.string.main_165)
             else -> selectedAlbum?.title
         }
         onNestedPageChanged(pageTitle, nestedBack)
@@ -6180,7 +6180,7 @@ private fun LibraryScreen(
             return@LaunchedEffect
         }
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank() || userId <= 0L) {
-            loadError = stringResource(R.string.main_166)
+            loadError = context.getString(R.string.main_166)
             return@LaunchedEffect
         }
 
@@ -6196,7 +6196,7 @@ private fun LibraryScreen(
                     offset = trackOffset
                 )
                 if (result.isFailure) {
-                    loadError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_167)
+                    loadError = result.exceptionOrNull()?.message ?: context.getString(R.string.main_167)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -6217,7 +6217,7 @@ private fun LibraryScreen(
                 )
                 if (result.isFailure) {
                     if (loadError == null) {
-                        loadError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_94)
+                        loadError = result.exceptionOrNull()?.message ?: context.getString(R.string.main_94)
                     }
                     break
                 }
@@ -6252,7 +6252,7 @@ private fun LibraryScreen(
         }
         if (offlineModeEnabled) {
             playlistTracks = emptyList()
-            playlistError = stringResource(R.string.main_95)
+            playlistError = context.getString(R.string.main_95)
             isLoadingPlaylist = false
             return@LaunchedEffect
         }
@@ -6262,7 +6262,7 @@ private fun LibraryScreen(
             return@LaunchedEffect
         }
         if (accessToken.isNullOrBlank() || instanceUrl.isNullOrBlank()) {
-            playlistError = stringResource(R.string.main_144)
+            playlistError = context.getString(R.string.main_144)
             return@LaunchedEffect
         }
 
@@ -6282,7 +6282,7 @@ private fun LibraryScreen(
                     albumId = album.id
                 )
                 if (result.isFailure) {
-                    playlistError = result.exceptionOrNull()?.message ?: stringResource(R.string.main_96)
+                    playlistError = result.exceptionOrNull()?.message ?: context.getString(R.string.main_96)
                     break
                 }
                 val page = result.getOrNull().orEmpty()
@@ -6328,7 +6328,7 @@ private fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    stringResource(R.string.main_165),
+                    context.getString(R.string.main_165),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -6460,7 +6460,7 @@ private fun LibraryScreen(
     ) {
         item {
             Text(
-                stringResource(R.string.main_169),
+                context.getString(R.string.main_169),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -6490,8 +6490,8 @@ private fun LibraryScreen(
                     selectedAlbum = OpenVkAlbum(
                         id = 0L,
                         ownerId = userId,
-                        title = stringResource(R.string.main_170),
-                        artist = stringResource(R.string.main_169),
+                        title = context.getString(R.string.main_170),
+                        artist = context.getString(R.string.main_169),
                         coverUrl = null
                     )
                 },
@@ -6520,7 +6520,7 @@ private fun LibraryScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (offlineModeEnabled) stringResource(R.string.main_91) else stringResource(R.string.main_170),
+                            if (offlineModeEnabled) context.getString(R.string.main_91) else context.getString(R.string.main_170),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -6600,7 +6600,7 @@ private fun LibraryScreen(
                     showLibraryFabMenu = false
                     selectedLibraryPage = "create_playlist"
                 },
-                text = { Text(stringResource(R.string.main_164)) },
+                text = { Text(context.getString(R.string.main_164)) },
                 icon = { Icon(Icons.Default.QueueMusic, contentDescription = null) }
             )
             FloatingActionButtonMenuItem(
@@ -6608,7 +6608,7 @@ private fun LibraryScreen(
                     showLibraryFabMenu = false
                     selectedLibraryPage = "upload_audio"
                 },
-                text = { Text(stringResource(R.string.main_165)) },
+                text = { Text(context.getString(R.string.main_165)) },
                 icon = { Icon(Icons.Default.MusicNote, contentDescription = null) }
             )
         }
@@ -7720,7 +7720,7 @@ private fun FullScreenPlayer(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.main_200), style = MaterialTheme.typography.titleLarge, color = colors.primary)
-                                Text(formatTrackCount(upcomingIndices.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                                Text(formatTrackCount(upcomingIndices.size, context), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             }
                             val shuffleCorner by animateDpAsState(
                                 targetValue = if (shuffleEnabled) 12.dp else 16.dp,
@@ -7882,14 +7882,14 @@ private fun formatPlayerTime(milliseconds: Long): String {
 }
 
 
-private fun formatTrackCount(count: Int): String {
+private fun formatTrackCount(count: Int, context: android.content.Context): String {
     val mod100 = count % 100
     val mod10 = count % 10
     val word = when {
-        mod100 in 11..14 -> stringResource(R.string.main_203)
-        mod10 == 1 -> stringResource(R.string.main_204)
-        mod10 in 2..4 -> stringResource(R.string.main_205)
-        else -> stringResource(R.string.main_203)
+        mod100 in 11..14 -> context.getString(R.string.main_203)
+        mod10 == 1 -> context.getString(R.string.main_204)
+        mod10 in 2..4 -> context.getString(R.string.main_205)
+        else -> context.getString(R.string.main_203)
     }
     return count.toString() + " " + word
 }
