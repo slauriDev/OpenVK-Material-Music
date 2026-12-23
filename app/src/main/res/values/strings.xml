@@ -1,3 +1,26 @@
 <resources>
     <string name="app_name">OpenVK Material Music</string>
+    <string name="playlist_new_title">Новый плейлист</string>
+    <string name="playlist_name">Название</string>
+    <string name="playlist_name_placeholder">Мой плейлист</string>
+    <string name="playlist_description">Описание</string>
+    <string name="optional">Необязательно</string>
+    <string name="playlist_add_tracks">Добавить треки</string>
+    <string name="playlist_search_library">Поиск по медиатеке</string>
+    <string name="playlist_library_empty">В медиатеке пока нет сохранённых треков.</string>
+    <string name="search_no_results">По запросу ничего не найдено.</string>
+    <string name="error_login_required">Необходимо войти в аккаунт.</string>
+    <string name="error_playlist_title_required">Укажи название плейлиста.</string>
+    <string name="error_playlist_track_required">Выбери хотя бы один трек.</string>
+    <string name="error_playlist_create_failed">Не удалось создать плейлист.</string>
+    <string name="error_playlist_create_exception">Произошла ошибка при создании плейлиста.</string>
+    <string name="playlist_create">Создать плейлист</string>
+    <string name="playlist_selected_count">%1$d выбрано</string>
+    <string name="error_playlist_created_tracks_failed">Плейлист создан, но не удалось добавить треки: %1$s</string>
+    <string name="settings_language">Язык / Language</string>
+    <string name="action_back">Назад</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_russian_english">Russian</string>
+    <string name="language_english">English</string>
+    <string name="settings_title">Настройки</string>
 </resources>
