@@ -1,8 +1,11 @@
 package org.slauridev.openvkmaterialmusic
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.setContent
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -20,11 +23,17 @@ import org.slauridev.openvkmaterialmusic.ui.screens.LoginScreen
 import org.slauridev.openvkmaterialmusic.ui.screens.MainScreen
 import org.slauridev.openvkmaterialmusic.ui.theme.OpenVKTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags("ru")
+            )
+        }
 
         OfflineModeManager.initialize(applicationContext)
 
