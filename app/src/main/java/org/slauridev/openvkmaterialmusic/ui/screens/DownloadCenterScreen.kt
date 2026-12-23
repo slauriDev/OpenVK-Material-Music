@@ -1,5 +1,7 @@
 package org.slauridev.openvkmaterialmusic.ui.screens
 
+import org.slauridev.openvkmaterialmusic.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,12 +62,12 @@ fun DownloadCenterScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Скачивания") },
+                title = { Text(stringResource(R.string.downloads_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -106,7 +109,7 @@ fun DownloadCenterScreen(
                             activeController == null -> {
                                 Toast.makeText(
                                     context,
-                                    "Плеер ещё подключается",
+                                    stringResource(R.string.downloads_player_connecting),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -117,7 +120,7 @@ fun DownloadCenterScreen(
                             ) -> {
                                 Toast.makeText(
                                     context,
-                                    "Не удалось найти локальные аудиофайлы",
+                                    stringResource(R.string.downloads_local_files_not_found),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -141,8 +144,8 @@ private fun DownloadQueueContent(
     if (queue.isEmpty()) {
         EmptyDownloadsMessage(
             icon = Icons.Default.Download,
-            title = "Очередь пуста",
-            description = "Добавленные для скачивания треки появятся здесь"
+            title = stringResource(R.string.downloads_queue_empty),
+            description = stringResource(R.string.downloads_queue_empty_description)
         )
         return
     }
@@ -213,10 +216,10 @@ private fun DownloadQueueRow(
                     )
                     Text(
                         when (item.status) {
-                            DownloadStatus.QUEUED -> "В ожидании"
-                            DownloadStatus.DOWNLOADING -> "Загрузка"
-                            DownloadStatus.PAUSED -> "Приостановлено"
-                            DownloadStatus.FAILED -> item.error ?: "Ошибка загрузки"
+                            DownloadStatus.QUEUED -> stringResource(R.string.download_status_queued)
+                            DownloadStatus.DOWNLOADING -> stringResource(R.string.download_status_downloading)
+                            DownloadStatus.PAUSED -> stringResource(R.string.download_status_paused)
+                            DownloadStatus.FAILED -> item.error ?: stringResource(R.string.download_status_failed)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = if (item.status == DownloadStatus.FAILED) {
@@ -230,7 +233,7 @@ private fun DownloadQueueRow(
                 when (item.status) {
                     DownloadStatus.DOWNLOADING -> {
                         IconButton(onClick = onPause) {
-                            Icon(Icons.Default.Pause, contentDescription = "Пауза")
+                            Icon(Icons.Default.Pause, contentDescription = stringResource(R.string.action_pause))
                         }
                     }
 
@@ -240,19 +243,19 @@ private fun DownloadQueueRow(
                             onClick = onResume,
                             enabled = item.status == DownloadStatus.PAUSED
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Продолжить")
+                            Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.action_resume))
                         }
                     }
 
                     DownloadStatus.FAILED -> {
                         IconButton(onClick = onRetry) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Повторить")
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_retry))
                         }
                     }
                 }
 
                 IconButton(onClick = onCancel) {
-                    Icon(Icons.Default.Close, contentDescription = "Убрать из очереди")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_remove_from_queue))
                 }
             }
 
@@ -294,8 +297,8 @@ private fun DownloadHistoryContent(
     if (history.isEmpty()) {
         EmptyDownloadsMessage(
             icon = Icons.Default.Download,
-            title = "Пока ничего нет",
-            description = "Успешно загруженные треки появятся здесь"
+            title = stringResource(R.string.downloads_history_empty),
+            description = stringResource(R.string.downloads_history_empty_description)
         )
         return
     }
@@ -323,8 +326,8 @@ private fun DownloadHistoryContent(
             item(key = "date_$date") {
                 Text(
                     when (date) {
-                        today -> "Сегодня"
-                        yesterday -> "Вчера"
+                        today -> stringResource(R.string.date_today)
+                        yesterday -> stringResource(R.string.date_yesterday)
                         else -> date.format(
                             DateTimeFormatter.ofPattern("d MMMM", Locale("ru"))
                         )
@@ -411,14 +414,14 @@ private fun DownloadHistoryRow(
             IconButton(onClick = onPlay) {
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Воспроизвести"
+                    contentDescription = stringResource(R.string.action_play)
                 )
             }
 
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.DeleteOutline,
-                    contentDescription = "Удалить загрузку",
+                    contentDescription = stringResource(R.string.action_delete_download),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
