@@ -446,7 +446,7 @@ Approximate space to free: %2$s
     <string name="about_version">Version %1$s</string>
     <string name="about_build">Build %1$s</string>
     <string name="about_server_disclaimer">This project is not affiliated with VK LLC.</string>
-    <string name="about_server_operator_notice">Operator: the app does not receive verified information about this server's owner.</string>
+    <string name="about_server_operator_notice">Operator: the app does not receive verified information about this server&apos;s owner.</string>
     <string name="lyrics_from_unison">Lyrics from Unison</string>
     <string name="lyrics_submitted_by">Submitted by %1$s</string>
     <string name="lyrics_source">Lyrics source: %1$s</string>
