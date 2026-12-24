@@ -88,8 +88,8 @@ class PlaybackService : MediaSessionService() {
             // the custom buttons. The player's real command set is still enforced by Media3.
             session.setAvailableCommands(
                 controller,
-                MediaSession.DEFAULT_SESSION_COMMANDS,
-                MediaSession.DEFAULT_PLAYER_COMMANDS
+                MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS,
+                MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
             )
             session.setMediaButtonPreferences(controller, buttons)
         }
