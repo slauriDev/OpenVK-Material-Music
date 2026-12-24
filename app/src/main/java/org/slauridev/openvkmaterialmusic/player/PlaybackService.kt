@@ -55,7 +55,7 @@ class PlaybackService : MediaSessionService() {
         )
             .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE)
             .setDisplayName(getString(R.string.notification_shuffle))
-            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
         val nextRepeatMode = when (exoPlayer.repeatMode) {
@@ -73,7 +73,7 @@ class PlaybackService : MediaSessionService() {
         val repeatButton = CommandButton.Builder(repeatIcon)
             .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, nextRepeatMode)
             .setDisplayName(getString(R.string.notification_repeat))
-            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
         val buttons = listOf(shuffleButton, repeatButton)
