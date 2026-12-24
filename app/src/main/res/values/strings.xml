@@ -418,4 +418,20 @@
     <string name="notification_repeat">Повтор</string>
     <string name="podcasts_title">Подкасты</string>
     <string name="podcasts_source">Сообщество OpenVK</string>
+    <string name="downloads_queue_tab">Очередь (%1$d)</string>
+    <string name="downloads_history_tab">Загружено (%1$d)</string>
+    <string name="main_search_local_tracks">Искать среди %1$d треков</string>
+    <string name="main_delete_playlist_confirmation">Плейлист «%1$s» будет удалён. Это действие нельзя отменить.</string>
+    <string name="memory_title">Память</string>
+    <string name="memory_selected_count">Выбрано: %1$d</string>
+    <string name="memory_deleted_count">Удалено файлов: %1$d</string>
+    <string name="backup_export_success">Резервная копия сохранена</string>
+    <string name="backup_export_failure">Не удалось создать копию: %1$s</string>
+    <string name="backup_import_confirmation_message">Настройки приложения будут заменены данными из копии. Статистика прослушиваний будет объединена без дублирования записей. Аккаунты и скачанная музыка не затрагиваются.</string>
+    <string name="backup_import_success">Импорт завершён. Добавлено записей статистики: %1$d</string>
+    <string name="backup_import_failure">Не удалось импортировать копию: %1$s</string>
+    <string name="settings_restart_app">Перезапустить приложение</string>
+    <string name="appearance_material_you">Material You</string>
+    <string name="appearance_selected_description">Выбрано: %1$s</string>
+    <string name="explicit_badge_description">Explicit</string>
 </resources>
