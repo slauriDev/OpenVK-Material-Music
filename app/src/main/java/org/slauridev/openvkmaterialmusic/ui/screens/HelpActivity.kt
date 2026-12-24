@@ -120,12 +120,12 @@ private fun AboutScreen() {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Версия ${BuildConfig.VERSION_NAME}",
+            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Сборка ${BuildConfig.GIT_COMMIT}",
+            text = stringResource(R.string.about_build, BuildConfig.GIT_COMMIT),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -210,10 +210,13 @@ private fun AboutScreen() {
             title = stringResource(R.string.about_server_title),
             body = buildString {
                 append(stringResource(R.string.about_server_platform))
-                append("Проект не связан с ООО «ВК».\n\n")
+                append(stringResource(R.string.about_server_disclaimer))
+                append("\n\n")
                 append(stringResource(R.string.about_current_instance))
                 append(instanceUrl?.takeIf { it.isNotBlank() } ?: stringResource(R.string.about_instance_unknown))
-                append("\nОператор: приложение не получает подтверждённые сведения о владельце этого сервера.\n")
+                append("\n")
+                append(stringResource(R.string.about_server_operator_notice))
+                append("\n")
                 append(stringResource(R.string.about_license))
             },
             footer = stringResource(R.string.about_source_code)
