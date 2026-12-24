@@ -480,7 +480,7 @@ internal fun LyricsSearchPanel(
                 Spacer(Modifier.height(8.dp))
                 if (current.source == "Unison") {
                     Text(
-                        text = "Lyrics from Unison",
+                        text = stringResource(R.string.lyrics_from_unison),
                         modifier = Modifier.clickable {
                             uriHandler.openUri("https://unison.betterlyrics.org/song/${current.id}")
                         },
@@ -489,7 +489,7 @@ internal fun LyricsSearchPanel(
                     )
                     current.submitterName?.let { submitter ->
                         Text(
-                            text = "Submitted by $submitter",
+                            text = stringResource(R.string.lyrics_submitted_by, submitter),
                             modifier = Modifier.clickable {
                                 current.submitterKeyId?.let { key ->
                                     uriHandler.openUri("https://unison.betterlyrics.org/curator/$key")
@@ -501,7 +501,7 @@ internal fun LyricsSearchPanel(
                     }
                 } else {
                     Text(
-                        text = "Источник текста: ${current.source}",
+                        text = stringResource(R.string.lyrics_source, current.source),
                         modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
