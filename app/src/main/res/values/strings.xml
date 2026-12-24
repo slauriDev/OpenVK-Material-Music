@@ -435,4 +435,23 @@
     <string name="appearance_selected_description">Выбрано: %1$s</string>
     <string name="explicit_badge_description">Explicit</string>
     <string name="error_unknown">неизвестная ошибка</string>
+    <string name="memory_delete_confirmation_body">Будет удалено файлов: %1$d
+Освободится примерно: %2$s
+
+%3$s</string>
+    <string name="stats_play_count">Прослушиваний: %1$d</string>
+    <string name="stats_hours_format">%1$.2f ч</string>
+    <string name="stats_time_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="stats_time_minutes">%1$d мин</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_build">Сборка %1$s</string>
+    <string name="about_server_disclaimer">Проект не связан с ООО «ВК».</string>
+    <string name="about_server_operator_notice">Оператор: приложение не получает подтверждённые сведения о владельце этого сервера.</string>
+    <string name="lyrics_from_unison">Текст предоставлен Unison</string>
+    <string name="lyrics_submitted_by">Добавил: %1$s</string>
+    <string name="lyrics_source">Источник текста: %1$s</string>
+    <string name="login_diag_received_message">Получено сообщение: %1$s</string>
+    <string name="login_diag_parse_failed">не удалось разобрать JSON</string>
+    <string name="login_diag_login_confirmed_redirect">Вход подтверждён. Отправляю WebView на: %1$s</string>
+    <string name="login_diag_session_not_confirmed">Сессия не подтверждена: форма входа=%1$s, выход обнаружен=%2$s</string>
 </resources>
