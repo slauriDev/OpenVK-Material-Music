@@ -67,12 +67,12 @@ fun OtherSettingsScreen(
             scope.launch {
                 runCatching { AppBackupManager.export(context, uri) }
                     .onSuccess {
-                        Toast.makeText(context, "Резервная копия сохранена", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.backup_export_success), Toast.LENGTH_LONG).show()
                     }
                     .onFailure {
                         Toast.makeText(
                             context,
-                            "Не удалось создать копию: ${it.localizedMessage ?: "ошибка"}",
+                            context.getString(R.string.backup_export_failure, it.localizedMessage ?: context.getString(R.string.error_unknown)),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -127,9 +127,7 @@ fun OtherSettingsScreen(
             title = { Text(stringResource(R.string.backup_import_confirm_title)) },
             text = {
                 Text(
-                    "Настройки приложения будут заменены данными из копии. " +
-                        "Статистика прослушиваний будет объединена без дублирования записей. " +
-                        "Аккаунты и скачанная музыка не затрагиваются."
+                    stringResource(R.string.backup_import_confirmation_message)
                 )
             },
             confirmButton = {
@@ -143,7 +141,7 @@ fun OtherSettingsScreen(
                                 .onSuccess { count ->
                                     Toast.makeText(
                                         context,
-                                        "Импорт завершён. Добавлено записей статистики: $count",
+                                        context.getString(R.string.backup_import_success, count),
                                         Toast.LENGTH_LONG
                                     ).show()
                                     pendingImportUri = null
@@ -151,7 +149,7 @@ fun OtherSettingsScreen(
                                 .onFailure {
                                     Toast.makeText(
                                         context,
-                                        "Не удалось импортировать копию: ${it.localizedMessage ?: "ошибка"}",
+                                        context.getString(R.string.backup_import_failure, it.localizedMessage ?: context.getString(R.string.error_unknown)),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -231,7 +229,7 @@ fun OtherSettingsScreen(
 
             SettingsGroup(title = stringResource(R.string.settings_other)) {
                 SettingsPlaceholderItem(
-                    title = "Перезапустить приложение",
+                    title = stringResource(R.string.settings_restart_app),
                     description = stringResource(R.string.restart_description),
                     icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                     onClick = { showRestartDialog = true }
