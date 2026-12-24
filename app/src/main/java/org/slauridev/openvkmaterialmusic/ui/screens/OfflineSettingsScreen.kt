@@ -78,12 +78,12 @@ fun OfflineSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(
-                            "Офлайн-режим",
+                            stringResource(R.string.offline_mode_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            "Отключает сетевые запросы OpenVK, поиск текстов и обложек, а также новые загрузки.",
+                            stringResource(R.string.offline_mode_description),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -99,7 +99,7 @@ fun OfflineSettingsScreen(
             }
 
             Text(
-                "Уже загруженные файлы остаются на устройстве. При включении режима сетевое воспроизведение будет остановлено.",
+                stringResource(R.string.offline_mode_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
