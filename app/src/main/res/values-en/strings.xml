@@ -434,4 +434,5 @@ or create a new one</string>
     <string name="appearance_material_you">Material You</string>
     <string name="appearance_selected_description">Selected: %1$s</string>
     <string name="explicit_badge_description">Explicit</string>
+    <string name="error_unknown">unknown error</string>
 </resources>
