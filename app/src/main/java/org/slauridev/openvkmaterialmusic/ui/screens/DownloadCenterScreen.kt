@@ -83,12 +83,12 @@ fun DownloadCenterScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Очередь (${queue.size})") }
+                    text = { Text(stringResource(R.string.downloads_queue_tab, queue.size)) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Загружено (${history.size})") }
+                    text = { Text(stringResource(R.string.downloads_history_tab, history.size)) }
                 )
             }
 
