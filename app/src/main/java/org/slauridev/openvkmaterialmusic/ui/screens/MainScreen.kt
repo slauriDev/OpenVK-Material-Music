@@ -4159,7 +4159,7 @@ private fun AllTracksScreen(
                     onActiveChange = {},
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("Искать из ${tracks.size} треков")
+                        Text(stringResource(R.string.main_search_local_tracks, tracks.size))
                     },
                     leadingIcon = {
                         Icon(
@@ -4839,7 +4839,7 @@ private fun PlaylistScreen(
             onDismissRequest = { showDeleteAlbumDialog = false },
             title = { Text(stringResource(R.string.main_147)) },
             text = {
-                Text("Плейлист «${shownAlbum.title}» будет удалён. Это действие нельзя отменить.")
+                Text(stringResource(R.string.main_delete_playlist_confirmation, shownAlbum.title))
             },
             confirmButton = {
                 TextButton(
@@ -5159,7 +5159,7 @@ private fun RecentTrackItem(
 private fun ExplicitBadge() {
     Icon(
         painter = painterResource(R.drawable.ic_explicit),
-        contentDescription = "Explicit",
+        contentDescription = stringResource(R.string.explicit_badge_description),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(16.dp)
     )
