@@ -2640,11 +2640,6 @@ private fun Modifier.clickableNoAction(
     )
 }
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
-@Composable
 private const val PODCASTS_OWNER_ID = -10067L
 private const val PODCASTS_PLAYLIST_ID = Long.MIN_VALUE + 1L
 
@@ -2655,6 +2650,11 @@ private fun isOfficialOpenVkInstance(instanceUrl: String?): Boolean {
     return runCatching { android.net.Uri.parse(normalized).host.equals("openvk.org", ignoreCase = true) }.getOrDefault(false)
 }
 
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
 private fun HomeScreen(
     showAllTracks: Boolean,
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
