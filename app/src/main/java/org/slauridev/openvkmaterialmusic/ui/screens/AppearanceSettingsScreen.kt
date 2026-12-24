@@ -172,7 +172,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 AppearanceSwitch(
-                    title = "Material You",
+                    title = stringResource(R.string.appearance_material_you),
                     subtitle = stringResource(R.string.appearance_dynamic_color),
                     checked = settings.materialYou,
                     onCheckedChange = { update(settings.copy(materialYou = it)) }
@@ -336,7 +336,7 @@ private fun AccentCircle(
             ) {
                 Icon(
                     Icons.Default.Check,
-                    contentDescription = "Выбрано: $description",
+                    contentDescription = stringResource(R.string.appearance_selected_description, description),
                     tint = Color.Black,
                     modifier = Modifier.size(11.dp)
                 )
