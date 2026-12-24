@@ -116,7 +116,10 @@ fun OpenVkLoginDiagnostics(
                             result = message
                             val report = runCatching { JSONObject(message) }.getOrNull()
                             val messageType = report?.optString("type").orEmpty()
-                            status = "Получено сообщение: ${messageType.ifBlank { "не удалось разобрать JSON" }}"
+                            status = context.getString(
+                                R.string.login_diag_received_message,
+                                messageType.ifBlank { context.getString(R.string.login_diag_parse_failed) }
+                            )
                             when (messageType) {
                                 "auth_status" -> {
                                     val loginFormPresent =
@@ -128,7 +131,7 @@ fun OpenVkLoginDiagnostics(
                                         if (!authConfirmed) {
                                             authConfirmed = true
                                             CookieManager.getInstance().flush()
-                                            status = "Вход подтверждён. Отправляю WebView на: $uploadUrl"
+                                            status = context.getString(R.string.login_diag_login_confirmed_redirect, uploadUrl)
                                             val targetWebView = webView
                                             if (targetWebView != null) {
                                                 targetWebView.post {
@@ -141,7 +144,11 @@ fun OpenVkLoginDiagnostics(
                                             status = context.getString(R.string.login_diag_wait_upload)
                                         }
                                     } else {
-                                        status = "Сессия не подтверждена: login=$loginFormPresent, logout=$logoutDetected"
+                                        status = context.getString(
+                                            R.string.login_diag_session_not_confirmed,
+                                            loginFormPresent,
+                                            logoutDetected
+                                        )
                                     }
                                 }
 
