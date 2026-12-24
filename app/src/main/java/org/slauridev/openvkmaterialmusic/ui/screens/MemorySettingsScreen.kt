@@ -110,7 +110,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
     }
     val sortedFiles = remember(currentSnapshot) {
         currentSnapshot?.categories.orEmpty().flatMap { category ->
-            category.files.map { it to (category.id in deletableMemoryCategories) }
+            category.files.map { Triple(it, category.id, category.id in deletableMemoryCategories) }
         }.sortedByDescending { it.first.sizeBytes }
     }
 
@@ -271,9 +271,9 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
 
                     items(
                         items = sortedFiles,
-                        key = { (file, _) -> file.filePath },
+                        key = { (file, _, _) -> file.filePath },
                         contentType = { "memory_file" }
-                    ) { (file, canDelete) ->
+                    ) { (file, categoryId, canDelete) ->
                         val checked = file.filePath in selectedPaths && canDelete
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
@@ -304,7 +304,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                         maxLines = 1
                                     )
                                     Text(
-                                        file.category,
+                                        memoryCategoryTitle(categoryId),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -414,6 +414,19 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun memoryCategoryTitle(categoryId: String): String = stringResource(
+    when (categoryId) {
+        "audio" -> R.string.memory_category_audio
+        "lyrics" -> R.string.memory_category_lyrics
+        "covers" -> R.string.memory_category_covers
+        "download_data" -> R.string.memory_category_download_data
+        "stats" -> R.string.memory_category_stats
+        "cache" -> R.string.memory_category_cache
+        else -> R.string.memory_category_other
+    }
+)
+
+@Composable
 private fun MemoryCategoryRow(
     category: MemoryCategory,
     color: Color,
@@ -436,7 +449,7 @@ private fun MemoryCategoryRow(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-                Text(category.title, modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(memoryCategoryTitle(category.id), modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
                 Text(formatMemorySize(category.sizeBytes, context), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 if (canSelect) {
                     Checkbox(checked = selected, onCheckedChange = { onToggle() })
