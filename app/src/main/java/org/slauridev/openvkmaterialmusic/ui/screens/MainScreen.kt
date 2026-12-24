@@ -1582,7 +1582,7 @@ private fun AccountQuickSwitcherMenu(
                         .filter(String::isNotBlank)
                         .joinToString(" ")
                         .ifBlank { stringResource(R.string.main_account_fallback, account.id) }
-                } ?: "Аккаунт ${account.id}"
+                } ?: stringResource(R.string.main_account_fallback, account.id)
 
                 DropdownMenuItem(
                     onClick = {
@@ -2229,8 +2229,8 @@ private fun AccountSwitcherItem(
         listOf(it.firstName, it.lastName)
             .filter { name -> name.isNotBlank() }
             .joinToString(" ")
-            .ifBlank { "Аккаунт ${account.id}" }
-    } ?: "Аккаунт ${account.id}"
+            .ifBlank { stringResource(R.string.main_account_fallback, account.id) }
+    } ?: stringResource(R.string.main_account_fallback, account.id)
 
     Surface(
         onClick = onClick,
@@ -6136,7 +6136,7 @@ private fun LibraryScreen(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
             title = context.getString(R.string.main_91),
-            artist = "${localDownloads.size} треков офлайн",
+            artist = context.getString(R.string.main_offline_tracks_count, localDownloads.size),
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
                     .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
