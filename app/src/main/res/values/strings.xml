@@ -416,4 +416,6 @@
     <string name="login_diag_copy">Скопировать диагностику</string>
     <string name="notification_shuffle">Перемешивание</string>
     <string name="notification_repeat">Повтор</string>
+    <string name="podcasts_title">Подкасты</string>
+    <string name="podcasts_source">Сообщество OpenVK</string>
 </resources>
