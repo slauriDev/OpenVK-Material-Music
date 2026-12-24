@@ -416,4 +416,6 @@ or create a new one</string>
     <string name="login_diag_copy">Copy diagnostics</string>
     <string name="notification_shuffle">Shuffle</string>
     <string name="notification_repeat">Repeat</string>
+    <string name="podcasts_title">Podcasts</string>
+    <string name="podcasts_source">OpenVK community</string>
 </resources>
