@@ -454,4 +454,16 @@ Approximate space to free: %2$s
     <string name="login_diag_parse_failed">could not parse JSON</string>
     <string name="login_diag_login_confirmed_redirect">Sign-in confirmed. Redirecting WebView to: %1$s</string>
     <string name="login_diag_session_not_confirmed">Session not confirmed: login form=%1$s, logout detected=%2$s</string>
+    <string name="main_account_fallback">Account %1$s</string>
+    <string name="main_offline_tracks_count">Offline tracks: %1$d</string>
+    <string name="main_album_tracks_duration">Tracks: %1$d • %2$s</string>
+    <string name="main_download_summary">Added: %1$d • skipped: %2$d</string>
+    <string name="main_download_queued_count">Added to queue: %1$d</string>
+    <string name="main_tracks_count">Tracks: %1$d</string>
+    <string name="main_tracks_available_offline">Available offline: %1$d tracks</string>
+    <string name="login_two_factor_description">Enter the verification code from your authenticator app.</string>
+    <string name="offline_mode_title">Offline mode</string>
+    <string name="offline_mode_description">Disables OpenVK network requests, lyrics and cover searches, and new downloads.</string>
+    <string name="offline_mode_note">Already downloaded files remain on the device. Enabling this mode will stop network playback.</string>
+    <string name="unit_b">B</string>
 </resources>
