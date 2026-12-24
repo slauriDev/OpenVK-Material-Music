@@ -6175,7 +6175,7 @@ private fun LibraryScreen(
                 }
         }
     }
-    val localPlaylistAlbums = remember(localPlaylistEntries) {
+    val localPlaylistAlbums = remember(localPlaylistEntries, LocalConfiguration.current) {
         localPlaylistEntries.map { it.first }
     }
     val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
