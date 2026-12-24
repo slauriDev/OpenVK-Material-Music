@@ -40,7 +40,9 @@ class PlaybackService : MediaSessionService() {
     private var audioEffectsProcessor: AudioEffectsProcessor? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private fun updateMediaButtonPreferences() {
+    private fun updateMediaButtonPreferences(
+        notificationController: MediaSession.ControllerInfo? = null
+    ) {
         val exoPlayer = player ?: return
         val session = mediaSession ?: return
 
@@ -74,7 +76,23 @@ class PlaybackService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
             .build()
 
-        session.setMediaButtonPreferences(listOf(shuffleButton, repeatButton))
+        val buttons = listOf(shuffleButton, repeatButton)
+        session.setMediaButtonPreferences(buttons)
+
+        val controller = notificationController
+            ?: session.mediaNotificationControllerInfo
+            ?: return
+
+        if (session.isMediaNotificationController(controller)) {
+            // The notification controller needs explicit access to the commands used by
+            // the custom buttons. The player's real command set is still enforced by Media3.
+            session.setAvailableCommands(
+                controller,
+                MediaSession.DEFAULT_SESSION_COMMANDS,
+                MediaSession.DEFAULT_PLAYER_COMMANDS
+            )
+            session.setMediaButtonPreferences(controller, buttons)
+        }
     }
 
     override fun onCreate() {
@@ -176,6 +194,16 @@ class PlaybackService : MediaSessionService() {
 
             mediaSession = MediaSession.Builder(this, exoPlayer)
                 .setSessionActivity(sessionIntent)
+                .setCallback(object : MediaSession.Callback {
+                    override fun onPostConnect(
+                        session: MediaSession,
+                        controller: MediaSession.ControllerInfo
+                    ) {
+                        if (session.isMediaNotificationController(controller)) {
+                            updateMediaButtonPreferences(controller)
+                        }
+                    }
+                })
                 .build()
 
             updateMediaButtonPreferences()
