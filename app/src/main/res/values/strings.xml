@@ -414,4 +414,6 @@
     <string name="login_diag_form_found">Сессия активна. Форма загрузки найдена.</string>
     <string name="login_diag_form_missing">Страница загрузки открылась, форма пока не найдена.</string>
     <string name="login_diag_copy">Скопировать диагностику</string>
+    <string name="notification_shuffle">Перемешивание</string>
+    <string name="notification_repeat">Повтор</string>
 </resources>
