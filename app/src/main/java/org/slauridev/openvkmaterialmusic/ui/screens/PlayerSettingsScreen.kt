@@ -75,7 +75,7 @@ fun PlayerSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
             Text(
                 stringResource(R.string.player_view),
