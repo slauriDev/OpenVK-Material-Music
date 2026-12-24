@@ -585,8 +585,7 @@ fun LoginScreen(
             text = {
                 Column {
                     Text(
-                        "Введите код подтверждения из приложения " +
-                            "аутентификации."
+                        stringResource(R.string.login_two_factor_description)
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
