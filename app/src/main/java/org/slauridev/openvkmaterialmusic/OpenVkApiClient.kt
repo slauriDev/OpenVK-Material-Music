@@ -214,6 +214,41 @@ class OpenVkApiClient(
         }
     }
 
+    suspend fun getGroupAvatar(
+        accessToken: String,
+        groupId: Long
+    ): Result<String?> = withContext(Dispatchers.IO) {
+        try {
+            val url = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("method")
+                .addPathSegment("groups.getById")
+                .addQueryParameter("group_id", groupId.toString())
+                .addQueryParameter("fields", "photo_200,photo_400_orig,photo_max,photo_max_orig")
+                .addQueryParameter("access_token", accessToken)
+                .build()
+            val request = Request.Builder().url(url).get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: return@withContext Result.failure(ApiException("Некорректный ответ данных сообщества"))
+                if (!response.isSuccessful || json.has("error")) {
+                    return@withContext Result.failure(ApiException(parseError(json, body)))
+                }
+                val group = json.optJSONArray("response")?.optJSONObject(0)
+                    ?: json.optJSONObject("response")
+                    ?: return@withContext Result.success(null)
+                val avatar = listOf("photo_max_orig", "photo_400_orig", "photo_max", "photo_200")
+                    .firstNotNullOfOrNull { key -> group.optString(key).takeIf { it.isNotBlank() && it != "null" } }
+                    ?.let(::normalizeCoverUrl)
+                Result.success(avatar)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(ApiException("Ошибка загрузки аватара сообщества: ${e.message}", cause = e))
+        }
+    }
+
     suspend fun getRecentAudio(
         accessToken: String,
         count: Int = 20,
