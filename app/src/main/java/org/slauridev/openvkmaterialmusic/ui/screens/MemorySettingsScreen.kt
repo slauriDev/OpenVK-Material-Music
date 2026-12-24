@@ -364,9 +364,12 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
             title = { Text(stringResource(R.string.memory_delete_confirm_title)) },
             text = {
                 Text(
-                    "Будет удалено файлов: ${selectedFiles.size}\n" +
-                        "Освободится примерно: ${formatMemorySize(selectedBytes, context)}\n\n" +
+                    stringResource(
+                        R.string.memory_delete_confirmation_body,
+                        selectedFiles.size,
+                        formatMemorySize(selectedBytes, context),
                         stringResource(R.string.action_irreversible_warning)
+                    )
                 )
             },
             confirmButton = {
