@@ -177,6 +177,7 @@ private fun DownloadQueueRow(
     onRetry: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -267,7 +268,7 @@ private fun DownloadQueueRow(
                     )
                     Text(
                         if (item.totalBytes > 0L) {
-                            "${formatDownloadSize(item.downloadedBytes)} / ${formatDownloadSize(item.totalBytes)}"
+                            "${formatDownloadSize(item.downloadedBytes, context)} / ${formatDownloadSize(item.totalBytes, context)}"
                         } else {
                             formatDownloadSize(item.downloadedBytes)
                         },
@@ -405,7 +406,7 @@ private fun DownloadHistoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "$time · ${formatDownloadSize(entry.fileSize)}",
+                    "$time · ${formatDownloadSize(entry.fileSize, context)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -459,14 +460,14 @@ private fun EmptyDownloadsMessage(
     }
 }
 
-private fun formatDownloadSize(bytes: Long): String {
-    if (bytes < 1024L) return "$bytes Б"
+private fun formatDownloadSize(bytes: Long, context: android.content.Context): String {
+    if (bytes < 1024L) return "$bytes ${context.getString(R.string.unit_b)}"
 
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return "%.1f КБ".format(Locale.ROOT, kb)
+    if (kb < 1024.0) return "%.1f %s".format(Locale.ROOT, kb, context.getString(R.string.unit_kb))
 
     val mb = kb / 1024.0
-    if (mb < 1024.0) return "%.1f МБ".format(Locale.ROOT, mb)
+    if (mb < 1024.0) return "%.1f %s".format(Locale.ROOT, mb, context.getString(R.string.unit_mb))
 
-    return "%.2f ГБ".format(Locale.ROOT, mb / 1024.0)
+    return "%.2f %s".format(Locale.ROOT, mb / 1024.0, context.getString(R.string.unit_gb))
 }
