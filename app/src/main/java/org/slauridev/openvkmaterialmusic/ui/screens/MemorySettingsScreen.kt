@@ -117,10 +117,10 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Память") },
+                title = { Text(stringResource(R.string.memory_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -139,7 +139,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Выбрано: ${selectedFiles.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.memory_selected_count, selectedFiles.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(formatMemorySize(selectedBytes, context), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(onClick = { showDeleteConfirmation = true }, enabled = !isDeleting) {
@@ -388,7 +388,7 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
                                 snapshot = updatedSnapshot
                                 Toast.makeText(
                                     context,
-                                    "Удалено файлов: $deletedCount",
+                                    context.getString(R.string.memory_deleted_count, deletedCount),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }.onFailure {
