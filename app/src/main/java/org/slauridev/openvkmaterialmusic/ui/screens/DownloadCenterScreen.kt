@@ -270,7 +270,7 @@ private fun DownloadQueueRow(
                         if (item.totalBytes > 0L) {
                             "${formatDownloadSize(item.downloadedBytes, context)} / ${formatDownloadSize(item.totalBytes, context)}"
                         } else {
-                            formatDownloadSize(item.downloadedBytes)
+                            formatDownloadSize(item.downloadedBytes, context)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
