@@ -135,6 +135,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -1684,7 +1685,7 @@ private fun ProfileBottomSheet(
         ) {
 
             // Profile header
-            val greeting = remember(context) {
+            val greeting = remember(context, LocalConfiguration.current) {
                 getProfileGreeting(context)
             }
 
@@ -2683,7 +2684,7 @@ private fun HomeScreen(
             .sortedByDescending { it.downloadedAt }
     }
     val localPlaylists by downloadManager.playlists.collectAsState()
-    val localDownloadedTracks = remember(localDownloads, context) {
+    val localDownloadedTracks = remember(localDownloads, context, LocalConfiguration.current) {
         localDownloads.map { it.toDownloadedAudio(context) }
     }
     val localPlaylistAlbums = remember(localPlaylists, instanceUrl) {
@@ -2700,7 +2701,7 @@ private fun HomeScreen(
         }
     }
     val offlineModeEnabled by OfflineModeManager.enabled.collectAsState()
-    val localDownloadedAlbum = remember(localDownloads, context) {
+    val localDownloadedAlbum = remember(localDownloads, context, LocalConfiguration.current) {
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
@@ -6128,10 +6129,10 @@ private fun LibraryScreen(
         if (key == null) emptyList() else downloadHistory.filter { it.instanceKey == key }
     }
     val localPlaylists by downloadManager.playlists.collectAsState()
-    val localDownloadedTracks = remember(localDownloads, context) {
+    val localDownloadedTracks = remember(localDownloads, context, LocalConfiguration.current) {
         localDownloads.map { it.toDownloadedAudio(context) }
     }
-    val localDownloadedAlbum = remember(localDownloads, context) {
+    val localDownloadedAlbum = remember(localDownloads, context, LocalConfiguration.current) {
         OpenVkAlbum(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
