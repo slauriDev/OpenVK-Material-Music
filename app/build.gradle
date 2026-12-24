@@ -11,6 +11,8 @@ def gitCommit = providers.exec {
     commandLine "git", "rev-parse", "--short=7", "HEAD"
 }.standardOutput.asText.get().trim()
 
+def appVersionName = providers.gradleProperty("appVersionName").getOrElse("1.1")
+
 def ciKeystorePath = System.getenv("KEYSTORE_FILE")
 def ciKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
 def ciKeyAlias = System.getenv("KEY_ALIAS")
@@ -37,7 +39,7 @@ android {
         targetSdk 36
 
         versionCode commitCount
-        versionName providers.gradleProperty("appVersionName").getOrElse("dev-999999")
+        versionName appVersionName
 
         buildConfigField "String", "GIT_COMMIT", "\"${gitCommit}\""
 
