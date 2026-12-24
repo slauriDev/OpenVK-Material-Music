@@ -485,7 +485,7 @@ private fun StatsRankingCard(
                             )
                         }
                         Text(
-                            "${track.completedPlays} раз",
+                            stringResource(R.string.stats_play_count, track.completedPlays),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -533,7 +533,7 @@ private fun StatsArtistCard(artists: List<PlaybackStatsArtist>) {
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            String.format(Locale.getDefault(), "%.2f ч", artist.listenedHours),
+                            stringResource(R.string.stats_hours_format, artist.listenedHours),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -605,12 +605,13 @@ private fun CustomStatsDateDialog(
     }
 }
 
+@Composable
 private fun formatListeningTime(milliseconds: Long): String {
     val totalMinutes = milliseconds.coerceAtLeast(0L) / 60_000L
     val hours = totalMinutes / 60L
     val minutes = totalMinutes % 60L
     return when {
-        hours > 0L -> "${hours} ч ${minutes} мин"
-        else -> "${minutes} мин"
+        hours > 0L -> stringResource(R.string.stats_time_hours_minutes, hours, minutes)
+        else -> stringResource(R.string.stats_time_minutes, minutes)
     }
 }
