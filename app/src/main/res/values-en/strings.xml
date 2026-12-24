@@ -418,4 +418,20 @@ or create a new one</string>
     <string name="notification_repeat">Repeat</string>
     <string name="podcasts_title">Podcasts</string>
     <string name="podcasts_source">OpenVK community</string>
+    <string name="downloads_queue_tab">Queue (%1$d)</string>
+    <string name="downloads_history_tab">Downloaded (%1$d)</string>
+    <string name="main_search_local_tracks">Search among %1$d tracks</string>
+    <string name="main_delete_playlist_confirmation">The playlist “%1$s” will be deleted. This action cannot be undone.</string>
+    <string name="memory_title">Storage</string>
+    <string name="memory_selected_count">Selected: %1$d</string>
+    <string name="memory_deleted_count">Files deleted: %1$d</string>
+    <string name="backup_export_success">Backup saved</string>
+    <string name="backup_export_failure">Could not create backup: %1$s</string>
+    <string name="backup_import_confirmation_message">App settings will be replaced with the data from this backup. Listening statistics will be merged without duplicate entries. Accounts and downloaded music will not be affected.</string>
+    <string name="backup_import_success">Import complete. Statistics entries added: %1$d</string>
+    <string name="backup_import_failure">Could not import backup: %1$s</string>
+    <string name="settings_restart_app">Restart app</string>
+    <string name="appearance_material_you">Material You</string>
+    <string name="appearance_selected_description">Selected: %1$s</string>
+    <string name="explicit_badge_description">Explicit</string>
 </resources>
