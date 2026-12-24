@@ -435,4 +435,23 @@ or create a new one</string>
     <string name="appearance_selected_description">Selected: %1$s</string>
     <string name="explicit_badge_description">Explicit</string>
     <string name="error_unknown">unknown error</string>
+    <string name="memory_delete_confirmation_body">Files to be deleted: %1$d
+Approximate space to free: %2$s
+
+%3$s</string>
+    <string name="stats_play_count">Plays: %1$d</string>
+    <string name="stats_hours_format">%1$.2f h</string>
+    <string name="stats_time_hours_minutes">%1$d hr %2$d min</string>
+    <string name="stats_time_minutes">%1$d min</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_build">Build %1$s</string>
+    <string name="about_server_disclaimer">This project is not affiliated with VK LLC.</string>
+    <string name="about_server_operator_notice">Operator: the app does not receive verified information about this server's owner.</string>
+    <string name="lyrics_from_unison">Lyrics from Unison</string>
+    <string name="lyrics_submitted_by">Submitted by %1$s</string>
+    <string name="lyrics_source">Lyrics source: %1$s</string>
+    <string name="login_diag_received_message">Message received: %1$s</string>
+    <string name="login_diag_parse_failed">could not parse JSON</string>
+    <string name="login_diag_login_confirmed_redirect">Sign-in confirmed. Redirecting WebView to: %1$s</string>
+    <string name="login_diag_session_not_confirmed">Session not confirmed: login form=%1$s, logout detected=%2$s</string>
 </resources>
