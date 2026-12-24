@@ -414,4 +414,6 @@ or create a new one</string>
     <string name="login_diag_form_found">Session is active. Upload form found.</string>
     <string name="login_diag_form_missing">The upload page opened, but the form has not been found yet.</string>
     <string name="login_diag_copy">Copy diagnostics</string>
+    <string name="notification_shuffle">Shuffle</string>
+    <string name="notification_repeat">Repeat</string>
 </resources>

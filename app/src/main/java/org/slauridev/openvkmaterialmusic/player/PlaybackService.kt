@@ -14,7 +14,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
+import org.slauridev.openvkmaterialmusic.R
 import androidx.media3.session.MediaSessionService
 import androidx.media3.common.Player
 import java.io.IOException
@@ -37,6 +39,43 @@ class PlaybackService : MediaSessionService() {
     private var statsTracker: PlaybackStatsTracker? = null
     private var audioEffectsProcessor: AudioEffectsProcessor? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private fun updateMediaButtonPreferences() {
+        val exoPlayer = player ?: return
+        val session = mediaSession ?: return
+
+        val shuffleButton = CommandButton.Builder(
+            if (exoPlayer.shuffleModeEnabled) {
+                CommandButton.ICON_SHUFFLE_ON
+            } else {
+                CommandButton.ICON_SHUFFLE_OFF
+            }
+        )
+            .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE)
+            .setDisplayName(getString(R.string.notification_shuffle))
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+            .build()
+
+        val nextRepeatMode = when (exoPlayer.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+
+        val repeatIcon = when (exoPlayer.repeatMode) {
+            Player.REPEAT_MODE_OFF -> CommandButton.ICON_REPEAT_OFF
+            Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
+            else -> CommandButton.ICON_REPEAT_ALL
+        }
+
+        val repeatButton = CommandButton.Builder(repeatIcon)
+            .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, nextRepeatMode)
+            .setDisplayName(getString(R.string.notification_repeat))
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+            .build()
+
+        session.setMediaButtonPreferences(listOf(shuffleButton, repeatButton))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -98,10 +137,12 @@ class PlaybackService : MediaSessionService() {
 
                 override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                     saveState()
+                    updateMediaButtonPreferences()
                 }
 
                 override fun onRepeatModeChanged(repeatMode: Int) {
                     saveState()
+                    updateMediaButtonPreferences()
                 }
 
                 override fun onTimelineChanged(
@@ -136,6 +177,8 @@ class PlaybackService : MediaSessionService() {
             mediaSession = MediaSession.Builder(this, exoPlayer)
                 .setSessionActivity(sessionIntent)
                 .build()
+
+            updateMediaButtonPreferences()
 
         serviceScope.launch {
             val effects = AudioEffectsSettingsManager.load(this@PlaybackService)
