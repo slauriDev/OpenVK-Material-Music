@@ -2645,6 +2645,16 @@ private fun Modifier.clickableNoAction(
     ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
+private const val PODCASTS_OWNER_ID = -10067L
+private const val PODCASTS_PLAYLIST_ID = Long.MIN_VALUE + 1L
+
+private fun isOfficialOpenVkInstance(instanceUrl: String?): Boolean {
+    val value = instanceUrl?.trim().orEmpty()
+    if (value.isBlank()) return false
+    val normalized = if (value.startsWith("http://") || value.startsWith("https://")) value else "https://$value"
+    return runCatching { android.net.Uri.parse(normalized).host.equals("openvk.org", ignoreCase = true) }.getOrDefault(false)
+}
+
 private fun HomeScreen(
     showAllTracks: Boolean,
     onAllTracksVisibilityChanged: (Boolean) -> Unit,
@@ -2767,6 +2777,7 @@ private fun HomeScreen(
     var tracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
+    var podcastTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
 
     var albums by remember {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
@@ -2869,6 +2880,7 @@ private fun HomeScreen(
 
     suspend fun refreshHome() {
         if (offlineModeEnabled) {
+            podcastTracks = emptyList()
             tracks = localDownloadedTracks.take(20)
             allTracks = localDownloadedTracks
             albums = localPlaylistAlbums
@@ -2888,9 +2900,10 @@ private fun HomeScreen(
             accessToken.isNullOrBlank() ||
             instanceUrl.isNullOrBlank()
         ) {
+            podcastTracks = emptyList()
             return
         }
-
+        if (!isOfficialOpenVkInstance(instanceUrl)) podcastTracks = emptyList()
         isLoading = tracks.isEmpty() && albums.isEmpty()
         loadError = null
 
@@ -2919,10 +2932,13 @@ private fun HomeScreen(
             albumResult.onSuccess {
                 albums = it
             }.onFailure {
-                if (loadError == null) {
-                    loadError = it.message
-                }
+                if (loadError == null) loadError = it.message
             }
+            if (isOfficialOpenVkInstance(instanceUrl)) {
+                api.getRecentAudio(accessToken = accessToken, count = 1, ownerId = PODCASTS_OWNER_ID)
+                    .onSuccess { podcastTracks = it.take(1) }
+                    .onFailure { podcastTracks = emptyList() }
+            } else podcastTracks = emptyList()
         } finally {
             isLoading = false
         }
@@ -3127,7 +3143,7 @@ private fun HomeScreen(
                     count = 20,
                     offset = requestOffset,
                     ownerId = album.ownerId,
-                    albumId = album.id
+                    albumId = album.id.takeUnless { album.id == PODCASTS_PLAYLIST_ID }
                 )
 
                 if (result.isFailure) {
@@ -3566,6 +3582,19 @@ private fun HomeScreen(
                         },
                         onTrackMenu = onTrackMenu
                     )
+                }
+
+                // Подкасты сообщества OpenVK
+                if (isOfficialOpenVkInstance(instanceUrl) && podcastTracks.isNotEmpty() && !offlineModeEnabled) {
+                    item {
+                        PodcastSection(
+                            track = podcastTracks.first(), currentMediaId = currentMediaId,
+                            playerIsPlaying = playerIsPlaying,
+                            onOpenAll = { onOpenPlaylist(OpenVkAlbum(PODCASTS_PLAYLIST_ID, PODCASTS_OWNER_ID, context.getString(R.string.podcasts_title), context.getString(R.string.podcasts_source), podcastTracks.firstOrNull()?.coverUrl)) },
+                            onTrackClick = { track -> if (!playHomeQueue(listOf(track), track)) Toast.makeText(context, context.getString(R.string.main_20), Toast.LENGTH_SHORT).show() },
+                            onTrackMenu = onTrackMenu
+                        )
+                    }
                 }
 
                 // Плейлисты
@@ -5217,6 +5246,32 @@ private fun formatAudioDuration(seconds: Int): String {
     val minutes = seconds / 60
     val remainingSeconds = seconds % 60
     return "%02d:%02d".format(minutes, remainingSeconds)
+}
+
+@Composable
+private fun PodcastSection(
+    track: OpenVkAudio, currentMediaId: String?, playerIsPlaying: Boolean,
+    onOpenAll: () -> Unit, onTrackClick: (OpenVkAudio) -> Unit, onTrackMenu: (OpenVkAudio) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HomeSectionHeader(stringResource(R.string.podcasts_title), onOpenAll)
+        val colors = MaterialTheme.colorScheme
+        val current = currentMediaId == "${track.ownerId}_${track.id}"
+        Surface(onClick = { onTrackClick(track) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(24.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, tonalElevation = 0.dp) {
+            Row(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TrackCover(track.coverUrl, 64.dp, shape = RoundedCornerShape(16.dp), isCurrentTrack = current, showPlayingBars = current && playerIsPlaying)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                    Text(track.title, style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
+                    Text(track.artist.ifBlank { stringResource(R.string.podcasts_source) }, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(formatAudioDuration(track.duration), style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer.copy(alpha = 0.78f))
+                IconButton(onClick = { onTrackMenu(track) }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.main_140), tint = colors.onPrimaryContainer) }
+            }
+        }
+    }
 }
 
 @Composable
