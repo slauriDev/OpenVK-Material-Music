@@ -2778,6 +2778,7 @@ private fun HomeScreen(
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
     var podcastTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
+    var podcastGroupAvatar by remember { mutableStateOf<String?>(null) }
 
     var albums by remember {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
@@ -2935,10 +2936,16 @@ private fun HomeScreen(
                 if (loadError == null) loadError = it.message
             }
             if (isOfficialOpenVkInstance(instanceUrl)) {
+                api.getGroupAvatar(accessToken, -PODCASTS_OWNER_ID)
+                    .onSuccess { podcastGroupAvatar = it }
+                    .onFailure { podcastGroupAvatar = null }
                 api.getRecentAudio(accessToken = accessToken, count = 1, ownerId = PODCASTS_OWNER_ID)
-                    .onSuccess { podcastTracks = it.take(1) }
+                    .onSuccess { podcastTracks = it.take(1).map { track -> track.copy(coverUrl = podcastGroupAvatar) } }
                     .onFailure { podcastTracks = emptyList() }
-            } else podcastTracks = emptyList()
+            } else {
+                podcastTracks = emptyList()
+                podcastGroupAvatar = null
+            }
         } finally {
             isLoading = false
         }
@@ -3157,23 +3164,22 @@ private fun HomeScreen(
 
                 val previousSize = playlistTracks.size
                 val pageWithResolvedCovers = page.map { track ->
-                    val mediaId = "${track.ownerId}_${track.id}"
-                    val resolvedCover = resolvedCoverUrls[mediaId]
-                    if (resolvedCover != null) {
-                        track.copy(coverUrl = resolvedCover)
+                    if (album.id == PODCASTS_PLAYLIST_ID) {
+                        track.copy(coverUrl = podcastGroupAvatar)
                     } else {
-                        track
+                        val mediaId = "${track.ownerId}_${track.id}"
+                        val resolvedCover = resolvedCoverUrls[mediaId]
+                        if (resolvedCover != null) track.copy(coverUrl = resolvedCover) else track
                     }
                 }
 
                 playlistTracks = (playlistTracks + pageWithResolvedCovers)
                     .distinctBy { it.ownerId to it.id }
 
-                coroutineScope.launch {
-                    resolveTrackCovers(
-                        pageWithResolvedCovers,
-                        requestedCoverAccountKey
-                    )
+                if (album.id != PODCASTS_PLAYLIST_ID) {
+                    coroutineScope.launch {
+                        resolveTrackCovers(pageWithResolvedCovers, requestedCoverAccountKey)
+                    }
                 }
 
                 requestOffset += page.size
@@ -3590,8 +3596,8 @@ private fun HomeScreen(
                         PodcastSection(
                             track = podcastTracks.first(), currentMediaId = currentMediaId,
                             playerIsPlaying = playerIsPlaying,
-                            onOpenAll = { onOpenPlaylist(OpenVkAlbum(PODCASTS_PLAYLIST_ID, PODCASTS_OWNER_ID, context.getString(R.string.podcasts_title), context.getString(R.string.podcasts_source), podcastTracks.firstOrNull()?.coverUrl)) },
-                            onTrackClick = { track -> if (!playHomeQueue(listOf(track), track)) Toast.makeText(context, context.getString(R.string.main_20), Toast.LENGTH_SHORT).show() },
+                            onOpenAll = { onOpenPlaylist(OpenVkAlbum(PODCASTS_PLAYLIST_ID, PODCASTS_OWNER_ID, context.getString(R.string.podcasts_title), context.getString(R.string.podcasts_source), podcastGroupAvatar)) },
+                            onTrackClick = { track -> if (!playHomeQueue(listOf(track.copy(coverUrl = podcastGroupAvatar)), track)) Toast.makeText(context, context.getString(R.string.main_20), Toast.LENGTH_SHORT).show() },
                             onTrackMenu = onTrackMenu
                         )
                     }
@@ -4344,7 +4350,7 @@ private fun PlaylistScreen(
         !isLoading &&
         !instanceUrl.isNullOrBlank() &&
         !offlineModeEnabled &&
-        (isArtist || album.id >= 0L)
+        (isArtist || album.id >= 0L || album.id == PODCASTS_PLAYLIST_ID)
     val canManageAlbum = !isArtist &&
         album.id > 0L &&
         currentUserId > 0L &&
