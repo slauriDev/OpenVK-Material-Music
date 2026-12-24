@@ -466,4 +466,11 @@
     <string name="offline_mode_description">Отключает сетевые запросы OpenVK, поиск текстов и обложек, а также новые загрузки.</string>
     <string name="offline_mode_note">Уже загруженные файлы остаются на устройстве. При включении режима сетевое воспроизведение будет остановлено.</string>
     <string name="unit_b">Б</string>
+    <string name="memory_category_audio">Музыка</string>
+    <string name="memory_category_lyrics">Тексты</string>
+    <string name="memory_category_covers">Обложки</string>
+    <string name="memory_category_download_data">Данные загрузок</string>
+    <string name="memory_category_stats">Статистика</string>
+    <string name="memory_category_cache">Кэш</string>
+    <string name="memory_category_other">Прочие данные</string>
 </resources>
