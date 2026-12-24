@@ -466,4 +466,11 @@ Approximate space to free: %2$s
     <string name="offline_mode_description">Disables OpenVK network requests, lyrics and cover searches, and new downloads.</string>
     <string name="offline_mode_note">Already downloaded files remain on the device. Enabling this mode will stop network playback.</string>
     <string name="unit_b">B</string>
+    <string name="memory_category_audio">Music</string>
+    <string name="memory_category_lyrics">Lyrics</string>
+    <string name="memory_category_covers">Covers</string>
+    <string name="memory_category_download_data">Download data</string>
+    <string name="memory_category_stats">Statistics</string>
+    <string name="memory_category_cache">Cache</string>
+    <string name="memory_category_other">Other data</string>
 </resources>
