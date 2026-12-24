@@ -1581,7 +1581,7 @@ private fun AccountQuickSwitcherMenu(
                     listOf(it.firstName, it.lastName)
                         .filter(String::isNotBlank)
                         .joinToString(" ")
-                        .ifBlank { "Аккаунт ${account.id}" }
+                        .ifBlank { stringResource(R.string.main_account_fallback, account.id) }
                 } ?: "Аккаунт ${account.id}"
 
                 DropdownMenuItem(
@@ -2705,7 +2705,7 @@ private fun HomeScreen(
             id = DOWNLOADED_PLAYLIST_ID,
             ownerId = Long.MIN_VALUE,
             title = context.getString(R.string.main_91),
-            artist = "${localDownloads.size} треков офлайн",
+            artist = context.getString(R.string.main_offline_tracks_count, localDownloads.size),
             coverUrl = localDownloads.firstOrNull()?.let { entry ->
                 DownloadStorage(context).coverFile(entry.instanceKey, entry.ownerId, entry.audioId)
                     .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
@@ -4528,7 +4528,7 @@ private fun PlaylistScreen(
                     text = if (tracks.isEmpty()) {
                         if (isLoading) stringResource(R.string.main_127) else stringResource(R.string.main_115)
                     } else {
-                        "${tracks.size} треков • ${formatAudioDuration(tracks.sumOf { it.duration })}"
+                        stringResource(R.string.main_album_tracks_duration, tracks.size, formatAudioDuration(tracks.sumOf { it.duration }))
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
@@ -4576,9 +4576,9 @@ private fun PlaylistScreen(
                             addedCount == 0 && skippedCount > 0 ->
                                 context.getString(R.string.main_130)
                             skippedCount > 0 ->
-                                "Добавлено: $addedCount • пропущено: $skippedCount"
+                                context.getString(R.string.main_download_summary, addedCount, skippedCount)
                             else ->
-                                "Добавлено в очередь: $addedCount"
+                                context.getString(R.string.main_download_queued_count, addedCount)
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
@@ -6166,7 +6166,7 @@ private fun LibraryScreen(
                             id = -playlist.albumId - 1L,
                             ownerId = playlist.ownerId,
                             title = playlist.title,
-                            artist = playlist.artist.ifBlank { "${entries.size} треков" },
+                            artist = playlist.artist.ifBlank { context.getString(R.string.main_tracks_count, entries.size) },
                             coverUrl = cover ?: playlist.coverUrl,
                             description = playlist.description
                         ) to entries
@@ -6584,8 +6584,8 @@ private fun LibraryScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            if (offlineModeEnabled) "${localDownloads.size} треков доступно офлайн"
-                            else if (isLoading) stringResource(R.string.main_172) else "${savedTracks.size} треков",
+                            if (offlineModeEnabled) context.getString(R.string.main_tracks_available_offline, localDownloads.size)
+                            else if (isLoading) stringResource(R.string.main_172) else context.getString(R.string.main_tracks_count, savedTracks.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                         )
