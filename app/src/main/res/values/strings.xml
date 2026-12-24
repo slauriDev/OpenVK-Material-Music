@@ -414,4 +414,63 @@
     <string name="login_diag_form_found">Сессия активна. Форма загрузки найдена.</string>
     <string name="login_diag_form_missing">Страница загрузки открылась, форма пока не найдена.</string>
     <string name="login_diag_copy">Скопировать диагностику</string>
+    <string name="notification_shuffle">Перемешивание</string>
+    <string name="notification_repeat">Повтор</string>
+    <string name="podcasts_title">Подкасты</string>
+    <string name="podcasts_source">Сообщество OpenVK</string>
+    <string name="downloads_queue_tab">Очередь (%1$d)</string>
+    <string name="downloads_history_tab">Загружено (%1$d)</string>
+    <string name="main_search_local_tracks">Искать среди %1$d треков</string>
+    <string name="main_delete_playlist_confirmation">Плейлист «%1$s» будет удалён. Это действие нельзя отменить.</string>
+    <string name="memory_title">Память</string>
+    <string name="memory_selected_count">Выбрано: %1$d</string>
+    <string name="memory_deleted_count">Удалено файлов: %1$d</string>
+    <string name="backup_export_success">Резервная копия сохранена</string>
+    <string name="backup_export_failure">Не удалось создать копию: %1$s</string>
+    <string name="backup_import_confirmation_message">Настройки приложения будут заменены данными из копии. Статистика прослушиваний будет объединена без дублирования записей. Аккаунты и скачанная музыка не затрагиваются.</string>
+    <string name="backup_import_success">Импорт завершён. Добавлено записей статистики: %1$d</string>
+    <string name="backup_import_failure">Не удалось импортировать копию: %1$s</string>
+    <string name="settings_restart_app">Перезапустить приложение</string>
+    <string name="appearance_material_you">Material You</string>
+    <string name="appearance_selected_description">Выбрано: %1$s</string>
+    <string name="explicit_badge_description">Explicit</string>
+    <string name="error_unknown">неизвестная ошибка</string>
+    <string name="memory_delete_confirmation_body">Будет удалено файлов: %1$d
+Освободится примерно: %2$s
+
+%3$s</string>
+    <string name="stats_play_count">Прослушиваний: %1$d</string>
+    <string name="stats_hours_format">%1$.2f ч</string>
+    <string name="stats_time_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="stats_time_minutes">%1$d мин</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_build">Сборка %1$s</string>
+    <string name="about_server_disclaimer">Проект не связан с ООО «ВК».</string>
+    <string name="about_server_operator_notice">Оператор: приложение не получает подтверждённые сведения о владельце этого сервера.</string>
+    <string name="lyrics_from_unison">Текст предоставлен Unison</string>
+    <string name="lyrics_submitted_by">Добавил: %1$s</string>
+    <string name="lyrics_source">Источник текста: %1$s</string>
+    <string name="login_diag_received_message">Получено сообщение: %1$s</string>
+    <string name="login_diag_parse_failed">не удалось разобрать JSON</string>
+    <string name="login_diag_login_confirmed_redirect">Вход подтверждён. Отправляю WebView на: %1$s</string>
+    <string name="login_diag_session_not_confirmed">Сессия не подтверждена: форма входа=%1$s, выход обнаружен=%2$s</string>
+    <string name="main_account_fallback">Аккаунт %1$s</string>
+    <string name="main_offline_tracks_count">Офлайн-треков: %1$d</string>
+    <string name="main_album_tracks_duration">Треков: %1$d • %2$s</string>
+    <string name="main_download_summary">Добавлено: %1$d • пропущено: %2$d</string>
+    <string name="main_download_queued_count">Добавлено в очередь: %1$d</string>
+    <string name="main_tracks_count">Треков: %1$d</string>
+    <string name="main_tracks_available_offline">Доступно офлайн: %1$d треков</string>
+    <string name="login_two_factor_description">Введите код подтверждения из приложения аутентификации.</string>
+    <string name="offline_mode_title">Офлайн-режим</string>
+    <string name="offline_mode_description">Отключает сетевые запросы OpenVK, поиск текстов и обложек, а также новые загрузки.</string>
+    <string name="offline_mode_note">Уже загруженные файлы остаются на устройстве. При включении режима сетевое воспроизведение будет остановлено.</string>
+    <string name="unit_b">Б</string>
+    <string name="memory_category_audio">Музыка</string>
+    <string name="memory_category_lyrics">Тексты</string>
+    <string name="memory_category_covers">Обложки</string>
+    <string name="memory_category_download_data">Данные загрузок</string>
+    <string name="memory_category_stats">Статистика</string>
+    <string name="memory_category_cache">Кэш</string>
+    <string name="memory_category_other">Прочие данные</string>
 </resources>
