@@ -470,7 +470,6 @@ fun MainScreen(
     BackHandler(enabled = showAppearanceSettings) { showAppearanceSettings = false }
     BackHandler(enabled = showOfflineSettings) { showOfflineSettings = false }
     BackHandler(enabled = showOtherSettings) { showOtherSettings = false }
-    BackHandler(enabled = showLanguageSettings) { showLanguageSettings = false }
     BackHandler(enabled = showMemorySettings) { showMemorySettings = false }
     BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
 
@@ -799,6 +798,7 @@ fun MainScreen(
                             ShortNavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = {
+                                    showLanguageSettings = false
                                     selectedTab = index
                                     scrollOffset = 0f
                                 },
