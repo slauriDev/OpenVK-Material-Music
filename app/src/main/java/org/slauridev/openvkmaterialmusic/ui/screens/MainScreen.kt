@@ -6213,7 +6213,6 @@ private fun LibraryScreen(
 
     suspend fun resolveLibraryTrackCovers(source: List<OpenVkAudio>, useAsAlbumCover: Boolean = false) {
         source.forEach { track ->
-            if (!track.coverUrl.isNullOrBlank()) return@forEach
             val mediaId = "${track.ownerId}_${track.id}"
             val accountKey = "${instanceUrl.orEmpty()}|${userId}"
             val resolutionKey = "${accountKey}|${mediaId}"
