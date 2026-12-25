@@ -5780,7 +5780,7 @@ private fun SearchScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        SecondaryTabRow(
+        PrimaryScrollableTabRow(
             selectedTabIndex = selectedTypeIndex,
             indicator = { FancySearchTabIndicator(selectedTypeIndex) }
         ) {
