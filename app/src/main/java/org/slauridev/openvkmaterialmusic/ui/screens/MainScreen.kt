@@ -5465,7 +5465,7 @@ private fun SearchScreen(
     val resolvedLibraryCoverUrls = remember { mutableStateMapOf<String, String>() }
     val libraryCoverResolutionStarted = remember { mutableSetOf<String>() }
 
-    suspend fun resolveLibraryTrackCovers(source: List<OpenVkAudio>) {
+    suspend fun resolveLibraryTrackCovers(source: List<OpenVkAudio>, useAsAlbumCover: Boolean = false) {
         source.forEach { track ->
             if (!track.coverUrl.isNullOrBlank()) return@forEach
             val mediaId = "${track.ownerId}_${track.id}"
@@ -5483,7 +5483,7 @@ private fun SearchScreen(
                     if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
                 }
                 val currentAlbum = selectedAlbum
-                if (currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank()) {
+                if (useAsAlbumCover && currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank()) {
                     selectedAlbum = currentAlbum.copy(coverUrl = cover)
                     albums = albums.map {
                         if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) it.copy(coverUrl = cover) else it
@@ -5497,7 +5497,7 @@ private fun SearchScreen(
         resolveLibraryTrackCovers(savedTracks)
     }
     LaunchedEffect(playlistTracks, instanceUrl, userId) {
-        resolveLibraryTrackCovers(playlistTracks)
+        resolveLibraryTrackCovers(playlistTracks, useAsAlbumCover = true)
     }
 
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
