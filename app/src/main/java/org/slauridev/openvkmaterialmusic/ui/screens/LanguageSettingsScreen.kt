@@ -3,6 +3,7 @@ package org.slauridev.openvkmaterialmusic.ui.screens
 import org.slauridev.openvkmaterialmusic.R
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,8 @@ import androidx.core.os.LocaleListCompat
 fun LanguageSettingsScreen(
     onBack: () -> Unit
 ) {
+    BackHandler(onBack = onBack)
+
     var selectedLanguage by remember {
         mutableStateOf(
             AppCompatDelegate.getApplicationLocales()
@@ -58,8 +61,10 @@ fun LanguageSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
                         )
                     }
                 }
