@@ -5461,57 +5461,6 @@ private fun SearchScreen(
     var isLoadingCollection by remember { mutableStateOf(false) }
     var collectionError by remember { mutableStateOf<String?>(null) }
     var refreshRevision by remember { mutableIntStateOf(0) }
-    val coverSearchManager = remember(context) { CoverSearchManager(context) }
-    val resolvedLibraryCoverUrls = remember { mutableStateMapOf<String, String>() }
-    val libraryCoverResolutionStarted = remember { mutableSetOf<String>() }
-
-    suspend fun resolveLibraryTrackCovers(source: List<OpenVkAudio>, useAsAlbumCover: Boolean = false) {
-        source.forEach { track ->
-            if (!track.coverUrl.isNullOrBlank()) return@forEach
-            val mediaId = "${track.ownerId}_${track.id}"
-            val accountKey = "${instanceUrl.orEmpty()}|${userId}"
-            val resolutionKey = "${accountKey}|${mediaId}"
-            if (!libraryCoverResolutionStarted.add(resolutionKey)) return@forEach
-
-            val cover = runCatching { coverSearchManager.findCover(track) }.getOrNull()
-            if (!cover.isNullOrBlank()) {
-                resolvedLibraryCoverUrls[mediaId] = cover
-                savedTracks = savedTracks.map {
-                    if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
-                }
-                playlistTracks = playlistTracks.map {
-                    if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
-                }
-                val currentAlbum = selectedAlbum
-                if (useAsAlbumCover && currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank()) {
-                    selectedAlbum = currentAlbum.copy(coverUrl = cover)
-                    albums = albums.map {
-                        if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) it.copy(coverUrl = cover) else it
-                    }
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(savedTracks, instanceUrl, userId) {
-        resolveLibraryTrackCovers(savedTracks)
-    }
-    LaunchedEffect(playlistTracks, selectedAlbum) {
-        resolveLibraryTrackCovers(playlistTracks, useAsAlbumCover = true)
-        val currentAlbum = selectedAlbum
-        val firstCover = playlistTracks.firstNotNullOfOrNull { track ->
-            track.coverUrl ?: resolvedLibraryCoverUrls["${track.ownerId}_${track.id}"]
-        }
-        if (currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank() && !firstCover.isNullOrBlank()) {
-            selectedAlbum = currentAlbum.copy(coverUrl = firstCover)
-            albums = albums.map {
-                if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) {
-                    it.copy(coverUrl = firstCover)
-                } else it
-            }
-        }
-    }
-
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
     val motionScheme = MaterialTheme.motionScheme
     val visibleTracks = remember(searchResults, hideExplicit) {
@@ -6258,6 +6207,56 @@ private fun LibraryScreen(
     var loadError by remember { mutableStateOf<String?>(null) }
     var playlistError by remember { mutableStateOf<String?>(null) }
     var refreshRevision by remember { mutableIntStateOf(0) }
+    val coverSearchManager = remember(context) { CoverSearchManager(context) }
+    val resolvedLibraryCoverUrls = remember { mutableStateMapOf<String, String>() }
+    val libraryCoverResolutionStarted = remember { mutableSetOf<String>() }
+
+    suspend fun resolveLibraryTrackCovers(source: List<OpenVkAudio>, useAsAlbumCover: Boolean = false) {
+        source.forEach { track ->
+            if (!track.coverUrl.isNullOrBlank()) return@forEach
+            val mediaId = "${track.ownerId}_${track.id}"
+            val accountKey = "${instanceUrl.orEmpty()}|${userId}"
+            val resolutionKey = "${accountKey}|${mediaId}"
+            if (!libraryCoverResolutionStarted.add(resolutionKey)) return@forEach
+
+            val cover = runCatching { coverSearchManager.findCover(track) }.getOrNull()
+            if (!cover.isNullOrBlank()) {
+                resolvedLibraryCoverUrls[mediaId] = cover
+                savedTracks = savedTracks.map {
+                    if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
+                }
+                playlistTracks = playlistTracks.map {
+                    if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
+                }
+                val currentAlbum = selectedAlbum
+                if (useAsAlbumCover && currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank()) {
+                    selectedAlbum = currentAlbum.copy(coverUrl = cover)
+                    albums = albums.map {
+                        if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) it.copy(coverUrl = cover) else it
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(savedTracks, instanceUrl, userId) {
+        resolveLibraryTrackCovers(savedTracks)
+    }
+    LaunchedEffect(playlistTracks, selectedAlbum) {
+        resolveLibraryTrackCovers(playlistTracks, useAsAlbumCover = true)
+        val currentAlbum = selectedAlbum
+        val firstCover = playlistTracks.firstNotNullOfOrNull { track ->
+            track.coverUrl ?: resolvedLibraryCoverUrls["${track.ownerId}_${track.id}"]
+        }
+        if (currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank() && !firstCover.isNullOrBlank()) {
+            selectedAlbum = currentAlbum.copy(coverUrl = firstCover)
+            albums = albums.map {
+                if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) {
+                    it.copy(coverUrl = firstCover)
+                } else it
+            }
+        }
+    }
 
     val nestedBack = remember(selectedAlbum, selectedLibraryPage) {
         when {
