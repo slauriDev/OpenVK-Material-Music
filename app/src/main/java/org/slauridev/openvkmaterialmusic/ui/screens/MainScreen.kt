@@ -4713,15 +4713,6 @@ private fun PlaylistScreen(
                             Spacer(Modifier.width(4.dp))
                             ExplicitBadge()
                         }
-                        if ("${track.ownerId}_${track.id}" in downloadedTrackKeys) {
-                            Spacer(Modifier.width(3.dp))
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(R.string.main_138),
-                                tint = colors.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
                     }
 
                     Spacer(Modifier.height(3.dp))
