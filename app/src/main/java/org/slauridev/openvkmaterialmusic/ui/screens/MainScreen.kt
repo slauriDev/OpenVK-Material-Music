@@ -6315,7 +6315,7 @@ private fun LibraryScreen(
                 if (page.size < 100) break
             }
             savedTracks = loadedTracks.distinctBy { it.ownerId to it.id }.map { track ->
-                val resolved = resolvedLibraryCoverUrls["${track.ownerId}_${track.id}"]
+                val resolved = resolvedLibraryCoverUrls["${instanceUrl.orEmpty()}|${userId}|${track.ownerId}_${track.id}"]
                 if (resolved != null) track.copy(coverUrl = resolved) else track
             }
 
