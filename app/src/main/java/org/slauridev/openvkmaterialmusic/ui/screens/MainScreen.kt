@@ -6221,7 +6221,7 @@ private fun LibraryScreen(
 
             val cover = runCatching { coverSearchManager.findCover(track) }.getOrNull()
             if (!cover.isNullOrBlank()) {
-                resolvedLibraryCoverUrls[mediaId] = cover
+                resolvedLibraryCoverUrls["${accountKey}|${mediaId}"] = cover
                 savedTracks = savedTracks.map {
                     if (it.ownerId == track.ownerId && it.id == track.id) it.copy(coverUrl = cover) else it
                 }
@@ -6239,14 +6239,14 @@ private fun LibraryScreen(
         }
     }
 
-    LaunchedEffect(savedTracks, instanceUrl, userId) {
+    LaunchedEffect(savedTracks.map { it.ownerId to it.id }, instanceUrl, userId) {
         resolveLibraryTrackCovers(savedTracks)
     }
-    LaunchedEffect(playlistTracks, selectedAlbum) {
+    LaunchedEffect(playlistTracks.map { it.ownerId to it.id }, selectedAlbum) {
         resolveLibraryTrackCovers(playlistTracks, useAsAlbumCover = true)
         val currentAlbum = selectedAlbum
         val firstCover = playlistTracks.firstNotNullOfOrNull { track ->
-            track.coverUrl ?: resolvedLibraryCoverUrls["${track.ownerId}_${track.id}"]
+            track.coverUrl ?: resolvedLibraryCoverUrls["${instanceUrl.orEmpty()}|${userId}|${track.ownerId}_${track.id}"]
         }
         if (currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank() && !firstCover.isNullOrBlank()) {
             selectedAlbum = currentAlbum.copy(coverUrl = firstCover)
