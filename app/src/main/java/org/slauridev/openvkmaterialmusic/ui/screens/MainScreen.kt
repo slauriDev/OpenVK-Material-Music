@@ -5782,7 +5782,7 @@ private fun SearchScreen(
 
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedTypeIndex,
-            indicator = { FancySearchTabIndicator(selectedTypeIndex) }
+            edgePadding = 0.dp
         ) {
             GlobalSearchType.entries.forEachIndexed { index, type ->
                 Tab(
