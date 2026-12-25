@@ -5496,8 +5496,20 @@ private fun SearchScreen(
     LaunchedEffect(savedTracks, instanceUrl, userId) {
         resolveLibraryTrackCovers(savedTracks)
     }
-    LaunchedEffect(playlistTracks, instanceUrl, userId) {
+    LaunchedEffect(playlistTracks, selectedAlbum) {
         resolveLibraryTrackCovers(playlistTracks, useAsAlbumCover = true)
+        val currentAlbum = selectedAlbum
+        val firstCover = playlistTracks.firstNotNullOfOrNull { track ->
+            track.coverUrl ?: resolvedLibraryCoverUrls["${track.ownerId}_${track.id}"]
+        }
+        if (currentAlbum != null && currentAlbum.coverUrl.isNullOrBlank() && !firstCover.isNullOrBlank()) {
+            selectedAlbum = currentAlbum.copy(coverUrl = firstCover)
+            albums = albums.map {
+                if (it.id == currentAlbum.id && it.ownerId == currentAlbum.ownerId) {
+                    it.copy(coverUrl = firstCover)
+                } else it
+            }
+        }
     }
 
     val selectedType = GlobalSearchType.entries[selectedTypeIndex]
