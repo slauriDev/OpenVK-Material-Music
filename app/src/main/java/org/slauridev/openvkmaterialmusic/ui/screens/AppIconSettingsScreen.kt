@@ -48,14 +48,14 @@ private data class AppIconOption(
 )
 
 private val appIconOptions = listOf(
-    AppIconOption("yellow", R.string.app_icon_yellow, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("orange", R.string.app_icon_orange, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("winter", R.string.app_icon_winter, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("green", R.string.app_icon_green, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("blue", R.string.app_icon_blue, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("red", R.string.app_icon_red, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("cyan", R.string.app_icon_cyan, R.drawable.ic_launcher_foreground_vector),
-    AppIconOption("winter_monochrome", R.string.app_icon_winter_monochrome, R.drawable.ic_launcher_monochrome_vector)
+    AppIconOption("yellow", R.string.app_icon_yellow, R.drawable.ic_app_icon_yellow),
+    AppIconOption("orange", R.string.app_icon_orange, R.drawable.ic_app_icon_orange),
+    AppIconOption("winter", R.string.app_icon_winter, R.drawable.ic_app_icon_winter),
+    AppIconOption("green", R.string.app_icon_green, R.drawable.ic_app_icon_green),
+    AppIconOption("blue", R.string.app_icon_blue, R.drawable.ic_app_icon_blue),
+    AppIconOption("red", R.string.app_icon_red, R.drawable.ic_app_icon_red),
+    AppIconOption("cyan", R.string.app_icon_cyan, R.drawable.ic_app_icon_cyan),
+    AppIconOption("winter_monochrome", R.string.app_icon_winter_monochrome, R.drawable.ic_app_icon_winter_monochrome)
 )
 
 @Composable
