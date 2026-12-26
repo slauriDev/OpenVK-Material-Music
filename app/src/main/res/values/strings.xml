@@ -485,4 +485,5 @@
     <string name="app_icon_red">Красная</string>
     <string name="app_icon_cyan">Бирюзовая</string>
     <string name="app_icon_winter_monochrome">Зимняя монохромная</string>
+    <string name="app_icon_original">Стандартная</string>
 </resources>
