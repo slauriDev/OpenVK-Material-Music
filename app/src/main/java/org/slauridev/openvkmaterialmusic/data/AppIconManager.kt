@@ -43,6 +43,6 @@ object AppIconManager {
         context.getSharedPreferences("app_icon", Context.MODE_PRIVATE)
             .edit()
             .putString("selected_icon", iconId)
-            .apply()
+            .commit()
     }
 }
