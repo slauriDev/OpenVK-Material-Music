@@ -123,9 +123,7 @@ fun AppIconSettingsScreen(
                         Image(
                             painter = painterResource(option.drawableRes),
                             contentDescription = stringResource(option.titleRes),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(5.dp)
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     Text(
