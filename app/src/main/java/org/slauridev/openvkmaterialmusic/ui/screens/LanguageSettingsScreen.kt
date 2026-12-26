@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,11 +61,11 @@ fun LanguageSettingsScreen(
                 title = { Text(stringResource(R.string.settings_language)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
+                        val arrowColor = MaterialTheme.colorScheme.onSurface
                         Canvas(modifier = Modifier.size(24.dp)) {
                             val stroke = 2.dp.toPx()
-                            val color = MaterialTheme.colorScheme.onSurface
                             drawLine(
-                                color = color,
+                                color = arrowColor,
                                 start = Offset(size.width * 0.8f, size.height * 0.5f),
                                 end = Offset(size.width * 0.2f, size.height * 0.5f),
                                 strokeWidth = stroke,
