@@ -747,7 +747,15 @@ fun MainScreen(
         Scaffold(
         containerColor = colors.background,
         topBar = {
-            if (!showFullPlayer) MainTopBar(
+            if (
+                !showFullPlayer &&
+                !showPlayerSettings &&
+                !showAppearanceSettings &&
+                !showOfflineSettings &&
+                !showOtherSettings &&
+                !showLanguageSettings &&
+                !showMemorySettings
+            ) MainTopBar(
                 title = stringResource(currentTab.titleRes),
                 fadeProgress = progress,
                 avatarUrl = userProfile?.avatarUrl,
