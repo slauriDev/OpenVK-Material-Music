@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
@@ -52,7 +53,8 @@ import org.slauridev.openvkmaterialmusic.data.AppBackupManager
 fun OtherSettingsScreen(
     onBack: () -> Unit,
     onLanguageClick: () -> Unit,
-    onMemoryClick: () -> Unit
+    onMemoryClick: () -> Unit,
+    onIconClick: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -190,6 +192,12 @@ fun OtherSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             SettingsGroup(title = stringResource(R.string.settings_app)) {
+                SettingsPlaceholderItem(
+                    title = stringResource(R.string.settings_app_icon),
+                    description = stringResource(R.string.settings_app_icon_description),
+                    icon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                    onClick = onIconClick
+                )
                 SettingsPlaceholderItem(
                     title = stringResource(R.string.settings_language),
                     description = stringResource(R.string.settings_language_description),
