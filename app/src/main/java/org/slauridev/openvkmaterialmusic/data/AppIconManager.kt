@@ -5,17 +5,17 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 object AppIconManager {
-    const val DEFAULT_ICON = "yellow"
+    const val DEFAULT_ICON = "original"
 
     private val aliases = listOf(
+        "original" to "LauncherOriginal",
         "yellow" to "LauncherYellow",
         "orange" to "LauncherOrange",
         "winter" to "LauncherWinter",
         "green" to "LauncherGreen",
         "blue" to "LauncherBlue",
         "red" to "LauncherRed",
-        "cyan" to "LauncherCyan",
-        "winter_monochrome" to "LauncherWinterMonochrome"
+        "cyan" to "LauncherCyan"
     )
 
     fun getSelectedIcon(context: Context): String =
@@ -31,11 +31,8 @@ object AppIconManager {
             val component = ComponentName(context, "${context.packageName}.$className")
             packageManager.setComponentEnabledSetting(
                 component,
-                if (id == iconId) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                },
+                if (id == iconId) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
             )
         }
