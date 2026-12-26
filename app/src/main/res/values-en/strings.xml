@@ -473,4 +473,16 @@ Approximate space to free: %2$s
     <string name="memory_category_stats">Statistics</string>
     <string name="memory_category_cache">Cache</string>
     <string name="memory_category_other">Other data</string>
+
+    <string name="settings_app_icon">App icon</string>
+    <string name="settings_app_icon_description">Choose the launcher icon appearance</string>
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_yellow">Yellow</string>
+    <string name="app_icon_orange">Orange</string>
+    <string name="app_icon_winter">Winter</string>
+    <string name="app_icon_green">Green</string>
+    <string name="app_icon_blue">Blue</string>
+    <string name="app_icon_red">Red</string>
+    <string name="app_icon_cyan">Turquoise</string>
+    <string name="app_icon_winter_monochrome">Winter monochrome</string>
 </resources>
