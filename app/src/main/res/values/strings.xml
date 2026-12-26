@@ -473,4 +473,16 @@
     <string name="memory_category_stats">Статистика</string>
     <string name="memory_category_cache">Кэш</string>
     <string name="memory_category_other">Прочие данные</string>
+
+    <string name="settings_app_icon">Иконка приложения</string>
+    <string name="settings_app_icon_description">Выбрать оформление значка на рабочем столе</string>
+    <string name="app_icon_title">Иконка приложения</string>
+    <string name="app_icon_yellow">Жёлтая</string>
+    <string name="app_icon_orange">Оранжевая</string>
+    <string name="app_icon_winter">Зимняя</string>
+    <string name="app_icon_green">Зелёная</string>
+    <string name="app_icon_blue">Синяя</string>
+    <string name="app_icon_red">Красная</string>
+    <string name="app_icon_cyan">Бирюзовая</string>
+    <string name="app_icon_winter_monochrome">Зимняя монохромная</string>
 </resources>
