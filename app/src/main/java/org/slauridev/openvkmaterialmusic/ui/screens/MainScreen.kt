@@ -318,6 +318,7 @@ fun MainScreen(
     var showOtherSettings by rememberSaveable { mutableStateOf(false) }
     var showLanguageSettings by rememberSaveable { mutableStateOf(false) }
     var showMemorySettings by rememberSaveable { mutableStateOf(false) }
+    var showIconSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
     var selectedTrackForActions by remember { mutableStateOf<OpenVkAudio?>(null) }
     var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
@@ -471,6 +472,7 @@ fun MainScreen(
     BackHandler(enabled = showOfflineSettings) { showOfflineSettings = false }
     BackHandler(enabled = showOtherSettings) { showOtherSettings = false }
     BackHandler(enabled = showMemorySettings) { showMemorySettings = false }
+    BackHandler(enabled = showIconSettings) { showIconSettings = false }
     BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
 
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
@@ -754,7 +756,8 @@ fun MainScreen(
                 !showOfflineSettings &&
                 !showOtherSettings &&
                 !showLanguageSettings &&
-                !showMemorySettings
+                !showMemorySettings &&
+                !showIconSettings
             ) MainTopBar(
                 title = stringResource(currentTab.titleRes),
                 fadeProgress = progress,
@@ -1101,7 +1104,24 @@ fun MainScreen(
                         onMemoryClick = {
                             showOtherSettings = false
                             showMemorySettings = true
+                        },
+                        onIconClick = {
+                            showOtherSettings = false
+                            showIconSettings = true
                         }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showIconSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
+                ) {
+                    AppIconSettingsScreen(
+                        onBack = { showIconSettings = false }
                     )
                 }
 
