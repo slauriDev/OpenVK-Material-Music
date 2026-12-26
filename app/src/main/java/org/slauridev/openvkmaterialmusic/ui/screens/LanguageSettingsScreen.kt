@@ -72,14 +72,14 @@ fun LanguageSettingsScreen(
                                 cap = StrokeCap.Round
                             )
                             drawLine(
-                                color = color,
+                                color = arrowColor,
                                 start = Offset(size.width * 0.2f, size.height * 0.5f),
                                 end = Offset(size.width * 0.52f, size.height * 0.18f),
                                 strokeWidth = stroke,
                                 cap = StrokeCap.Round
                             )
                             drawLine(
-                                color = color,
+                                color = arrowColor,
                                 start = Offset(size.width * 0.2f, size.height * 0.5f),
                                 end = Offset(size.width * 0.52f, size.height * 0.82f),
                                 strokeWidth = stroke,
