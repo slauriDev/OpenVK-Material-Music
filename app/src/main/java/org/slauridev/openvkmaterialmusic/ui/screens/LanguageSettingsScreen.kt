@@ -5,15 +5,13 @@ import org.slauridev.openvkmaterialmusic.R
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -28,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -60,12 +60,31 @@ fun LanguageSettingsScreen(
                 title = { Text(stringResource(R.string.settings_language)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                        )
+                        Canvas(modifier = Modifier.size(24.dp)) {
+                            val stroke = 2.dp.toPx()
+                            val color = MaterialTheme.colorScheme.onSurface
+                            drawLine(
+                                color = color,
+                                start = Offset(size.width * 0.8f, size.height * 0.5f),
+                                end = Offset(size.width * 0.2f, size.height * 0.5f),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = color,
+                                start = Offset(size.width * 0.2f, size.height * 0.5f),
+                                end = Offset(size.width * 0.52f, size.height * 0.18f),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = color,
+                                start = Offset(size.width * 0.2f, size.height * 0.5f),
+                                end = Offset(size.width * 0.52f, size.height * 0.82f),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                            )
+                        }
                     }
                 }
             )
