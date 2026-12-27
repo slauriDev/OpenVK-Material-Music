@@ -320,6 +320,8 @@ fun MainScreen(
     var showMemorySettings by rememberSaveable { mutableStateOf(false) }
     var showIconSettings by rememberSaveable { mutableStateOf(false) }
     var playerSettings by remember { mutableStateOf(PlayerSettings()) }
+    var showPodcastSettings by rememberSaveable {mutableStateOf(false)}
+    var podcastSettingsRevision by remember {mutableIntStateOf(0)}
     var selectedTrackForActions by remember { mutableStateOf<OpenVkAudio?>(null) }
     var savedAudioKeys by remember(accessToken, instanceUrl) { mutableStateOf<Set<String>>(emptySet()) }
     var favoriteUpdateInProgress by remember { mutableStateOf(false) }
@@ -343,6 +345,10 @@ fun MainScreen(
         selectedAlbum = null
     }
 
+    BackHandler(enabled = showPodcastSettings) {
+        showPodcastSettings = false
+    }
+    
     var selectedTab by remember { mutableIntStateOf(0) }
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     var showProfileSheet by remember { mutableStateOf(false) }
@@ -474,7 +480,7 @@ fun MainScreen(
     BackHandler(enabled = showMemorySettings) { showMemorySettings = false }
     BackHandler(enabled = showIconSettings) { showIconSettings = false }
     BackHandler(enabled = showDownloadCenter) { showDownloadCenter = false }
-
+    
     BackHandler(enabled = selectedTrackForActions != null) { selectedTrackForActions = null }
 
     var mediaController by remember {
@@ -757,7 +763,8 @@ fun MainScreen(
                 !showOtherSettings &&
                 !showLanguageSettings &&
                 !showMemorySettings &&
-                !showIconSettings
+                !showIconSettings &&
+                !showPodcastSettings &&
             ) MainTopBar(
                 title = stringResource(currentTab.titleRes),
                 fadeProgress = progress,
@@ -908,6 +915,7 @@ fun MainScreen(
                                 accessToken = accessToken,
                                 instanceUrl = instanceUrl,
                                 currentUserId = userProfile?.id ?: 0L,
+                                podcastSettingsRevision = podcastSettingsRevision,
                                 currentMediaId = currentMediaId,
                                 playerIsPlaying = playerIsPlaying,
                                 onNestedPageChanged = { title, onBack ->
@@ -1108,10 +1116,34 @@ fun MainScreen(
                         onIconClick = {
                             showOtherSettings = false
                             showIconSettings = true
+                        },
+                        onPodcastsClick = {
+                            showOtherSettings = false
+                            showPodcastSettings = true
                         }
                     )
                 }
 
+                AnimatedVisibility(
+                    visible = showPodcastSettings,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        slideInVertically(motionScheme.defaultSpatialSpec()) { it / 6 },
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { it / 6 }
+                ) {
+                    PodcastSettingsScreen(
+                        instanceUrl = instanceUrl,
+                        userId = userProfile?.id ?: 0L,
+                        onBack = {
+                            showPodcastSettings = false
+                        },
+                        onSettingsChanged = {
+                            podcastSettingsRevision++
+                        }
+                    )
+                }
+                
                 AnimatedVisibility(
                     visible = showIconSettings,
                     modifier = Modifier.fillMaxSize(),
