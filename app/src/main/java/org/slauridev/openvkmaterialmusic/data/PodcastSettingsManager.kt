@@ -45,25 +45,36 @@ object PodcastSettingsManager {
         userId: Long
     ): PodcastSettings {
         if (userId <= 0L) return PodcastSettings()
-
+    
         val suffix = accountSuffix(instanceUrl, userId)
         val preferences = context.podcastSettingsStore.data.first()
-
-        val sources = runCatching {
-            val array = JSONArray(
-                preferences[sourcesKey(suffix)].orEmpty()
+        val storedSources = preferences[sourcesKey(suffix)]
+    
+        // Совместимость со старой секцией подкастов.
+        // После первого сохранения пустого списка источник не восстановится.
+        if (storedSources == null && instanceHost(instanceUrl) == "openvk.org") {
+            return PodcastSettings(
+                sources = listOf(
+                    PodcastSource(
+                        type = PodcastSourceType.COMMUNITY,
+                        instanceUrl = normalizeInstanceUrl(instanceUrl),
+                        ownerId = -10067L
+                    )
+                )
             )
-
+        }
+    
+        val sources = runCatching {
+            val array = JSONArray(storedSources.orEmpty())
+    
             buildList {
                 for (index in 0 until array.length()) {
                     val item = array.optJSONObject(index) ?: continue
-
+    
                     val type = runCatching {
-                        PodcastSourceType.valueOf(
-                            item.getString("type")
-                        )
+                        PodcastSourceType.valueOf(item.getString("type"))
                     }.getOrNull() ?: continue
-
+    
                     val source = PodcastSource(
                         type = type,
                         instanceUrl = item.optString("instanceUrl"),
@@ -76,17 +87,17 @@ object PodcastSettingsManager {
                         displayName = item.optString("displayName"),
                         enabled = item.optBoolean("enabled", true)
                     )
-
+    
                     if (
-                        instanceHost(source.instanceUrl) ==
-                        instanceHost(instanceUrl)
+                        source.ownerId != 0L &&
+                        instanceHost(source.instanceUrl) == instanceHost(instanceUrl)
                     ) {
                         add(source)
                     }
                 }
             }
         }.getOrDefault(emptyList())
-
+    
         return PodcastSettings(
             enabled = preferences[enabledKey(suffix)] ?: true,
             sources = sources
