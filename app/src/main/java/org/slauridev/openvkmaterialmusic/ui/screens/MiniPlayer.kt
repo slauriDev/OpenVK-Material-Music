@@ -486,5 +486,3 @@ internal fun MiniPlayer(
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
