@@ -1,0 +1,1635 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class
+)
+
+package org.slauridev.openvkmaterialmusic.ui.screens
+
+import org.slauridev.openvkmaterialmusic.data.DownloadManager
+import org.slauridev.openvkmaterialmusic.data.DownloadHistoryEntry
+import org.slauridev.openvkmaterialmusic.data.DownloadStorage
+import org.slauridev.openvkmaterialmusic.data.DownloadStatus
+import org.slauridev.openvkmaterialmusic.data.OfflineModeManager
+import android.app.Activity
+import android.graphics.Shader
+import android.os.Build
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Star
+
+import androidx.compose.material3.*
+import androidx.compose.material3.DockedSearchBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
+
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
+
+import coil3.compose.AsyncImage
+
+import java.time.LocalTime
+import java.net.URL
+import java.net.URLDecoder
+
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+import org.slauridev.openvkmaterialmusic.OpenVkAlbum
+import org.slauridev.openvkmaterialmusic.OpenVkArtist
+import org.slauridev.openvkmaterialmusic.OpenVkApiClient
+import org.slauridev.openvkmaterialmusic.OpenVkAudio
+import org.slauridev.openvkmaterialmusic.OpenVkUser
+import org.slauridev.openvkmaterialmusic.R
+
+import org.slauridev.openvkmaterialmusic.data.SavedAccount
+import org.slauridev.openvkmaterialmusic.data.SessionManager
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccount
+import org.slauridev.openvkmaterialmusic.data.PlaybackStatsAccountContext
+import org.slauridev.openvkmaterialmusic.data.PlayerSettings
+import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
+import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
+import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
+import org.slauridev.openvkmaterialmusic.player.PlaybackStateStore
+
+import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
+import android.content.ComponentName
+
+import androidx.core.content.ContextCompat
+
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+
+import org.slauridev.openvkmaterialmusic.player.PlaybackService
+import org.slauridev.openvkmaterialmusic.player.CoverSearchManager
+import org.slauridev.openvkmaterialmusic.player.toMediaItem
+import org.slauridev.openvkmaterialmusic.player.playTracks
+import org.slauridev.openvkmaterialmusic.player.playDownloadedTracks
+
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+
+import androidx.media3.common.Player
+
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun MainTopBar(
+    title: String,
+    fadeProgress: Float,
+    avatarUrl: String? = null,
+    hasDownloads: Boolean = false,
+    activeDownloadProgress: Float? = null,
+    onDownloadsClick: () -> Unit,
+    showAllTracks: Boolean = false,
+    backTitle: String = stringResource(R.string.main_18),
+    onProfileClick: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // Постоянный фон
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(colors.background)
+        )
+
+        // Постоянное градиентное свечение
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            colors.primary,
+                            colors.primary.copy(alpha = 0.65f),
+                            colors.background
+                        )
+                    )
+                )
+            )
+
+        // Затемнение только области системной строки состояния при прокрутке
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Color.Black.copy(alpha = fadeProgress.coerceIn(0f, 1f) * 0.45f))
+        )
+
+        // Контент верхней панели
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(64.dp)
+        ) {
+            if (showAllTracks) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.main_21),
+                            tint = colors.onBackground
+                        )
+                    }
+
+                    Text(
+                        text = backTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(end = 76.dp)
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier.align(Alignment.Center),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+
+                    Canvas(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-9).dp)
+                            .size(width = 22.dp, height = 17.dp)
+                    ) {
+                        val hatPath = Path().apply {
+                            moveTo(size.width * 0.08f, size.height * 0.88f)
+                            quadraticTo(
+                                size.width * 0.48f,
+                                size.height * 0.96f,
+                                size.width * 0.78f,
+                                size.height * 0.18f
+                            )
+                            quadraticTo(
+                                size.width * 1.02f,
+                                size.height * 0.28f,
+                                size.width * 0.88f,
+                                size.height * 0.88f
+                            )
+                            close()
+                        }
+
+                        drawPath(hatPath, Color(0xFFD32F2F))
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(size.width * 0.04f, size.height * 0.76f),
+                            size = Size(size.width * 0.9f, size.height * 0.2f),
+                            cornerRadius = CornerRadius(size.height * 0.1f)
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = size.height * 0.13f,
+                            center = Offset(size.width * 0.8f, size.height * 0.13f)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = onDownloadsClick,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (hasDownloads) {
+                            if (activeDownloadProgress != null) {
+                                CircularWavyProgressIndicator(
+                                    progress = { activeDownloadProgress },
+                                    modifier = Modifier.size(38.dp),
+                                    color = colors.primary,
+                                    trackColor = colors.primary.copy(alpha = 0.16f)
+                                )
+                            } else {
+                                CircularWavyProgressIndicator(
+                                    modifier = Modifier.size(38.dp),
+                                    color = colors.primary,
+                                    trackColor = colors.primary.copy(alpha = 0.16f)
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = stringResource(R.string.main_22),
+                            tint = if (hasDownloads) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onProfileClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(colors.surfaceVariant, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        UserAvatar(
+                            imageUrl = avatarUrl,
+                            size = 40.dp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun getProfileGreeting(context: android.content.Context): String {
+    val hour = LocalTime.now().hour
+
+    val morning = listOf(
+        context.getString(R.string.main_23),
+        context.getString(R.string.main_24),
+        context.getString(R.string.main_25),
+        context.getString(R.string.main_26),
+        context.getString(R.string.main_27),
+        context.getString(R.string.main_28),
+        context.getString(R.string.main_29)
+    )
+
+    val afternoon = listOf(
+        context.getString(R.string.main_30),
+        context.getString(R.string.main_31),
+        context.getString(R.string.main_32),
+        context.getString(R.string.main_33),
+        context.getString(R.string.main_34),
+        context.getString(R.string.main_35),
+        context.getString(R.string.main_36)
+    )
+
+    val evening = listOf(
+        context.getString(R.string.main_37),
+        context.getString(R.string.main_38),
+        context.getString(R.string.main_39),
+        context.getString(R.string.main_40),
+        context.getString(R.string.main_41),
+        context.getString(R.string.main_42)
+    )
+
+    val night = listOf(
+        context.getString(R.string.main_43),
+        context.getString(R.string.main_44),
+        context.getString(R.string.main_45),
+        context.getString(R.string.main_46),
+        context.getString(R.string.main_47),
+        context.getString(R.string.main_48)
+    )
+
+    val generic = listOf(
+        context.getString(R.string.main_49),
+        context.getString(R.string.main_50),
+        context.getString(R.string.main_51),
+        context.getString(R.string.main_52),
+        context.getString(R.string.main_53),
+        context.getString(R.string.main_54),
+        context.getString(R.string.main_55),
+        context.getString(R.string.main_56),
+        context.getString(R.string.main_57),
+        context.getString(R.string.main_58),
+        context.getString(R.string.main_59),
+        context.getString(R.string.main_60),
+        context.getString(R.string.main_61),
+        context.getString(R.string.main_62),
+        context.getString(R.string.main_63),
+        context.getString(R.string.main_64),
+        context.getString(R.string.main_65),
+        context.getString(R.string.main_66),
+        context.getString(R.string.main_67),
+        context.getString(R.string.main_68),
+        context.getString(R.string.main_69),
+        context.getString(R.string.main_70),
+        context.getString(R.string.main_71),
+        context.getString(R.string.main_72)
+    )
+
+    val timeBased = when (hour) {
+        in 6..10 -> morning
+        in 11..16 -> afternoon
+        in 17..21 -> evening
+        else -> night
+    }
+
+    return if ( kotlin.random.Random.nextInt(100) < 30) {
+        generic.random()
+    } else {
+        timeBased.random()
+    }
+}
+
+@Composable
+fun segmentShapes(index: Int, count: Int): ListItemShapes {
+    val outerRadius = 32.dp
+    val innerRadius = 8.dp
+
+    val shape = when {
+        count == 1 -> RoundedCornerShape(outerRadius)
+
+        index == 0 -> RoundedCornerShape(
+            topStart = outerRadius,
+            topEnd = outerRadius,
+            bottomStart = innerRadius,
+            bottomEnd = innerRadius
+        )
+
+        index == count - 1 -> RoundedCornerShape(
+            topStart = innerRadius,
+            topEnd = innerRadius,
+            bottomStart = outerRadius,
+            bottomEnd = outerRadius
+        )
+
+        else -> RoundedCornerShape(innerRadius)
+    }
+
+    return ListItemDefaults.shapes(shape = shape)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AccountQuickSwitcherMenu(
+    expanded: Boolean,
+    accounts: List<SavedAccount>,
+    accountProfiles: Map<Int, OpenVkUser>,
+    activeAccountId: Int,
+    onDismiss: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
+) {
+    DropdownMenuPopup(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(min = 260.dp, max = 320.dp),
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            MenuAnchorPosition.Above
+        )
+    ) {
+        val groupCount = 2
+
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, groupCount)
+        ) {
+            DropdownMenuItem(
+                onClick = onAddAccount,
+                text = { Text(stringResource(R.string.main_73)) },
+                shape = RoundedCornerShape(12.dp),
+                leadingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(MaterialShapes.Cookie12Sided.toShape())
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            )
+        }
+
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(1, groupCount)
+        ) {
+            accounts.forEachIndexed { index, account ->
+                val profile = accountProfiles[account.id]
+                val isActive = account.id == activeAccountId
+                val name = profile?.let {
+                    listOf(it.firstName, it.lastName)
+                        .filter(String::isNotBlank)
+                        .joinToString(" ")
+                        .ifBlank { stringResource(R.string.main_account_fallback, account.id) }
+                } ?: stringResource(R.string.main_account_fallback, account.id)
+
+                DropdownMenuItem(
+                    onClick = {
+                        if (!isActive) onSwitchAccount(account.id)
+                    },
+                    text = {
+                        Text(
+                            text = name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    leadingIcon = {
+                        UserAvatar(
+                            imageUrl = profile?.avatarUrl,
+                            size = 36.dp
+                        )
+                    },
+                    trailingContent = {
+                        if (isActive) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = stringResource(R.string.main_75),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
+internal fun ProfileBottomSheet(
+    userProfile: OpenVkUser? = null,
+    accounts: List<SavedAccount> = emptyList(),
+    accountProfiles: Map<Int, OpenVkUser> = emptyMap(),
+    activeAccountId: Int = 1,
+    onDismiss: () -> Unit,
+    onProfile: () -> Unit,
+    onPlayerSettings: () -> Unit,
+    onAppearanceSettings: () -> Unit,
+    onDownloads: () -> Unit,
+    onDownloadSettings: () -> Unit,
+    onOtherSettings: () -> Unit,
+    onLogout: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = false
+    )
+    val scope = rememberCoroutineScope()
+    var showLogoutDialog by remember {
+        mutableStateOf(false)
+    }
+    var showAccountSwitcher by remember {
+        mutableStateOf(false)
+    }
+    var showAccountSwitcherAfterDismiss by remember {
+        mutableStateOf(false)
+    }
+    var accountSwitcherReady by remember {
+        mutableStateOf(false)
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = colors.onSurfaceVariant.copy(alpha = 0.4f)
+            )
+        }
+    ) {
+
+        val segmentedColors = ListItemDefaults.colors(
+            containerColor = colors.surfaceContainerHigh
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+
+            // Profile header
+            val greeting = remember(context, LocalConfiguration.current) {
+                getProfileGreeting(context)
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                ) {
+                    // Close button
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(y = (-12).dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.main_76)
+                        )
+                    }
+
+                    // Nickname + greeting + avatar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = userProfile?.let {
+                                    "${it.firstName} ${it.lastName}"
+                                } ?: "OpenVK",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Text(
+                                text = greeting,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(Modifier.width(16.dp))
+
+                        UserAvatar(
+                            imageUrl = userProfile?.avatarUrl,
+                            size = 76.dp
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    color = colors.outlineVariant.copy(alpha = 0.6f),
+                    thickness = 1.dp
+                )
+            }
+
+            // Profile
+            SegmentedListItem(
+                onClick = onProfile,
+                colors = segmentedColors,
+                shapes = segmentShapes(0, 1),
+                leadingContent = {
+                    Icon(
+                        Icons.Default.AccountCircle,
+                        contentDescription = null
+                    )
+                },
+                content = {
+                    Text(stringResource(R.string.main_4))
+                }
+            )
+
+            // Settings
+            SheetSectionTitle(stringResource(R.string.main_77))
+
+            val settingsCount = 3
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
+                )
+            ) {
+                SegmentedListItem(
+                    onClick = onPlayerSettings,
+                    colors = segmentedColors,
+                    shapes = segmentShapes(0, 3),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.PlayCircleOutline,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_78))
+                    }
+                )
+
+                SegmentedListItem(
+                    onClick = onAppearanceSettings,
+                    colors = segmentedColors,
+                    shapes = segmentShapes(1, 3),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Palette,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_79))
+                    }
+                )
+
+                SegmentedListItem(
+                    onClick = {
+                        onDismiss()
+                        onOtherSettings()
+                    },
+                    colors = segmentedColors,
+                    shapes = segmentShapes(2, 3),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.MoreHoriz,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_80))
+                    }
+                )
+            }
+
+            // Downloads (M3 Expressive Hybrid Split Button)
+            val leadingInteraction = remember { MutableInteractionSource() }
+            val trailingInteraction = remember { MutableInteractionSource() }
+            val isLeadingPressed by leadingInteraction.collectIsPressedAsState()
+            val isTrailingPressed by trailingInteraction.collectIsPressedAsState()
+
+            val springSpec = spring<Dp>(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+
+            val leadingInnerCorner by animateDpAsState(
+                targetValue = if (isLeadingPressed) 28.dp else 10.dp,
+                animationSpec = springSpec,
+                label = "leadingCorner"
+            )
+            val trailingInnerCorner by animateDpAsState(
+                targetValue = if (isTrailingPressed) 28.dp else 10.dp,
+                animationSpec = springSpec,
+                label = "trailingCorner"
+            )
+            val iconOpticalOffset by animateDpAsState(
+                targetValue = if (isTrailingPressed) 0.dp else (-2).dp,
+                animationSpec = springSpec,
+                label = "iconOffset"
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Левая кнопка: Скачивания
+                Surface(
+                    onClick = onDownloads,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    shape = RoundedCornerShape(
+                        topStart = 28.dp, // Совпадает с outerRadius в segmentShapes!
+                        bottomStart = 28.dp,
+                        topEnd = leadingInnerCorner,
+                        bottomEnd = leadingInnerCorner
+                    ),
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    interactionSource = leadingInteraction
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = null,
+                            tint = colors.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.main_22),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+
+                // Правая акцентная кнопка: Настройки скачиваний
+                Surface(
+                    onClick = onDownloadSettings,
+                    modifier = Modifier
+                        .width(68.dp)
+                        .fillMaxHeight(),
+                    shape = RoundedCornerShape(
+                        topStart = trailingInnerCorner,
+                        bottomStart = trailingInnerCorner,
+                        topEnd = 28.dp,
+                        bottomEnd = 28.dp
+                    ),
+                    color = colors.primary, // Яркий акцент (или colors.primaryContainer для мягкого)
+                    contentColor = colors.onPrimary,
+                    interactionSource = trailingInteraction
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.main_81),
+                            modifier = Modifier.offset(x = iconOpticalOffset)
+                        )
+                    }
+                }
+            }
+
+            // About
+            SheetSectionTitle(stringResource(R.string.main_82))
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
+                )
+            ) {
+                SegmentedListItem(
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/slauriDev/OpenVK-Material-Music")
+                        )
+                        context.startActivity(intent)
+                    },
+                    colors = segmentedColors,
+                    shapes = segmentShapes(0, 2),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Code,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_83))
+                    }
+                )
+
+                SegmentedListItem(
+                    onClick = {
+                        context.startActivity(
+                            Intent(context, HelpActivity::class.java)
+                        )
+                    },
+                    colors = segmentedColors,
+                    shapes = segmentShapes(1, 2),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.HelpOutline,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_84))
+                    }
+                )
+            }
+
+            // Account group
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    ListItemDefaults.SegmentedGap
+                )
+            ) {
+                SegmentedListItem(
+                    onClick = {
+                        scope.launch {
+                            sheetState.hide()
+                            accountSwitcherReady = true
+                        }
+                    },
+                    colors = segmentedColors,
+                    shapes = segmentShapes(0, 2),
+                    leadingContent = {
+                        AccountStack(
+                            currentAvatar = userProfile?.avatarUrl,
+                            secondAvatar = null
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant
+                        )
+                    },
+                    content = {
+                        Text(stringResource(R.string.main_85))
+                    }
+                )
+
+                SegmentedListItem(
+                    onClick = {
+                        showLogoutDialog = true
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = colors.error,
+                        headlineColor = colors.onError,
+                        leadingIconColor = colors.onError
+                    ),
+                    shapes = segmentShapes(1, 2),
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Logout,
+                            contentDescription = null
+                        )
+                    },
+                    content = {
+                        Text(
+                            stringResource(R.string.main_86),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                )
+            }
+
+            // Footer
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "OpenVK Material Music",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant
+                )
+
+                Text(
+                    "AGPL-3.0 · © 2026 slauri.dev",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
+
+    if (accountSwitcherReady) {
+        AccountSwitcherBottomSheet(
+            accounts = accounts,
+            accountProfiles = accountProfiles,
+            activeAccountId = activeAccountId,
+            onDismiss = {
+                accountSwitcherReady = false
+                onDismiss()
+            },
+            onAddAccount = {
+                accountSwitcherReady = false
+                onDismiss()
+                onAddAccount()
+            },
+            onSwitchAccount = { accountId ->
+                accountSwitcherReady = false
+                onDismiss()
+                onSwitchAccount(accountId)
+            }
+        )
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showLogoutDialog = false
+            },
+            title = {
+                Text(stringResource(R.string.main_87))
+            },
+            text = {
+                Text(stringResource(R.string.main_88))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogout()
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError
+                    )
+                ) {
+                    Text(stringResource(R.string.main_86))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text(stringResource(R.string.main_89))
+                }
+            }
+        )
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
+internal fun AccountSwitcherBottomSheet(
+    accounts: List<SavedAccount>,
+    accountProfiles: Map<Int, OpenVkUser>,
+    activeAccountId: Int,
+    onDismiss: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSwitchAccount: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = colors.onSurfaceVariant.copy(alpha = 0.4f)
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Заголовок
+            Box(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.main_76)
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.main_90),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            // Список аккаунтов
+            accounts.forEach { account ->
+                val isActive = account.id == activeAccountId
+
+                AccountSwitcherItem(
+                    account = account,
+                    isActive = isActive,
+                    profile = accountProfiles[account.id],
+                    onClick = {
+                        if (!isActive) {
+                            onSwitchAccount(account.id)
+                        }
+                    }
+                )
+            }
+
+            // Добавление аккаунта
+            AccountAddItem(
+                onClick = onAddAccount
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountSwitcherItem(
+    account: SavedAccount,
+    isActive: Boolean,
+    profile: OpenVkUser?,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+    val pressed by interactionSource.collectIsPressedAsState()
+
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 20.dp else 28.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "accountCorner"
+    )
+
+    val shape = RoundedCornerShape(corner)
+
+    val instance = account.instanceUrl
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .trimEnd('/')
+
+    val accountName = profile?.let {
+        listOf(it.firstName, it.lastName)
+            .filter { name -> name.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { stringResource(R.string.main_account_fallback, account.id) }
+    } ?: stringResource(R.string.main_account_fallback, account.id)
+
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        enabled = !isActive,
+        shape = shape,
+        color = if (isActive) {
+            colors.secondaryContainer
+        } else {
+            colors.surfaceContainerHigh
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (profile?.avatarUrl != null) {
+                UserAvatar(
+                    imageUrl = profile.avatarUrl,
+                    size = 48.dp
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHighest
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = accountName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface
+                )
+
+                Text(
+                    text = instance,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+
+            if (isActive) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primary,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = stringResource(R.string.main_75),
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AddAccountIcon() {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.size(56.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = colors.tertiary,
+            modifier = Modifier.size(44.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(22.dp)
+                .clip(MaterialShapes.Cookie12Sided.toShape())
+                .background(colors.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountAddItem(
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+    val pressed by interactionSource.collectIsPressedAsState()
+
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 20.dp else 28.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "addAccountCorner"
+    )
+
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(corner),
+        color = colors.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialShapes.Cookie12Sided.toShape())
+                    .background(colors.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.main_73),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountStack(
+    currentAvatar: String? = null,
+    secondAvatar: String? = null
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.size(
+            width = 64.dp,
+            height = 44.dp
+        )
+    ) {
+        if (currentAvatar != null) {
+            UserAvatar(
+                imageUrl = currentAvatar,
+                size = 40.dp
+            )
+        } else {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = colors.surfaceContainerHighest
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(32.dp),
+            shape = CircleShape,
+            color = colors.surface,
+            border = BorderStroke(
+                2.dp,
+                colors.surface
+            )
+        ) {
+            Box(
+                contentAlignment = Alignment.Center
+            ) {
+                if (secondAvatar != null) {
+                    UserAvatar(
+                        imageUrl = secondAvatar,
+                        size = 28.dp
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetSectionTitle(
+    title: String
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(
+            start = 12.dp,
+            top = 2.dp,
+            bottom = 0.dp
+        )
+    )
+}
+
+@Composable
+private fun SheetGroup(
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        content = content
+    )
+}
+
+@Composable
+private fun SheetGroupItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickableNoAction(onClick)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.width(18.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
+private fun SheetItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    title: String,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickableNoAction(onClick)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when {
+            leadingContent != null -> leadingContent()
+            icon != null -> Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(Modifier.width(18.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+
+        trailingContent?.invoke()
+    }
+}
+
+@Composable
+private fun AccountStack() {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier.width(72.dp).height(36.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = 0.dp)
+                .size(36.dp)
+                .background(colors.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.AccountCircle,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset(x = 18.dp)
+                .size(36.dp)
+                .background(colors.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.AccountCircle,
+                contentDescription = null,
+                tint = colors.onSecondaryContainer
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset(x = 36.dp)
+                .size(36.dp)
+                .background(colors.tertiaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.SwapHoriz,
+                contentDescription = null,
+                tint = colors.onTertiaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.clickableNoAction(
+    onClick: () -> Unit = {}
+): Modifier {
+    return this.then(
+        Modifier
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+    )
+}
+
+internal const val PODCASTS_OWNER_ID = -10067L
+internal const val PODCASTS_PLAYLIST_ID = Long.MIN_VALUE + 1L
