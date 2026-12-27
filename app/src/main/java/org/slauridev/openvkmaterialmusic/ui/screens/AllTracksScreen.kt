@@ -375,5 +375,3 @@ internal fun AllTracksScreen(
     }
 }
 
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
