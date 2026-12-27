@@ -182,6 +182,9 @@ import org.slauridev.openvkmaterialmusic.data.PlayerSettings
 import org.slauridev.openvkmaterialmusic.data.PlayerSettingsManager
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettings
 import org.slauridev.openvkmaterialmusic.data.AppearanceSettingsManager
+import org.slauridev.openvkmaterialmusic.data.PodcastSettingsManager
+import org.slauridev.openvkmaterialmusic.data.PodcastSourceType
+import org.slauridev.openvkmaterialmusic.data.instanceHost
 import org.slauridev.openvkmaterialmusic.player.PlaybackStateStore
 
 import org.slauridev.openvkmaterialmusic.ui.components.UserAvatar
@@ -225,6 +228,7 @@ internal fun HomeScreen(
     accessToken: String?,
     instanceUrl: String?,
     currentUserId: Long,
+    podcastSettingsRevision: Int,
     mediaController: MediaController?,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
@@ -337,8 +341,18 @@ internal fun HomeScreen(
     var tracks by remember {
         mutableStateOf<List<OpenVkAudio>>(emptyList())
     }
-    var podcastTracks by remember { mutableStateOf<List<OpenVkAudio>>(emptyList()) }
-    var podcastGroupAvatar by remember { mutableStateOf<String?>(null) }
+    var podcastTracks by remember {
+        mutableStateOf<List<OpenVkAudio>>(emptyList())
+    }
+    var podcastLoading by remember {
+        mutableStateOf(false)
+    }
+    var podcastError by remember {
+        mutableStateOf<String?>(null)
+    }
+    var showAllPodcasts by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     var albums by remember {
         mutableStateOf<List<OpenVkAlbum>>(emptyList())
@@ -400,6 +414,13 @@ internal fun HomeScreen(
                             it
                         }
                     }
+                    podcastTracks = podcastTracks.map {
+                        if (it.ownerId == track.ownerId && it.id == track.id) {
+                            updatedTrack
+                        } else {
+                            it
+                        }
+                    }
                     allTracks = allTracks.map {
                         if (it.ownerId == track.ownerId && it.id == track.id) {
                             updatedTrack
@@ -442,6 +463,8 @@ internal fun HomeScreen(
     suspend fun refreshHome() {
         if (offlineModeEnabled) {
             podcastTracks = emptyList()
+            podcastError = null
+            podcastLoading = false
             tracks = localDownloadedTracks.take(20)
             allTracks = localDownloadedTracks
             albums = localPlaylistAlbums
@@ -464,7 +487,6 @@ internal fun HomeScreen(
             podcastTracks = emptyList()
             return
         }
-        if (!isOfficialOpenVkInstance(instanceUrl)) podcastTracks = emptyList()
         isLoading = tracks.isEmpty() && albums.isEmpty()
         loadError = null
 
@@ -495,13 +517,87 @@ internal fun HomeScreen(
             }.onFailure {
                 if (loadError == null) loadError = it.message
             }
-            if (isOfficialOpenVkInstance(instanceUrl)) {
-                api.getGroupAvatar(accessToken, -PODCASTS_OWNER_ID)
-                    .onSuccess { podcastGroupAvatar = it }
-                    .onFailure { podcastGroupAvatar = null }
-                api.getRecentAudio(accessToken = accessToken, count = 1, ownerId = PODCASTS_OWNER_ID)
-                    .onSuccess { podcastTracks = it.take(1).map { track -> track.copy(coverUrl = podcastGroupAvatar) } }
-                    .onFailure { podcastTracks = emptyList() }
+            
+            podcastLoading = true
+
+            try {
+                val podcastSettings = PodcastSettingsManager.load(
+                    context = context,
+                    instanceUrl = instanceUrl,
+                    userId = currentUserId
+                )
+            
+                if (!podcastSettings.enabled) {
+                    podcastTracks = emptyList()
+                    podcastError = null
+                } else {
+                    val loadedPodcastTracks = mutableListOf<OpenVkAudio>()
+                    val sourceErrors = mutableListOf<String>()
+            
+                    val enabledSources = podcastSettings.sources.filter {
+                        it.enabled &&
+                            instanceHost(it.instanceUrl) == instanceHost(instanceUrl)
+                    }
+            
+                    for (source in enabledSources) {
+                        val result = api.getRecentAudio(
+                            accessToken = accessToken,
+                            count = 20,
+                            ownerId = source.ownerId,
+                            albumId = source.albumId
+                        )
+            
+                        result.onSuccess { sourceTracks ->
+                            val sourceCover = if (
+                                source.type == PodcastSourceType.COMMUNITY
+                            ) {
+                                api.getGroupAvatar(
+                                    accessToken = accessToken,
+                                    groupId = -source.ownerId
+                                ).getOrNull()
+                            } else {
+                                null
+                            }
+            
+                            loadedPodcastTracks += sourceTracks.map { track ->
+                                if (track.coverUrl.isNullOrBlank() && sourceCover != null) {
+                                    track.copy(coverUrl = sourceCover)
+                                } else {
+                                    track
+                                }
+                            }
+                        }.onFailure { error ->
+                            sourceErrors += error.message
+                                ?: context.getString(R.string.podcasts_load_error)
+                        }
+                    }
+            
+                    podcastTracks = loadedPodcastTracks
+                        .distinctBy { it.ownerId to it.id }
+                        .sortedByDescending { it.date ?: Long.MIN_VALUE }
+            
+                    podcastError = sourceErrors
+                        .takeIf { it.isNotEmpty() }
+                        ?.distinct()
+                        ?.joinToString("\n")
+            
+                    if (podcastTracks.isNotEmpty()) {
+                        coroutineScope.launch {
+                            resolveTrackCovers(
+                                podcastTracks,
+                                requestedCoverAccountKey
+                            )
+                        }
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                podcastTracks = emptyList()
+                podcastError = error.localizedMessage
+                    ?: context.getString(R.string.podcasts_load_error)
+            } finally {
+                podcastLoading = false
             } else {
                 podcastTracks = emptyList()
                 podcastGroupAvatar = null
@@ -750,7 +846,13 @@ internal fun HomeScreen(
         }
     }
 
-    LaunchedEffect(accessToken, instanceUrl, offlineModeEnabled) {
+    LaunchedEffect(
+        accessToken,
+        instanceUrl,
+        currentUserId,
+        offlineModeEnabled,
+        podcastSettingsRevision
+    ) {
         activeCoverAccountKey = requestedCoverAccountKey
         coverResolutionStarted.clear()
         resolvedCoverUrls = emptyMap()
@@ -769,6 +871,11 @@ internal fun HomeScreen(
         hasMoreAllTracks = true
         allTracksError = null
 
+        podcastTracks = emptyList()
+        podcastError = null
+        podcastLoading = false
+        showAllPodcasts = false
+        
         refreshHome()
     }
 
@@ -928,7 +1035,30 @@ internal fun HomeScreen(
             )
         }
     ) {
-        if (selectedAlbum != null) {
+        if (showAllPodcasts) {
+            AllTracksScreen(
+                tracks = podcastTracks,
+                isLoading = podcastLoading,
+                hasMore = false,
+                error = podcastError,
+                currentMediaId = currentMediaId,
+                playerIsPlaying = playerIsPlaying,
+                onBack = {
+                    showAllPodcasts = false
+                    onNestedPageChanged(null, null)
+                },
+                onTrackClick = { selectedTrack ->
+                    if (!playHomeQueue(podcastTracks, selectedTrack)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.main_20),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onTrackMenu = onTrackMenu
+            )
+        } else if (selectedAlbum != null) {
             PlaylistScreen(
                 album = selectedAlbum,
                 accessToken = accessToken,
@@ -1150,14 +1280,32 @@ internal fun HomeScreen(
                     )
                 }
 
-                // Подкасты сообщества OpenVK
-                if (isOfficialOpenVkInstance(instanceUrl) && podcastTracks.isNotEmpty() && !offlineModeEnabled) {
+                // Подкасты активного аккаунта
+                if (podcastTracks.isNotEmpty() && !offlineModeEnabled) {
                     item {
                         PodcastSection(
-                            track = podcastTracks.first(), currentMediaId = currentMediaId,
+                            track = podcastTracks.first(),
+                            currentMediaId = currentMediaId,
                             playerIsPlaying = playerIsPlaying,
-                            onOpenAll = { onOpenPlaylist(OpenVkAlbum(PODCASTS_PLAYLIST_ID, PODCASTS_OWNER_ID, context.getString(R.string.podcasts_title), context.getString(R.string.podcasts_source), podcastGroupAvatar)) },
-                            onTrackClick = { track -> if (!playHomeQueue(listOf(track.copy(coverUrl = podcastGroupAvatar)), track)) Toast.makeText(context, context.getString(R.string.main_20), Toast.LENGTH_SHORT).show() },
+                            onOpenAll = {
+                                showAllPodcasts = true
+                
+                                onNestedPageChanged(
+                                    context.getString(R.string.podcasts_title)
+                                ) {
+                                    showAllPodcasts = false
+                                    onNestedPageChanged(null, null)
+                                }
+                            },
+                            onTrackClick = { track ->
+                                if (!playHomeQueue(podcastTracks, track)) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.main_20),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
                             onTrackMenu = onTrackMenu
                         )
                     }
