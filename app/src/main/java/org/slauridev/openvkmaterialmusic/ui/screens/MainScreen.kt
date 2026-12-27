@@ -268,7 +268,7 @@ internal enum class PlaylistSortMode(val titleRes: Int) {
 
 internal const val DOWNLOADED_PLAYLIST_ID = -1L
 
-private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Context): OpenVkAudio {
+internal fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Context): OpenVkAudio {
     val localCover = DownloadStorage(context).coverFile(instanceKey, ownerId, audioId)
         .takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
     return OpenVkAudio(
@@ -286,7 +286,7 @@ private fun DownloadHistoryEntry.toDownloadedAudio(context: android.content.Cont
     )
 }
 
-private enum class GlobalSearchType(val titleRes: Int) {
+internal enum class GlobalSearchType(val titleRes: Int) {
     ARTISTS(R.string.main_8),
     TRACKS(R.string.main_9),
     DOWNLOADS(R.string.main_10),
