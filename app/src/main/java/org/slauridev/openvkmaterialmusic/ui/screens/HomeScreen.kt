@@ -598,10 +598,6 @@ internal fun HomeScreen(
                     ?: context.getString(R.string.podcasts_load_error)
             } finally {
                 podcastLoading = false
-            } else {
-                podcastTracks = emptyList()
-                podcastGroupAvatar = null
-            }
         } finally {
             isLoading = false
         }
@@ -820,22 +816,16 @@ internal fun HomeScreen(
 
                 val previousSize = playlistTracks.size
                 val pageWithResolvedCovers = page.map { track ->
-                    if (album.id == PODCASTS_PLAYLIST_ID) {
-                        track.copy(coverUrl = podcastGroupAvatar)
-                    } else {
-                        val mediaId = "${track.ownerId}_${track.id}"
-                        val resolvedCover = resolvedCoverUrls[mediaId]
-                        if (resolvedCover != null) track.copy(coverUrl = resolvedCover) else track
-                    }
+                    val mediaId = "${track.ownerId}_${track.id}"
+                    val resolvedCover = resolvedCoverUrls[mediaId]
+                    if (resolvedCover != null) track.copy(coverUrl = resolvedCover) else track
                 }
 
                 playlistTracks = (playlistTracks + pageWithResolvedCovers)
                     .distinctBy { it.ownerId to it.id }
 
-                if (album.id != PODCASTS_PLAYLIST_ID) {
-                    coroutineScope.launch {
-                        resolveTrackCovers(pageWithResolvedCovers, requestedCoverAccountKey)
-                    }
+                coroutineScope.launch {
+                    resolveTrackCovers(pageWithResolvedCovers, requestedCoverAccountKey)
                 }
 
                 requestOffset += page.size
