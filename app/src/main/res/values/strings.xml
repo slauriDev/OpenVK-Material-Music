@@ -503,4 +503,5 @@
     <string name="podcasts_invalid_link">Не удалось распознать ссылку</string>
     <string name="podcasts_account_unavailable">Не удалось определить текущий аккаунт. Попробуй открыть настройки ещё раз.</string>
     <string name="podcasts_save_error">Не удалось сохранить настройки подкастов</string>
+    <string name="podcasts_load_error">Не удалось загрузить источник подкастов</string>
 </resources>
