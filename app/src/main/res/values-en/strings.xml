@@ -486,4 +486,21 @@ Approximate space to free: %2$s
     <string name="app_icon_cyan">Turquoise</string>
     <string name="app_icon_winter_monochrome">Winter monochrome</string>
     <string name="app_icon_original">Default</string>
+    
+    <string name="podcasts_settings_title">Podcast settings</string>
+    <string name="podcasts_settings_description">Manage audio sources for the current account. Sources from other instances are not supported.</string>
+    <string name="podcasts_enabled">Podcasts enabled</string>
+    <string name="podcasts_enabled_description">Show podcasts on the home screen</string>
+    <string name="podcasts_add_source">Add source</string>
+    <string name="podcasts_link_hint">Audio or playlist link</string>
+    <string name="podcasts_add">Add</string>
+    <string name="podcasts_sources">My sources</string>
+    <string name="podcasts_empty_sources">No sources added yet</string>
+    <string name="podcasts_source_profile">Profile · %1$d</string>
+    <string name="podcasts_source_community">Community · %1$d</string>
+    <string name="podcasts_source_playlist">Playlist · %1$d</string>
+    <string name="podcasts_duplicate">This source has already been added</string>
+    <string name="podcasts_invalid_link">Could not recognize the link</string>
+    <string name="podcasts_account_unavailable">Could not identify the current account. Try opening settings again.</string>
+    <string name="podcasts_save_error">Could not save podcast settings</string>
 </resources>
