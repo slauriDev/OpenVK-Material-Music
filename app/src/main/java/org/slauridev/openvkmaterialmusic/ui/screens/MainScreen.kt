@@ -1258,8 +1258,3 @@ internal fun isOfficialOpenVkInstance(instanceUrl: String?): Boolean {
     val normalized = if (value.startsWith("http://") || value.startsWith("https://")) value else "https://$value"
     return runCatching { android.net.Uri.parse(normalized).host.equals("openvk.org", ignoreCase = true) }.getOrDefault(false)
 }
-
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
