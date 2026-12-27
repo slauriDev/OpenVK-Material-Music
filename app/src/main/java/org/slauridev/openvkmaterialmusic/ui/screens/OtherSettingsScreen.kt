@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
@@ -54,7 +55,8 @@ fun OtherSettingsScreen(
     onBack: () -> Unit,
     onLanguageClick: () -> Unit,
     onMemoryClick: () -> Unit,
-    onIconClick: () -> Unit
+    onIconClick: () -> Unit,
+    onPodcastsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -209,6 +211,17 @@ fun OtherSettingsScreen(
                     description = stringResource(R.string.settings_memory_description),
                     icon = { Icon(Icons.Default.Storage, contentDescription = null) },
                     onClick = onMemoryClick
+                )
+            }
+
+            SettingsGroup(title = stringResource(R.string.podcasts_title)) {
+                SettingsPlaceholderItem(
+                    title = stringResource(R.string.podcasts_settings_title),
+                    description = stringResource(R.string.podcasts_settings_description),
+                    icon = {
+                        Icon(Icons.Default.QueueMusic, contentDescription = null)
+                    },
+                    onClick = onPodcastsClick
                 )
             }
 
