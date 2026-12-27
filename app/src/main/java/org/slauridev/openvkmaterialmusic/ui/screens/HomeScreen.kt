@@ -598,6 +598,7 @@ internal fun HomeScreen(
                     ?: context.getString(R.string.podcasts_load_error)
             } finally {
                 podcastLoading = false
+            }
         } finally {
             isLoading = false
         }
