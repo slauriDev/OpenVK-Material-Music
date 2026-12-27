@@ -503,4 +503,5 @@ Approximate space to free: %2$s
     <string name="podcasts_invalid_link">Could not recognize the link</string>
     <string name="podcasts_account_unavailable">Could not identify the current account. Try opening settings again.</string>
     <string name="podcasts_save_error">Could not save podcast settings</string>
+    <string name="podcasts_load_error">Could not load a podcast source</string>
 </resources>
