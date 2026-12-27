@@ -275,7 +275,7 @@ fun PodcastSettingsScreen(
                     },
                     enabled = link.isNotBlank()
                 ) {
-                    Icon(Icons.Default.Podcasts, contentDescription = null)
+                    Icon(Icons.Default.QueueMusic, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.podcasts_add))
                 }
