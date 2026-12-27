@@ -229,7 +229,7 @@ fun PodcastSettingsScreen(
                         Text(stringResource(R.string.podcasts_link_hint))
                     },
                     placeholder = {
-                        Text("https://openvk.org/audios31296")
+                        Text("https://openvk.org/audios1")
                     },
                     isError = addError != null
                 )
