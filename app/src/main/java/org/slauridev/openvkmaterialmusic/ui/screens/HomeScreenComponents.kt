@@ -748,5 +748,3 @@ internal fun SearchCollectionRow(
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
