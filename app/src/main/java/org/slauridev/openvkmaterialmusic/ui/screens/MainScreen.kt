@@ -3976,169 +3976,6 @@ private fun MiniPlayer(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AllTracksScreen(
-    tracks: List<OpenVkAudio>,
-    isLoading: Boolean,
-    hasMore: Boolean,
-    error: String?,
-    currentMediaId: String?,
-    playerIsPlaying: Boolean,
-    onBack: () -> Unit,
-    onTrackClick: (OpenVkAudio) -> Unit,
-    onTrackMenu: (OpenVkAudio) -> Unit
-) {
-    val listState = rememberLazyListState()
-
-    var searchQuery by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    val filteredTracks = tracks.filter { track ->
-        searchQuery.isBlank() ||
-            track.title.contains(searchQuery, ignoreCase = true) ||
-            track.artist.contains(searchQuery, ignoreCase = true)
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            top = 8.dp,
-            end = 16.dp,
-            bottom = 24.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 8.dp)
-            ) {
-                DockedSearchBar(
-                    query = searchQuery,
-                    onQueryChange = {
-                        searchQuery = it
-                    },
-                    onSearch = {},
-                    active = false,
-                    onActiveChange = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(stringResource(R.string.main_search_local_tracks, tracks.size))
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = stringResource(R.string.main_2)
-                        )
-                    },
-                    content = {}
-                )
-            }
-        }
-
-        if (tracks.isEmpty() && isLoading) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-        }
-
-        if (
-            tracks.isNotEmpty() &&
-            filteredTracks.isEmpty()
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.main_121),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        if (tracks.isEmpty() && !isLoading) {
-            item {
-                Text(
-                    text = error ?: stringResource(R.string.main_122),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        items(
-            items = filteredTracks,
-            key = { "${it.ownerId}_${it.id}" }
-        ) { track ->
-            RecentTrackItem(
-                track = track,
-                currentMediaId = currentMediaId,
-                playerIsPlaying = playerIsPlaying,
-                onClick = { onTrackClick(track) },
-                onMenu = { onTrackMenu(track) }
-            )
-        }
-
-        if (isLoading && tracks.isNotEmpty()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-        }
-
-        if (!hasMore && tracks.isNotEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.main_123),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        if (error != null && tracks.isNotEmpty()) {
-            item {
-                Text(
-                    text = error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        }
-    }
-}
-
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 private fun PlaylistScreen(
     album: OpenVkAlbum,
     accessToken: String? = null,
@@ -4932,7 +4769,7 @@ private fun RecentTracksSection(
 }
 
 @Composable
-private fun RecentTrackItem(
+internal fun RecentTrackItem(
     track: OpenVkAudio,
     currentMediaId: String?,
     playerIsPlaying: Boolean,
@@ -5014,7 +4851,7 @@ private fun RecentTrackItem(
 }
 
 @Composable
-private fun ExplicitBadge() {
+internal fun ExplicitBadge() {
     Icon(
         painter = painterResource(R.drawable.ic_explicit),
         contentDescription = stringResource(R.string.explicit_badge_description),
@@ -5024,7 +4861,7 @@ private fun ExplicitBadge() {
 }
 
 @Composable
-private fun TrackCover(
+internal fun TrackCover(
     imageUrl: String?,
     size: Dp,
     modifier: Modifier = Modifier,
