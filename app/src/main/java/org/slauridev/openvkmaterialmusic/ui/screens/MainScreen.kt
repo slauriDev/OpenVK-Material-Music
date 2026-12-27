@@ -764,7 +764,7 @@ fun MainScreen(
                 !showLanguageSettings &&
                 !showMemorySettings &&
                 !showIconSettings &&
-                !showPodcastSettings &&
+                !showPodcastSettings
             ) MainTopBar(
                 title = stringResource(currentTab.titleRes),
                 fadeProgress = progress,
