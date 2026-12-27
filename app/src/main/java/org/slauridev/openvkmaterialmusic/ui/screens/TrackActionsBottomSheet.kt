@@ -436,5 +436,3 @@ internal fun TrackActionsBottomSheet(
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
