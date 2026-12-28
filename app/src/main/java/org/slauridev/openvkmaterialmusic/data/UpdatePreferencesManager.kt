@@ -34,7 +34,6 @@ object UpdatePreferencesManager {
         context: Context,
         versionCode: Int
     ): Boolean {
-        return versionCode >
-            getSkippedVersionCode(context)
+        return versionCode > getSkippedVersionCode(context)
     }
 }
