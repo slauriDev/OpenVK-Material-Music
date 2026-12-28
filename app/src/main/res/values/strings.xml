@@ -486,4 +486,22 @@
     <string name="app_icon_cyan">Бирюзовая</string>
     <string name="app_icon_winter_monochrome">Зимняя монохромная</string>
     <string name="app_icon_original">Стандартная</string>
+
+    <string name="podcasts_settings_title">Настройки подкастов</string>
+    <string name="podcasts_settings_description">Управляй источниками аудио для текущего аккаунта. Источники других инстансов не поддерживаются.</string>
+    <string name="podcasts_enabled">Подкасты включены</string>
+    <string name="podcasts_enabled_description">Показывать подкасты на главной странице</string>
+    <string name="podcasts_add_source">Добавить источник</string>
+    <string name="podcasts_link_hint">Ссылка на аудио или плейлист</string>
+    <string name="podcasts_add">Добавить</string>
+    <string name="podcasts_sources">Мои источники</string>
+    <string name="podcasts_empty_sources">Источники ещё не добавлены</string>
+    <string name="podcasts_source_profile">Профиль · %1$d</string>
+    <string name="podcasts_source_community">Сообщество · %1$d</string>
+    <string name="podcasts_source_playlist">Плейлист · %1$d</string>
+    <string name="podcasts_duplicate">Этот источник уже добавлен</string>
+    <string name="podcasts_invalid_link">Не удалось распознать ссылку</string>
+    <string name="podcasts_account_unavailable">Не удалось определить текущий аккаунт. Попробуй открыть настройки ещё раз.</string>
+    <string name="podcasts_save_error">Не удалось сохранить настройки подкастов</string>
+    <string name="podcasts_load_error">Не удалось загрузить источник подкастов</string>
 </resources>
