@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -297,22 +299,42 @@ fun UpdateBottomSheet(
     }
 }
 
+
 @Composable
 private fun MarkdownText(
     markdown: String
 ) {
     val uriHandler = LocalUriHandler.current
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+
     var textLayoutResult by remember {
         mutableStateOf<TextLayoutResult?>(null)
     }
 
-    val annotatedText = remember(markdown) {
-        parseMarkdown(markdown)
+    val annotatedText = remember(
+        markdown,
+        colors.primary,
+        colors.surfaceVariant,
+        colors.onSurfaceVariant,
+        typography.titleLarge.fontSize,
+        typography.titleMedium.fontSize,
+        typography.titleSmall.fontSize
+    ) {
+        parseMarkdown(
+            markdown = markdown,
+            primaryColor = colors.primary,
+            codeBackground = colors.surfaceVariant,
+            codeColor = colors.onSurfaceVariant,
+            titleLargeSize = typography.titleLarge.fontSize,
+            titleMediumSize = typography.titleMedium.fontSize,
+            titleSmallSize = typography.titleSmall.fontSize
+        )
     }
 
     Text(
         text = annotatedText,
-        style = MaterialTheme.typography.bodyMedium,
+        style = typography.bodyMedium,
         onTextLayout = {
             textLayoutResult = it
         },
@@ -335,7 +357,7 @@ private fun MarkdownText(
                         try {
                             uriHandler.openUri(annotation.item)
                         } catch (_: Exception) {
-                            // Некорректная или недоступная ссылка.
+                            // Недоступная ссылка.
                         }
                     }
             }
@@ -344,14 +366,19 @@ private fun MarkdownText(
 }
 
 private fun parseMarkdown(
-    markdown: String
+    markdown: String,
+    primaryColor: Color,
+    codeBackground: Color,
+    codeColor: Color,
+    titleLargeSize: TextUnit,
+    titleMediumSize: TextUnit,
+    titleSmallSize: TextUnit
 ): AnnotatedString {
     return buildAnnotatedString {
         val lines = markdown.lines()
 
         lines.forEachIndexed { index, originalLine ->
-            val line = originalLine.trimEnd()
-            val trimmed = line.trimStart()
+            val trimmed = originalLine.trimEnd().trimStart()
 
             when {
                 trimmed.isBlank() -> {
@@ -363,7 +390,13 @@ private fun parseMarkdown(
                 trimmed.startsWith("### ") -> {
                     appendMarkdownInline(
                         trimmed.removePrefix("### "),
-                        headingLevel = 3
+                        3,
+                        primaryColor,
+                        codeBackground,
+                        codeColor,
+                        titleLargeSize,
+                        titleMediumSize,
+                        titleSmallSize
                     )
                     append("\n")
                 }
@@ -371,7 +404,13 @@ private fun parseMarkdown(
                 trimmed.startsWith("## ") -> {
                     appendMarkdownInline(
                         trimmed.removePrefix("## "),
-                        headingLevel = 2
+                        2,
+                        primaryColor,
+                        codeBackground,
+                        codeColor,
+                        titleLargeSize,
+                        titleMediumSize,
+                        titleSmallSize
                     )
                     append("\n")
                 }
@@ -379,7 +418,13 @@ private fun parseMarkdown(
                 trimmed.startsWith("# ") -> {
                     appendMarkdownInline(
                         trimmed.removePrefix("# "),
-                        headingLevel = 1
+                        1,
+                        primaryColor,
+                        codeBackground,
+                        codeColor,
+                        titleLargeSize,
+                        titleMediumSize,
+                        titleSmallSize
                     )
                     append("\n")
                 }
@@ -387,7 +432,16 @@ private fun parseMarkdown(
                 trimmed.startsWith("- ") ||
                     trimmed.startsWith("* ") -> {
                     append("  •  ")
-                    appendMarkdownInline(trimmed.drop(2))
+                    appendMarkdownInline(
+                        trimmed.drop(2),
+                        0,
+                        primaryColor,
+                        codeBackground,
+                        codeColor,
+                        titleLargeSize,
+                        titleMediumSize,
+                        titleSmallSize
+                    )
                     append("\n")
                 }
 
@@ -397,13 +451,32 @@ private fun parseMarkdown(
 
                     if (match != null) {
                         append("${match.groupValues[1]}.  ")
-                        appendMarkdownInline(match.groupValues[2])
+                        appendMarkdownInline(
+                            match.groupValues[2],
+                            0,
+                            primaryColor,
+                            codeBackground,
+                            codeColor,
+                            titleLargeSize,
+                            titleMediumSize,
+                            titleSmallSize
+                        )
                     }
                     append("\n")
                 }
 
                 else -> {
-                    appendMarkdownInline(trimmed)
+                    appendMarkdownInline(
+                        trimmed,
+                        0,
+                        primaryColor,
+                        codeBackground,
+                        codeColor,
+                        titleLargeSize,
+                        titleMediumSize,
+                        titleSmallSize
+                    )
+
                     if (index != lines.lastIndex) {
                         append("\n")
                     }
@@ -415,27 +488,29 @@ private fun parseMarkdown(
 
 private fun AnnotatedString.Builder.appendMarkdownInline(
     source: String,
-    headingLevel: Int = 0
+    headingLevel: Int,
+    primaryColor: Color,
+    codeBackground: Color,
+    codeColor: Color,
+    titleLargeSize: TextUnit,
+    titleMediumSize: TextUnit,
+    titleSmallSize: TextUnit
 ) {
     val headingStyle = when (headingLevel) {
         1 -> SpanStyle(
             fontWeight = FontWeight.Bold,
-            fontSize = MaterialTheme.typography.titleLarge.fontSize
+            fontSize = titleLargeSize
         )
         2 -> SpanStyle(
             fontWeight = FontWeight.Bold,
-            fontSize = MaterialTheme.typography.titleMedium.fontSize
+            fontSize = titleMediumSize
         )
         3 -> SpanStyle(
             fontWeight = FontWeight.SemiBold,
-            fontSize = MaterialTheme.typography.titleSmall.fontSize
+            fontSize = titleSmallSize
         )
         else -> null
     }
-
-    val tokenRegex = Regex(
-        """\[([^\]]+)]\((https?://[^)\s]+)\)|\*\*(.+?)\*\*|~~(.+?)~~|(?<!\*)\*([^*]+?)\*(?!\*)|`([^`]+)`"""
-    )
 
     if (headingStyle != null) {
         val start = length
@@ -443,6 +518,10 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
         addStyle(headingStyle, start, length)
         return
     }
+
+    val tokenRegex = Regex(
+        """\[([^\]]+)]\((https?://[^)\s]+)\)|\*\*(.+?)\*\*|~~(.+?)~~|(?<!\*)\*([^*]+?)\*(?!\*)|`([^`]+)`"""
+    )
 
     var currentIndex = 0
 
@@ -453,15 +532,12 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
 
         when {
             match.groups[1] != null && match.groups[2] != null -> {
-                val label = match.groupValues[1]
-                val url = match.groupValues[2]
                 val start = length
-
-                append(label)
+                append(match.groupValues[1])
 
                 addStyle(
                     SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = primaryColor,
                         textDecoration = TextDecoration.Underline
                     ),
                     start,
@@ -470,7 +546,7 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
 
                 addStringAnnotation(
                     tag = "URL",
-                    annotation = url,
+                    annotation = match.groupValues[2],
                     start = start,
                     end = length
                 )
@@ -490,7 +566,9 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
                 val start = length
                 append(match.groupValues[4])
                 addStyle(
-                    SpanStyle(textDecoration = TextDecoration.LineThrough),
+                    SpanStyle(
+                        textDecoration = TextDecoration.LineThrough
+                    ),
                     start,
                     length
                 )
@@ -500,7 +578,9 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
                 val start = length
                 append(match.groupValues[5])
                 addStyle(
-                    SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+                    SpanStyle(
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    ),
                     start,
                     length
                 )
@@ -512,8 +592,8 @@ private fun AnnotatedString.Builder.appendMarkdownInline(
                 addStyle(
                     SpanStyle(
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                        background = MaterialTheme.colorScheme.surfaceVariant,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        background = codeBackground,
+                        color = codeColor
                     ),
                     start,
                     length
